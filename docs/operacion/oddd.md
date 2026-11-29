@@ -48,6 +48,7 @@ respaldo (`database/backup.sh`) y, si puedes, pruébalas primero en una copia
 | `V22__rol_cocina_y_permisos_operacion.sql` | Crea el rol `COCINA` y concede permisos de operación a `COCINA` y `MESERO`. |
 | `V23__mesas_ocupadas_backfill.sql` | Marca `OCUPADA` las mesas que ya tenían una cuenta abierta. |
 | `V24__pedido_cliente_enviado_y_pin.sql` | Añade el estado `ENVIADO` y las columnas `pin_entrega` e `intentos_pin` a `comercial.pedidos_clientes`; pasa a `ENTREGADO` los domicilios que el repartidor ya entregó (seguían en `LISTO`) y genera un PIN a los domicilios en curso. Idempotente. |
+| `V25__permiso_despachar.sql` | Crea el permiso `pedidos:despachar` y lo concede a `ADMIN`, `COCINA` y `MESERO`. |
 
 Una migración ya aplicada no se edita: si hay que corregirla, se restaura la base desde el respaldo o se
 crea una versión nueva.

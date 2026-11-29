@@ -118,4 +118,17 @@ public interface Clientes {
     /** Mostrador: pedidos de la app en ese estado y forma de entrega ("RETIRAR" o "DOMICILIO"),
      *  del más antiguo al más reciente. */
     List<PedidoMostradorSPI> pedidosParaMostrador(String estado, String entrega);
+    /** Cocina o mesero envían para entrega un domicilio que está LISTO (LISTO -> ENVIADO). Idempotente; un
+     *  retiro o un pedido que aún no está listo se rechaza. Avisa del cambio al cliente. */
+    PedidoClienteSPI despachar(String codigo);
+    /** El cliente consulta el PIN de entrega de su pedido a domicilio. Solo el dueño (404 si no es suyo) y solo
+     *  mientras el pedido siga en curso. */
+    PinEntregaSPI pinEntrega(Long clienteId, String codigo);
+    /** Delivery: comprueba el PIN que tecleó el repartidor. Cuenta el intento fallido en una transacción propia
+     *  (sobrevive aunque quien llama revierta) y bloquea al agotar los intentos. */
+    VerificacionPin verificarPin(Long pedidoClienteId, String pin);
+    /** Delivery: el repartidor entregó el domicilio (ENVIADO o LISTO -> ENTREGADO). Idempotente. Avisa al cliente. */
+    void entregarPorRepartidor(Long pedidoClienteId);
+    /** Delivery: el administrador restablece el PIN (nuevo PIN, intentos en cero). El PIN nuevo no se devuelve. */
+    void restablecerPin(Long pedidoClienteId);
 }

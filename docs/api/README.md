@@ -27,7 +27,7 @@ Rate limit: `POST /login` → 5/min por IP (429 `urn:problem:restaurante:rate-li
 | mesas | `/api/v1/mesas`, `/api/v1/mesas/zonas` | `mesas:ver/gestionar` |
 | pedidos | `/api/v1/pedidos` | `pedidos:ver/crear/editar/confirmar`, `pedidos:entregar` (`pedidos:estado-preparacion` y `pedidos:estado-listo` se usan en comandas; `pedidos:retiro-mostrador` en el retiro de la app) |
 | comandas | `/api/v1/comandas`, `/api/v1/comandas/impresion/pendientes` | `comandas:ver/reenviar`, `pedidos:estado-preparacion`, `pedidos:estado-listo` |
-| clientes | `/api/v1/clientes` (carrito, pedidos, historial, direcciones; `/operacion/pedidos` y `/pedidos/{codigo}/entregar` para el mostrador) | `pedidos:retiro-mostrador` (mostrador), `clientes:menu-ver`, `clientes:carrito-gestionar`, `clientes:pedido-crear/confirmar`, `clientes:historial-ver`, `clientes:cuenta-nueva` |
+| clientes | `/api/v1/clientes` (carrito, pedidos, historial, direcciones; `/operacion/pedidos`, `/pedidos/{codigo}/entregar` y `/despachar` para el mostrador; `/pedidos/{codigo}/pin-entrega`) | `pedidos:retiro-mostrador` (mostrador), `pedidos:despachar`, `clientes:menu-ver`, `clientes:carrito-gestionar`, `clientes:pedido-crear/confirmar`, `clientes:historial-ver`, `clientes:cuenta-nueva` |
 | delivery | `/api/v1/delivery` (repartidores, asignaciones, recorridos, rutas, confirmaciones, ubicación del restaurante) y `/api/v1/clientes/pedidos/{codigo}/confirmar-recepcion` y `/seguimiento` | `delivery:mis-entregas`, `delivery:recorrido-operar`, `delivery:repartidores-gestionar`, `delivery:asignaciones-gestionar`, `delivery:confirmacion-resolver`, `delivery:config-gestionar` |
 | cuentas | `/api/v1/cuentas` | `cuentas:ver/gestionar` |
 | pagos/facturación/caja | `/api/v1/cuentas/{id}/cobros`, `/api/v1/cajas` | `pagos:cobrar`, `facturacion:emitir`, `caja:apertura/movimientos/cierre` |
@@ -120,6 +120,37 @@ Mesero o cocina entregan al cliente su pedido de retiro, **sin PIN** (el cliente
   o una forma de entrega no válidos responden **422**.
 - Los pedidos **a domicilio** los entrega el repartidor (ver [Delivery](#delivery-reparto-a-domicilio)).
   Pendiente de decisión: el cobro de los pedidos de la app.
+
+### Domicilio: envío para entrega y PIN de entrega
+
+Cuando cocina deja un pedido a domicilio `LISTO`, cocina o mesero lo **envían para entrega** y pasa a
+`ENVIADO`. Cada domicilio tiene un **PIN de 4 dígitos** que solo conoce el cliente: se genera al confirmar
+el pedido y el cliente se lo dirá al repartidor al recibirlo.
+
+| Operación | Endpoint | Permiso |
+|---|---|---|
+| Enviar para entrega (`LISTO` → `ENVIADO`) | `POST /api/v1/clientes/pedidos/{codigo}/despachar` | `pedidos:despachar` |
+| Pedidos para el mostrador, incluidos los domicilios | `GET /api/v1/clientes/operacion/pedidos?estado=&entrega=DOMICILIO` | `pedidos:retiro-mostrador` o `pedidos:despachar` |
+| El cliente consulta su PIN | `GET /api/v1/clientes/pedidos/{codigo}/pin-entrega` | `clientes:historial-ver` |
+
+Reglas:
+
+- `despachar` solo aplica a un pedido de **domicilio** que está `LISTO`; un retiro o un pedido que aún no está
+  listo responde **422**. Es **idempotente** (repetirlo responde 200) y avisa al cliente por su canal en vivo.
+  El permiso `pedidos:despachar` lo tienen `COCINA`, `MESERO` y el administrador (migración `V25`); a los
+  usuarios con permisos explícitos se lo asigna el administrador.
+- `pin-entrega` responde `{pin, bloqueado}` y **solo al dueño** del pedido (otro cliente recibe **404**, sin
+  revelar que el código existe). Solo existe mientras el domicilio está en curso (`CONFIRMADO`,
+  `EN_PREPARACION`, `LISTO` o `ENVIADO`); en un retiro o en un pedido ya entregado responde **404**.
+- El PIN **no aparece** en el resumen del pedido, en el canal en vivo, en el historial, en la lista del
+  mostrador ni en la información que ve el repartidor o el administrador.
+- Máximo **5 intentos** fallidos: al quinto el PIN queda bloqueado y ya no se acepta ni el correcto hasta que el
+  administrador lo restablezca. El intento fallido se cuenta en una transacción propia y con una sola
+  sentencia, de modo que no se puede saltar el límite con peticiones simultáneas ni revirtiendo la operación.
+- El retiro en mostrador **no lleva PIN**.
+
+La comprobación del PIN por el repartidor y el restablecimiento por el administrador están preparados en el
+backend y se exponen con el flujo de toma y entrega del repartidor (pendiente).
 
 ### Delivery (reparto a domicilio)
 
@@ -220,8 +251,8 @@ ambos o el administrador la resolvió) y `FALLIDA`. El seguimiento distingue la 
 Comportamiento actual y límites: el estado del **pedido** del cliente (`LISTO`) no cambia al entregarse un
 domicilio; la entrega se refleja en la parada, la asignación y el seguimiento. El pedido solo llega a
 `ENTREGADO` en el retiro del mostrador. El recargo de domicilio es fijo (`DELIVERY_RECARGO_DOMICILIO`). Siguen
-**pendientes**: el despacho ("enviado para entrega") y que el repartidor tome pedidos, la verificación con
-PIN, el radio máximo de entrega y el cobro de los pedidos de la app.
+**pendientes**: que el repartidor tome pedidos enviados y entregue con el PIN (el despacho y el PIN ya
+existen, ver arriba), el radio máximo de entrega y el cobro de los pedidos de la app.
 
 ### Imágenes y videos del catálogo
 
@@ -266,6 +297,7 @@ Los roles viven en categorías y lo que el panel puede hacer con cada uno son
     `pedidos:estado-listo` y `pedidos:retiro-mostrador`. No cobra, no ve caja ni reportes y no crea pedidos.
   - `MESERO`: además de los que ya tenía, `pedidos:estado-preparacion`, `pedidos:entregar`,
     `pedidos:retiro-mostrador` y `comandas:reenviar`: puede hacer las mismas acciones que la cocina.
+  - `COCINA` y `MESERO` también reciben `pedidos:despachar` (migración `V25`) para enviar domicilios a entrega.
   - Los usuarios con permisos **explícitos** (p. ej. cocineros que la migración `V10` dejó como `MESERO`) no
     reciben estos permisos solos: el administrador debe marcárselos o reasignarlos a `COCINA`. Los permisos
     de un rol llegan a una sesión abierta cuando renueva su token o vuelve a iniciar sesión.

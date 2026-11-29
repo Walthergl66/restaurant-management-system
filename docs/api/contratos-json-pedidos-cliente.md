@@ -555,6 +555,10 @@ Subobjeto `ItemRequest` (cada línea):
 | `ingredientesRemovidos` | `array[string]` | No | Ingredientes a quitar (máx. 20, ≤ 50 chars c/u). |
 | `observaciones` | `string` | No | Notas para la cocina (máx. 500 chars). |
 
+El PIN de entrega de un domicilio **no forma parte** de `PedidoClienteResponse` ni del resumen que viaja por
+el canal en vivo: se consulta aparte con `GET /api/v1/clientes/pedidos/{codigo}/pin-entrega`, que responde
+`{"pin": "1234", "bloqueado": false}` solo al dueño del pedido (ver la [API](README.md)).
+
 Contrato de respuesta `PedidoClienteResponse` (ejemplo con 5+ campos):
 
 | Campo | Tipo | ¿Obligatorio? | Significado |

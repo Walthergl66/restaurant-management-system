@@ -12,6 +12,8 @@ import com.restaurante.clientes.PedidoClienteConfirmado;
 import com.restaurante.clientes.PedidoClienteEventos;
 import com.restaurante.clientes.PedidoClienteSPI;
 import com.restaurante.clientes.PedidoMostradorSPI;
+import com.restaurante.clientes.PinEntregaSPI;
+import com.restaurante.clientes.VerificacionPin;
 import com.restaurante.clientes.domain.Cliente;
 import com.restaurante.clientes.domain.DireccionCliente;
 import com.restaurante.clientes.domain.EstadoPedidoCliente;
@@ -59,6 +61,7 @@ public class ClientesService implements Clientes {
     private final ApplicationEventPublisher eventPublisher;
     private final OutboxRepository outboxRepository;
     private final ClientesDeliveryProperties deliveryProperties;
+    private final RegistroIntentosPin registroIntentosPin;
 
     public ClientesService(PedidoClienteRepository pedidoRepository,
                            ClienteRepository clienteRepository,
@@ -68,7 +71,8 @@ public class ClientesService implements Clientes {
                            Catalogo catalogo,
                            ApplicationEventPublisher eventPublisher,
                            OutboxRepository outboxRepository,
-                           ClientesDeliveryProperties deliveryProperties) {
+                           ClientesDeliveryProperties deliveryProperties,
+                           RegistroIntentosPin registroIntentosPin) {
         this.pedidoRepository = pedidoRepository;
         this.clienteRepository = clienteRepository;
         this.direccionRepository = direccionRepository;
@@ -78,6 +82,7 @@ public class ClientesService implements Clientes {
         this.eventPublisher = eventPublisher;
         this.outboxRepository = outboxRepository;
         this.deliveryProperties = deliveryProperties;
+        this.registroIntentosPin = registroIntentosPin;
     }
 
     /** Recargo de domicilio configurado (app.delivery.recargo-domicilio). */
@@ -487,6 +492,66 @@ public class ClientesService implements Clientes {
             notificarEstado(pedido);
         }
         return toSPI(pedido);
+    }
+
+    @Override
+    public PedidoClienteSPI despachar(String codigo) {
+        PedidoCliente pedido = pedidoRepository.findByCodigoWithLineas(codigo)
+                .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + codigo));
+        boolean yaEnviado = pedido.getEstado() == EstadoPedidoCliente.ENVIADO;
+        pedido.despachar();
+        pedidoRepository.save(pedido);
+        if (!yaEnviado) {
+            notificarEstado(pedido);
+        }
+        return toSPI(pedido);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PinEntregaSPI pinEntrega(Long clienteId, String codigo) {
+        PedidoCliente pedido = pedidoRepository.findByCodigo(codigo)
+                .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + codigo));
+        protegerPedidoDe(clienteId, pedido);
+        boolean enCurso = pedido.getEstado() == EstadoPedidoCliente.CONFIRMADO
+                || pedido.getEstado() == EstadoPedidoCliente.EN_PREPARACION
+                || pedido.getEstado() == EstadoPedidoCliente.LISTO
+                || pedido.getEstado() == EstadoPedidoCliente.ENVIADO;
+        if (!"DOMICILIO".equals(pedido.getMetodoEntrega()) || pedido.getPinEntrega() == null || !enCurso) {
+            throw new NotFoundException("El pedido no tiene un PIN de entrega vigente");
+        }
+        return new PinEntregaSPI(pedido.getPinEntrega(), pedido.pinBloqueado());
+    }
+
+    /**
+     * SUPPORTS: no abre una transacción solo para delegar. La comprobación abre la suya (REQUIRES_NEW) en
+     * {@link RegistroIntentosPin}; así una llamada directa usa una sola conexión del pool.
+     */
+    @Override
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.SUPPORTS)
+    public VerificacionPin verificarPin(Long pedidoClienteId, String pin) {
+        return registroIntentosPin.verificar(pedidoClienteId, pin);
+    }
+
+    @Override
+    public void entregarPorRepartidor(Long pedidoClienteId) {
+        PedidoCliente pedido = pedidoRepository.findById(pedidoClienteId)
+                .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + pedidoClienteId));
+        boolean yaEntregado = pedido.getEstado() == EstadoPedidoCliente.ENTREGADO;
+        pedido.entregarPorRepartidor();
+        pedidoRepository.save(pedido);
+        if (!yaEntregado) {
+            notificarEstado(pedido);
+        }
+    }
+
+    @Override
+    public void restablecerPin(Long pedidoClienteId) {
+        PedidoCliente pedido = pedidoRepository.findById(pedidoClienteId)
+                .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + pedidoClienteId));
+        pedido.restablecerPin();
+        pedidoRepository.save(pedido);
+        notificarEstado(pedido);
     }
 
     @Override
