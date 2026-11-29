@@ -18,7 +18,7 @@ pendiente. Los permisos exactos están en la [API](../api/README.md).
 | **Cajero** | Web | Cobro de cuentas, caja (apertura, egresos y cierre), comprobantes, reportes y finanzas, aprobación de anulaciones, consulta de pedidos y comandas. |
 | **Mesero** | Móvil | Elige la mesa por zona y toma el pedido; pestaña **Cocina** (marca las comandas como la cocina); pestaña **Listos** (entrega a la mesa los pedidos servidos y entrega los pedidos de retiro). |
 | **Cocina** (rol `COCINA`) | Móvil | **Comandas** (preparar, listo, enterado de cancelaciones, filtro por área) y **Mostrador** (entrega los pedidos de retiro). |
-| **Repartidor** | Móvil | Sus entregas asignadas, recorridos y rutas, y la confirmación de entrega. Se registra por API y lo habilita el administrador. |
+| **Repartidor** | Móvil | Sus entregas asignadas, recorridos (individual o de varias entregas) con rutas, incidencias y la confirmación de entrega. Se registra por API (`/auth/registro-repartidor`) y lo habilita el administrador. |
 | **Cliente** | Móvil | Menú, pedidos para **retirar** o a **domicilio**, seguimiento, historial, direcciones y métodos de pago. |
 
 La cocina la pueden hacer el rol `COCINA` y el `MESERO`: ambos tienen los permisos de operación de comandas y de
@@ -34,7 +34,9 @@ la cuenta se cierra y la mesa vuelve a *Libre*.
 en el mostrador a quien lo pidió (sin PIN).
 
 **Pedido de la app a domicilio.** El cliente lo pide → cocina lo deja listo → el administrador lo **asigna** a un
-repartidor (web, *Entregas*) → el repartidor lo entrega y se confirma por ambas partes (repartidor y cliente).
+repartidor (web, *Entregas*) → el repartidor arma su recorrido, entrega y registra incidencias si hace falta → el
+cliente confirma la recepción (doble confirmación: repartidor y cliente). El estado del pedido sigue en `LISTO`;
+la entrega se refleja en el seguimiento.
 
 ## Pendiente
 

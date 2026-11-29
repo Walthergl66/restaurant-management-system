@@ -199,11 +199,40 @@ Pantalla compartida donde se entrega lo que cocina ya dejó listo. Se llama **Li
 - Cada tarjeta muestra el código, "Mesa N" o "Retiro · nombre del cliente" y las líneas del pedido. Antes de
   registrar la entrega se pide confirmación.
 - La entrega de retiro **no lleva PIN** (el cliente está presente). Los pedidos **a domicilio** no aparecen
-  aquí: los entrega el repartidor (*pendiente de decisión*).
+  aquí: los entrega el repartidor (ver *App del repartidor*).
 - Si una de las dos listas no se puede cargar (por ejemplo, un permiso que falta) se muestra la otra con un
   aviso; si falla una entrega, la tarjeta no cambia.
 - Usa `GET /pedidos?estado=LISTO`, `POST /pedidos/{codigo}/entregar`,
   `GET /clientes/operacion/pedidos?estado=LISTO&entrega=RETIRAR` y `POST /clientes/pedidos/{codigo}/entregar`.
+
+## App del repartidor
+
+Entra aquí quien tiene el permiso `delivery:mis-entregas` (rol `DELIVERY`). Todo el código está en
+`src/features/delivery` y las rutas en `src/app/(delivery)`.
+
+| Pantalla | Qué hace |
+|---|---|
+| **Mis entregas** (`index`) | Asignaciones activas y recorridos abiertos (`GET /delivery/mis-entregas`), con *pull to refresh*. |
+| **Detalle de la entrega** (`entrega/[id]`) | Dirección, referencia, cliente y teléfono; mapa con la ruta, distancia y tiempo estimados. Etapa de **recogida** (su ubicación → restaurante) y de **entrega**. Botones *Iniciar reparto*, *Marcar como entregado* y *Finalizar recorrido*. |
+| **Múltiples entregas** (`multientrega`) | Elige varios pedidos asignados, **optimiza** el orden (por duración o distancia) con ORS y crea el recorrido. |
+| **Recorrido activo** (`recorrido/[id]`) | Paradas en orden con el mapa; marca cada una entregada o con **incidencia** (motivo obligatorio), recalcula la ruta desde su ubicación y finaliza cuando no queda ninguna pendiente. |
+
+Detalles de comportamiento:
+
+- **Entregar es idempotente**: cada entrega lleva un `Idempotency-Key`; si no hay conexión, la acción queda en
+  una **cola offline** (`colaOffline.ts`) y se reintenta al recuperar la señal o al volver a la pantalla,
+  sin duplicar la entrega.
+- Si el servicio de rutas no está disponible (**503**), la pantalla lo indica y no se rompe.
+- La ubicación del repartidor se usa solo en el teléfono para dibujar su posición y recalcular rutas; **no se
+  envía al servidor de forma continua**.
+- Para el mapa se usa `MapaRuta` con la geometría que devuelve el backend; la app nunca llama a ORS ni
+  conoce su clave.
+- Un repartidor que aún no está `HABILITADO` recibe **422** del backend ("no está habilitado para operar") y
+  la pantalla lo muestra como mensaje de error; el aviso dedicado "Aún no estás habilitado" solo aparece ante
+  un **403** (usuario que no figura como repartidor).
+- Estado actual y pendientes: el administrador asigna los pedidos (no hay aún "tomar pedido" ni verificación
+  con PIN); el alta del repartidor se hace por API (`POST /auth/registro-repartidor`), la app no tiene pantalla
+  de registro; la pantalla no usa todavía el panel de perfil de las demás secciones.
 
 ## Probar en el navegador
 

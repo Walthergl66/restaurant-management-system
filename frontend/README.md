@@ -196,6 +196,20 @@ decisión: bloqueo por canal en el backend)*.
 
 ---
 
+### Entregas (administrador)
+
+La pantalla **Entregas** (`/entregas`, permiso `delivery:asignaciones-gestionar`) reúne cinco paneles:
+
+| Panel | Qué permite |
+|---|---|
+| **Ubicación del restaurante** | Escribir la dirección (se intenta geocodificar con ORS) o **marcar el punto en el mapa**. Es el origen de todas las rutas de reparto; sin él, las rutas responden 503. |
+| **Repartidores** | Ver los repartidores registrados con su estado y **habilitarlos o suspenderlos**. |
+| **Pedidos listos para asignar** | Domicilios `LISTO` sin repartidor: asignar cada uno a un repartidor habilitado. La asignación en lote existe en la API, pero la pantalla aún no la usa. |
+| **Estados de reparto** | Seguimiento de las asignaciones con filtros por estado y repartidor, y acción **Reasignar**. La pantalla la ofrece en `ASIGNADA`, `EN_RUTA` y `FALLIDA`, pero el backend solo la admite en `ASIGNADA` (en otro estado responde 422). |
+| **Pendientes de confirmación del cliente** | Entregas ya confirmadas por el repartidor y no por el cliente; el administrador puede **resolverlas** indicando un motivo (queda auditado). |
+
+El mapa usa Leaflet (`MapaSelectorUbicacion`). Requiere `npm ci` para instalar `leaflet` y `react-leaflet`.
+
 ## 🚀 Puesta en Marcha
 
 ### 1. Requisitos Previos

@@ -28,6 +28,7 @@ Rate limit: `POST /login` → 5/min por IP (429 `urn:problem:restaurante:rate-li
 | pedidos | `/api/v1/pedidos` | `pedidos:ver/crear/editar/confirmar`, `pedidos:entregar` (`pedidos:estado-preparacion` y `pedidos:estado-listo` se usan en comandas; `pedidos:retiro-mostrador` en el retiro de la app) |
 | comandas | `/api/v1/comandas`, `/api/v1/comandas/impresion/pendientes` | `comandas:ver/reenviar`, `pedidos:estado-preparacion`, `pedidos:estado-listo` |
 | clientes | `/api/v1/clientes` (carrito, pedidos, historial, direcciones; `/operacion/pedidos` y `/pedidos/{codigo}/entregar` para el mostrador) | `pedidos:retiro-mostrador` (mostrador), `clientes:menu-ver`, `clientes:carrito-gestionar`, `clientes:pedido-crear/confirmar`, `clientes:historial-ver`, `clientes:cuenta-nueva` |
+| delivery | `/api/v1/delivery` (repartidores, asignaciones, recorridos, rutas, confirmaciones, ubicación del restaurante) y `/api/v1/clientes/pedidos/{codigo}/confirmar-recepcion` y `/seguimiento` | `delivery:mis-entregas`, `delivery:recorrido-operar`, `delivery:repartidores-gestionar`, `delivery:asignaciones-gestionar`, `delivery:confirmacion-resolver`, `delivery:config-gestionar` |
 | cuentas | `/api/v1/cuentas` | `cuentas:ver/gestionar` |
 | pagos/facturación/caja | `/api/v1/cuentas/{id}/cobros`, `/api/v1/cajas` | `pagos:cobrar`, `facturacion:emitir`, `caja:apertura/movimientos/cierre` |
 | finanzas/reportes/auditoria | `/api/v1/finanzas`, `/api/v1/reportes`, `/api/v1/auditoria` | `finanzas:ver`, `reportes:ver`, `auditoria:ver` |
@@ -117,8 +118,110 @@ Mesero o cocina entregan al cliente su pedido de retiro, **sin PIN** (el cliente
   parámetros son obligatorios): lista, del más antiguo al más reciente, `{codigo, estado, entrega,
   clienteNombre, lineas:[{nombreProducto, cantidad}]}`. No incluye datos de pago ni de entrega. Un estado
   o una forma de entrega no válidos responden **422**.
-- Pendiente de decisión: la entrega de los pedidos **a domicilio** (la hace el repartidor) y el cobro de
-  los pedidos de la app.
+- Los pedidos **a domicilio** los entrega el repartidor (ver [Delivery](#delivery-reparto-a-domicilio)).
+  Pendiente de decisión: el cobro de los pedidos de la app.
+
+### Delivery (reparto a domicilio)
+
+Un pedido a domicilio que cocina dejó `LISTO` lo **asigna el administrador** a un repartidor habilitado. El
+repartidor agrupa sus pedidos en un **recorrido** (individual o de varias entregas), lo inicia, entrega y
+finaliza. Después el **cliente confirma la recepción** (doble confirmación). El estado de reparto es
+**logístico** y distinto del estado del pedido. Las rutas las calcula el backend con OpenRouteService (ORS):
+si el proveedor no está disponible, no hay clave o el restaurante no tiene origen configurado, responde
+**503** (`rutas-no-disponibles`) en lugar de inventar un resultado.
+
+**Repartidores** (`/api/v1/delivery/repartidores`, permiso `delivery:repartidores-gestionar`)
+
+| Operación | Endpoint |
+|---|---|
+| Listar con su estado operativo | `GET /api/v1/delivery/repartidores` |
+| Listar solo los habilitados | `GET /api/v1/delivery/repartidores/habilitados` |
+| Habilitar (solo usuarios con rol `DELIVERY`) | `POST /api/v1/delivery/repartidores/{usuarioId}/habilitar` |
+| Suspender | `POST /api/v1/delivery/repartidores/{usuarioId}/suspender` |
+
+El repartidor se registra con `POST /api/v1/auth/registro-repartidor` y queda `PENDIENTE` hasta que el
+administrador lo habilita. Estados: `PENDIENTE` → `HABILITADO` ⇄ `SUSPENDIDO`. El estado operativo es
+independiente del rol: solo un repartidor `HABILITADO` puede operar.
+
+**Asignaciones** (`/api/v1/delivery/asignaciones`, permiso `delivery:asignaciones-gestionar`)
+
+| Operación | Endpoint |
+|---|---|
+| Pedidos a domicilio `LISTO` sin asignación activa | `GET …/pendientes-de-asignar` |
+| Asignar un pedido | `POST …` `{pedidoClienteId, repartidorId}` |
+| Asignar varios al mismo repartidor | `POST …/lote` `{pedidoClienteIds[], repartidorId}` |
+| Reasignar a otro repartidor | `POST …/{pedidoClienteId}/reasignar` `{repartidorId}` |
+| Estados de reparto (filtros `estado`, `repartidorId`) | `GET …` |
+
+Reglas: el pedido debe ser de `DOMICILIO` y estar `LISTO`; el repartidor debe estar `HABILITADO`; un pedido
+tiene **una sola asignación activa** (otra simultánea responde **409**); solo se reasigna una asignación
+`ASIGNADA` (si ya salió a ruta o se entregó, **422**); el lote no admite pedidos repetidos.
+
+**Repartidor** (`/api/v1/delivery`, permisos `delivery:mis-entregas` y `delivery:recorrido-operar`)
+
+| Operación | Endpoint |
+|---|---|
+| Sus asignaciones activas y recorridos abiertos | `GET /mis-entregas` |
+| Ruta restaurante → destino de una asignación | `POST /rutas/individual` `{asignacionId}` |
+| Ruta de recogida (su GPS → restaurante) | `POST /rutas/recogida` `{lat, lng}` |
+| Orden propuesto para varias entregas | `POST /rutas/optimizar` `{asignacionIds[], criterio}` |
+| Crear un recorrido | `POST /recorridos` `{tipo, asignacionIds[], criterio}` |
+| Iniciar un recorrido | `POST /recorridos/{id}/iniciar` |
+| Recalcular desde su ubicación actual | `POST /recorridos/{id}/recalcular` `{lat, lng}` |
+| Marcar la parada entregada | `POST /paradas/{id}/entregada` (alias `/he-llegado`) |
+| Registrar una incidencia | `POST /paradas/{id}/incidencia` `{motivo}` |
+| Finalizar el recorrido | `POST /recorridos/{id}/finalizar` |
+| Historial de recorridos | `GET /recorridos/historial` |
+
+Reglas: todo requiere un repartidor `HABILITADO` (si no, **422**) y solo ve y opera lo **suyo** (**403** si no
+le pertenece). `tipo` es `INDIVIDUAL` (exactamente un pedido) o `MULTIPLE` (al menos dos); `criterio`,
+`DURACION` o `DISTANCIA`. Solo entran a un recorrido asignaciones propias `ASIGNADA` y sin recorrido. Al
+**iniciar**, el recorrido pasa a `EN_CURSO` y sus asignaciones a `EN_RUTA`. **Marcar entregada** deja la parada y la
+asignación `ENTREGADA`, avisa al cliente por su canal en vivo y es **idempotente**: repetirla (cabecera
+opcional `Idempotency-Key`) devuelve el estado actual, por eso la app puede reintentar. Una **incidencia**
+exige motivo y deja la parada y la asignación `FALLIDA`. **Finalizar** solo es posible si ninguna parada sigue
+`PENDIENTE`. Recalcular solo aplica a un recorrido en curso.
+
+**Confirmaciones**
+
+| Operación | Endpoint | Permiso |
+|---|---|---|
+| El cliente confirma la recepción de su pedido | `POST /api/v1/clientes/pedidos/{codigo}/confirmar-recepcion` | `clientes:pedido-confirmar` |
+| Seguimiento de la entrega (fase logística y confirmación) | `GET /api/v1/clientes/pedidos/{codigo}/seguimiento` | `clientes:historial-ver` |
+| Entregas confirmadas por el repartidor y pendientes del cliente | `GET /api/v1/delivery/confirmaciones/pendientes` | `delivery:confirmacion-resolver` |
+| Resolver una entrega pendiente (con motivo, auditado) | `POST /api/v1/delivery/confirmaciones/{paradaId}/resolver` `{motivo}` | `delivery:confirmacion-resolver` |
+
+El cliente solo puede confirmar cuando el repartidor ya confirmó (si no, **422**) y solo sobre su propio
+pedido. Fases de la confirmación: `SIN_CONFIRMAR`, `PENDIENTE_CONFIRMACION_CLIENTE`, `VERIFICADA` (confirman
+ambos o el administrador la resolvió) y `FALLIDA`. El seguimiento distingue la fase logística (`SIN_ASIGNAR`,
+`ASIGNADO`, `EN_CAMINO`, `ENTREGADO_POR_REPARTIDOR`, `FALLIDA`).
+
+**Ubicación del restaurante y geocodificación** (permiso `delivery:config-gestionar`)
+
+- `GET /api/v1/delivery/config-restaurante`: dirección y coordenadas del restaurante, el **origen** de todas
+  las rutas.
+- `PUT /api/v1/delivery/config-restaurante/direccion` `{direccion}` (hasta 200 caracteres): intenta
+  geocodificarla con ORS; si no la resuelve, queda pendiente de marcarla en el mapa. Cambiar la dirección
+  **invalida** las coordenadas anteriores.
+- `PUT /api/v1/delivery/config-restaurante/coordenadas` `{lat, lng}`: fija el punto marcado por el
+  administrador en el mapa (origen `MANUAL`).
+- `GET /api/v1/clientes/geocodificar?texto=` (`clientes:carrito-gestionar`): candidatos
+  `{descripcion, lat, lng}` para el checkout del cliente.
+
+**Estados**
+
+| Concepto | Valores |
+|---|---|
+| Asignación | `ASIGNADA`, `EN_RUTA`, `ENTREGADA`, `FALLIDA`, `REASIGNADA` |
+| Recorrido | `PLANIFICADO`, `EN_CURSO`, `FINALIZADO`, `CANCELADO` |
+| Parada | `PENDIENTE`, `ENTREGADA`, `FALLIDA` |
+| Repartidor | `PENDIENTE`, `HABILITADO`, `SUSPENDIDO` |
+
+Comportamiento actual y límites: el estado del **pedido** del cliente (`LISTO`) no cambia al entregarse un
+domicilio; la entrega se refleja en la parada, la asignación y el seguimiento. El pedido solo llega a
+`ENTREGADO` en el retiro del mostrador. El recargo de domicilio es fijo (`DELIVERY_RECARGO_DOMICILIO`). Siguen
+**pendientes**: el despacho ("enviado para entrega") y que el repartidor tome pedidos, la verificación con
+PIN, el radio máximo de entrega y el cobro de los pedidos de la app.
 
 ### Imágenes y videos del catálogo
 
