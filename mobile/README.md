@@ -193,17 +193,22 @@ Pantalla compartida donde se entrega lo que cocina ya dejó listo. Se llama **Li
 
 | Quién | Qué ve |
 |---|---|
-| Mesero | Pedidos de **sus mesas** listos (botón *Entregar a la mesa*) y pedidos de la app para **retirar** listos (*Entregar al cliente*). |
-| Cocina | Solo los pedidos de la app para **retirar** (*Entregar al cliente*). |
+| Mesero | Pedidos de **sus mesas** listos (botón *Entregar a la mesa*), pedidos de la app para **retirar** listos (*Entregar al cliente*) y **domicilios** (*Enviar para entrega*). |
+| Cocina | Pedidos de la app para **retirar** (*Entregar al cliente*) y **domicilios** (*Enviar para entrega*). |
 
-- Cada tarjeta muestra el código, "Mesa N" o "Retiro · nombre del cliente" y las líneas del pedido. Antes de
-  registrar la entrega se pide confirmación.
-- La entrega de retiro **no lleva PIN** (el cliente está presente). Los pedidos **a domicilio** no aparecen
-  aquí: los entrega el repartidor (ver *App del repartidor*).
+- Cada tarjeta muestra el código, "Mesa N", "Retiro · nombre" o "Domicilio · nombre" y las líneas del pedido. Antes
+  de registrar la entrega o el envío se pide confirmación.
+- La entrega de retiro **no lleva PIN** (el cliente está presente).
+- **Domicilios:** los que están `LISTO` muestran *Enviar para entrega*: al confirmarlo pasan a `ENVIADO` y un
+  repartidor puede tomarlos desde su pestaña *Disponibles* (ver *App del repartidor*). Los ya enviados siguen en la
+  lista, al final y marcados "(enviado)", hasta que se entreguen, para no perderlos de vista. Solo se muestran a
+  quien tiene el permiso `pedidos:despachar` (`COCINA` y `MESERO` por defecto; una sesión abierta lo recibe al
+  renovar su token o volver a iniciar sesión).
 - Si una de las dos listas no se puede cargar (por ejemplo, un permiso que falta) se muestra la otra con un
   aviso; si falla una entrega, la tarjeta no cambia.
 - Usa `GET /pedidos?estado=LISTO`, `POST /pedidos/{codigo}/entregar`,
-  `GET /clientes/operacion/pedidos?estado=LISTO&entrega=RETIRAR` y `POST /clientes/pedidos/{codigo}/entregar`.
+  `GET /clientes/operacion/pedidos?estado=LISTO&entrega=RETIRAR` (y `…=DOMICILIO` con `estado=LISTO` o `ENVIADO`),
+  `POST /clientes/pedidos/{codigo}/entregar` y `POST /clientes/pedidos/{codigo}/despachar`.
 
 ## Pedido a domicilio (cliente)
 
@@ -257,9 +262,7 @@ Detalles de comportamiento:
   figura como repartidor recibe **403**: en ambos casos la pantalla muestra el aviso "Aún no estás habilitado"
   (regla en `features/delivery/acceso.ts`, con prueba).
 - Estado actual y pendientes: el alta del repartidor se hace por API (`POST /auth/registro-repartidor`), la app no
-  tiene pantalla de registro. Todavía no existe el botón de cocina/mesero para enviar el pedido a entrega (el despacho
-  se hace por API); llega en el siguiente cambio.
-
+  tiene pantalla de registro. 
 ## Probar en el navegador
 
 `npx expo start --web` sirve para revisar pantallas rápido, pero no reproduce todo el comportamiento del teléfono:
@@ -286,7 +289,7 @@ Su tabla de mapeo y casos de prueba están documentados en
 | Mesero: mesas y zonas | `GET /mesas` | sí |
 | Mesero: enviar pedido | `POST /pedidos` → `POST /pedidos/{codigo}/items` → `POST /pedidos/{codigo}/confirmar` (si falla, `DELETE /pedidos/{codigo}`) | sí |
 | Cocina / pestaña Cocina | `GET /comandas?activas=true`, `GET /areas`, `POST /comandas/{id}/en-preparacion`, `POST /comandas/{id}/listo` | sí |
-| Mostrador / pestaña Listos | `GET /pedidos?estado=LISTO`, `POST /pedidos/{codigo}/entregar`, `GET /clientes/operacion/pedidos`, `POST /clientes/pedidos/{codigo}/entregar` | sí |
+| Mostrador / pestaña Listos | `GET /pedidos?estado=LISTO`, `POST /pedidos/{codigo}/entregar`, `GET /clientes/operacion/pedidos`, `POST /clientes/pedidos/{codigo}/entregar`, `POST /clientes/pedidos/{codigo}/despachar` | sí |
 
 Notas de contrato:
 - Dinero: el backend serializa `BigDecimal` como **número** JSON.
@@ -324,4 +327,3 @@ key no se necesita para abrir el proyecto en Expo Go.
   el administrador, y reutilizar las direcciones guardadas en lugar de registrar una por pedido.
 - Cobro de los pedidos de la app (efectivo contra entrega en el domicilio, caja en el retiro). El pago con
   tarjeta queda pendiente de la pasarela de pagos.
-- Botón de cocina y mesero para enviar el domicilio a entrega (el despacho se hace hoy por API).

@@ -18,7 +18,7 @@ export interface PedidoRetiroApi {
   lineas: { nombreProducto: string; cantidad: number }[];
 }
 
-export type OrigenMostrador = 'SALON' | 'RETIRO';
+export type OrigenMostrador = 'SALON' | 'RETIRO' | 'DOMICILIO';
 
 /** Pedido listo para entregar, ya sea servido en una mesa o recogido por el cliente. */
 export interface PedidoMostrador {
@@ -26,8 +26,10 @@ export interface PedidoMostrador {
   origen: OrigenMostrador;
   /** Número de la mesa (solo salón). */
   mesaNumero?: number;
-  /** Nombre del cliente (solo retiro). */
+  /** Nombre del cliente (retiro y domicilio). */
   clienteNombre?: string;
+  /** Solo domicilio: ya se envió para entrega (cocina o mesero lo despacharon). */
+  enviado?: boolean;
   creadoAt?: string;
   lineas: { nombreProducto: string; cantidad: number }[];
 }

@@ -20,6 +20,14 @@ export function puedeRepartir(usuario: UsuarioInfo | null): boolean {
 }
 
 /**
+ * Política para enviar un domicilio listo a entrega (cocina o mesero, desde el mostrador). Se resuelve por
+ * PERMISO; el backend valida igualmente cada operación.
+ */
+export function puedeDespachar(usuario: UsuarioInfo | null): boolean {
+  return !!usuario && !!usuario.permisos?.includes('pedidos:despachar');
+}
+
+/**
  * Política de acceso a la pantalla de cocina (marcar comandas en preparación/listas).
  * La cocina no es un rol propio: se identifica por el permiso `pedidos:estado-preparacion`.
  */

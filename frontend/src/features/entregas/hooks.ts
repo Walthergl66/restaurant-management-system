@@ -17,6 +17,7 @@ import {
   listarRepartidoresHabilitados,
   reasignar,
   resolverConfirmacion,
+  restablecerPin,
   suspenderRepartidor,
 } from './api'
 import type {
@@ -125,6 +126,17 @@ export function useReasignar() {
       invalidarTodo()
     },
     onError: (e: unknown) => toast.error(errMsg(e, 'No se pudo reasignar')),
+  })
+}
+
+export function useRestablecerPin() {
+  return useMutation({
+    mutationFn: (pedidoClienteId: number) => restablecerPin(pedidoClienteId),
+    onSuccess: () => {
+      toast.success('PIN restablecido: el cliente verá el código nuevo en su app')
+      invalidarTodo()
+    },
+    onError: (e: unknown) => toast.error(errMsg(e, 'No se pudo restablecer el PIN')),
   })
 }
 

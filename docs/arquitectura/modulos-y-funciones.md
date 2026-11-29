@@ -9,7 +9,7 @@ El backend es un monolito modular Spring Modulith bajo `com.restaurante`.
 | Módulo | Responsabilidad observada |
 |---|---|
 | `usuarios` | Inicio/cierre de sesión, renovación de tokens, perfil, registro de clientes y repartidores, verificación de correo, recuperación/cambio de contraseña, administración de usuarios, taxonomía de roles, catálogo y asignación de permisos. Roles y permisos controlan acceso a funciones. Entre los roles asignables está `COCINA`. |
-| `clientes` | Perfil del cliente, menú, carrito, pedidos e historial, direcciones y métodos de pago mediante contratos SPI/API cliente. Mesero o cocina entregan en el mostrador los pedidos de retiro. |
+| `clientes` | Perfil del cliente, menú, carrito, pedidos e historial, direcciones y métodos de pago mediante contratos SPI/API cliente. Mesero o cocina entregan en el mostrador los pedidos de retiro y envían los domicilios a entrega; cada domicilio tiene un PIN de 4 dígitos que solo ve su dueño. |
 | `catalogo` | Categorías, áreas de preparación, productos, extras y menú público consultable, incluso para pedidos desde QR. |
 | `configuracion` | Parámetros operativos e impresoras disponibles para la operación. |
 | `mesas` | Consulta, creación/edición y habilitación de mesas para el servicio de salón, y gestión de las **zonas** del restaurante (Salón, Terraza…): el administrador las crea, ordena y elimina, y cada mesa se ubica en una. |

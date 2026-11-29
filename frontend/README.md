@@ -204,8 +204,8 @@ La pantalla **Entregas** (`/entregas`, permiso `delivery:asignaciones-gestionar`
 |---|---|
 | **Ubicación del restaurante** | Escribir la dirección (se intenta geocodificar con ORS) o **marcar el punto en el mapa**. Es el origen de todas las rutas de reparto; sin él, las rutas responden 503. |
 | **Repartidores** | Ver los repartidores registrados con su estado y **habilitarlos o suspenderlos**. |
-| **Pedidos listos para asignar** | Domicilios `LISTO` sin repartidor: asignar cada uno a un repartidor habilitado. La asignación en lote existe en la API, pero la pantalla aún no la usa. |
-| **Estados de reparto** | Seguimiento de las asignaciones con filtros por estado y repartidor, y acción **Reasignar**. La pantalla la ofrece en `ASIGNADA`, `EN_RUTA` y `FALLIDA`, pero el backend solo la admite en `ASIGNADA` (en otro estado responde 422). |
+| **Pedidos listos para asignar** | Domicilios `LISTO` o `ENVIADO` sin repartidor: asignar cada uno a un repartidor habilitado (los `ENVIADO` también los pueden tomar los repartidores por su cuenta desde la app). La asignación en lote existe en la API, pero la pantalla aún no la usa. |
+| **Estados de reparto** | Seguimiento de las asignaciones con filtros por estado y repartidor. **Reasignar** solo se ofrece en `ASIGNADA` (el backend no la admite una vez en ruta; una entrega fallida deja el pedido libre y reaparece en *Pedidos listos para asignar*). **Restablecer PIN** (en `ASIGNADA` y `EN_RUTA`, con confirmación) genera un PIN nuevo y reinicia los intentos, para cuando el repartidor agotó los 5 intentos; el administrador **no ve** el PIN, solo el cliente en su app. |
 | **Pendientes de confirmación del cliente** | Entregas ya confirmadas por el repartidor y no por el cliente; el administrador puede **resolverlas** indicando un motivo (queda auditado). |
 
 El mapa usa Leaflet (`MapaSelectorUbicacion`). Requiere `npm ci` para instalar `leaflet` y `react-leaflet`.

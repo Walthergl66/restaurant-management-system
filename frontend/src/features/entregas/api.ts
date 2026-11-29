@@ -74,6 +74,14 @@ export async function reasignar(
   return data
 }
 
+/**
+ * Restablece el PIN de entrega de un pedido (nuevo PIN, intentos en cero). No devuelve el PIN: solo lo ve el
+ * cliente en su app.
+ */
+export async function restablecerPin(pedidoClienteId: number): Promise<void> {
+  await api.post(`/delivery/asignaciones/${pedidoClienteId}/restablecer-pin`)
+}
+
 // ---- Ubicación del restaurante (delivery:config-gestionar) ----
 
 export async function getConfigRestaurante(): Promise<ConfigRestauranteResumen> {

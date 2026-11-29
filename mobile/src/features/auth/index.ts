@@ -1,6 +1,6 @@
 export { AuthProvider, useAuth } from './AuthContext'
 export { authService } from './api'
-export { puedeAtenderMesas, puedeOperarCocina, puedeRepartir } from './permisos'
+export { puedeAtenderMesas, puedeDespachar, puedeOperarCocina, puedeRepartir } from './permisos'
 export { grupoInicio } from './rutaInicial'
 export { etiquetaRol, iniciales } from './perfil'
 export { PerfilSheet } from './components/PerfilSheet'
