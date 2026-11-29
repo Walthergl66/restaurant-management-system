@@ -61,6 +61,15 @@ public class CobroPedidoAppService implements EstadoCobroPedido, CobrosPedidoApp
 
     @Override
     @Transactional(readOnly = true)
+    public List<CobrosPedidoApp.CobroPagado> cobrosPagadosEnPeriodo(java.time.Instant desde, java.time.Instant hasta) {
+        return cobros.findByEstadoAndPagadoAtBetweenOrderByPagadoAtAsc(EstadoCobro.PAGADO, desde, hasta).stream()
+                .map(c -> new CobrosPedidoApp.CobroPagado(c.getPedidoClienteId(), c.getMetodo(),
+                        c.getMontoRecibido().getAmount(), c.getPagadoAt()))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean estaPagado(Long pedidoClienteId) {
         return cobros.existsByPedidoClienteIdAndEstado(pedidoClienteId, EstadoCobro.PAGADO);
     }

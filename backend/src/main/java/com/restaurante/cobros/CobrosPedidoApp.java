@@ -31,6 +31,16 @@ public interface CobrosPedidoApp {
     /** Efectivo que ese repartidor cobró y aún no entregó al cajero. */
     EfectivoPorRendir efectivoPorRendir(String repartidorUsername);
 
+    /**
+     * Cobros de pedidos de la app ya pagados (cobrados en caja, o efectivo contra entrega ya recibido por el cajero) entre
+     * dos instantes, para las ventas y las finanzas. Un efectivo aún por rendir no cuenta: el dinero no ha llegado a la caja.
+     */
+    List<CobroPagado> cobrosPagadosEnPeriodo(Instant desde, Instant hasta);
+
+    /** Un cobro pagado: lo realmente recibido, su método y cuándo se pagó. */
+    record CobroPagado(Long pedidoClienteId, String metodo, BigDecimal monto, Instant fecha) {
+    }
+
     /** Un cobro en efectivo pendiente de rendir. */
     record CobroPorRendir(Long cobroId, Long pedidoClienteId, String codigo, BigDecimal monto, Instant cobradoAt) {
     }

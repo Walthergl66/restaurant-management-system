@@ -167,6 +167,11 @@ arranque.
   lista también llega a la app en `GET /clientes/entrega/condiciones` (`metodosPagoHabilitados`), que muestra la
   tarjeta como "Próximamente".
 - Los pagos y pedidos **anteriores** con tarjeta siguen siendo válidos en el historial y los reportes.
+- **Reportes y finanzas** (`GET /reportes/ventas`, `GET /finanzas/resumen`): además de los pagos de las cuentas de
+  mesa suman lo **cobrado de los pedidos de la app** que ya está pagado (cobrado en caja, o efectivo de un domicilio ya
+  recibido por el cajero, por el monto realmente recibido y en la fecha en que se pagó). El efectivo aún por rendir no
+  cuenta. En el reporte de ventas cada pedido de la app cobrado cuenta como una venta, y entra en el total, el desglose
+  por método y el desglose por día. El desglose **por producto** todavía no incluye los pedidos de la app (pendiente).
 
 ### Domicilio en efectivo: cobro contra entrega y rendición al cajero
 

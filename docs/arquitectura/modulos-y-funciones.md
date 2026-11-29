@@ -21,8 +21,8 @@ El backend es un monolito modular Spring Modulith bajo `com.restaurante`.
 | `facturacion` | Emitir y consultar comprobantes vinculados al cobro mediante el emisor configurado. |
 | `caja` | Apertura de caja, registro de movimientos/egresos y cierre con resumen. |
 | `anulaciones` | Solicitar y revisar anulaciones sujetas a permisos y al flujo de aprobación de la API. |
-| `reportes` | Consultas agregadas para reportes operativos y de ventas. |
-| `finanzas` | Consultas financieras asociadas a la operación y sus cobros. |
+| `reportes` | Consultas agregadas para reportes operativos y de ventas (incluye lo cobrado de los pedidos de la app; el desglose por producto de la app queda pendiente). |
+| `finanzas` | Consultas financieras asociadas a la operación y sus cobros (cuentas de mesa y pedidos de la app ya cobrados). |
 | `auditoria` | Registrar y consultar eventos auditables con contexto de la petición. |
 | `delivery` | Reparto a domicilio: habilitación de repartidores, asignación de pedidos listos (por el administrador) y toma de pedidos enviados por el propio repartidor, con tope de pedidos sin entregar y entrega con el PIN del cliente, recorridos individuales y de varias entregas con rutas por carretera (OpenRouteService), incidencias, doble confirmación de la entrega (repartidor y cliente), ubicación del restaurante como origen, **zona de entrega** (radio máximo que define el administrador y que se aplica al crear y confirmar domicilios) y búsqueda de direcciones para el checkout. |
 | `archivos` | Lectura de los archivos multimedia ya vinculados a productos (redirige a la base pública de lectura); las cargas nuevas se hacen por el servidor de archivos WebDAV desde el catálogo. |

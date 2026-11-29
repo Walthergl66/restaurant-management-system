@@ -214,6 +214,58 @@ class CobroPedidoAppIntegrationTest extends AbstractIntegracionApi {
 
     // ---- helpers ----
 
+    // ---- reportes y finanzas incluyen lo cobrado de la app ----
+
+    @Test
+    void loCobradoDeLaAppSumaEnLosReportesDeVentasYEnLasFinanzas() throws Exception {
+        abrirCaja();
+        String desde = Instant.now().minus(1, ChronoUnit.MINUTES).toString();
+        String hasta = Instant.now().plus(1, ChronoUnit.HOURS).toString();
+        String url = "?desde=" + desde + "&hasta=" + hasta;
+        double ventasAntes = totalVentas(url);
+        double ingresosAntes = ingresosFinanzas(url);
+        String codigo = retiroListo("TRANSFERENCIA", "8.50");
+
+        cobrar(adminToken, codigo, "TRANSFERENCIA", "TRF-REP-1").andExpect(status().isOk());
+
+        assertEquals(ventasAntes + 8.5, totalVentas(url), 0.001, "el reporte de ventas suma el cobro de la app");
+        assertEquals(ingresosAntes + 8.5, ingresosFinanzas(url), 0.001, "las finanzas suman el cobro de la app");
+        JsonNode reporte = objectMapper.readTree(mockMvc.perform(get("/api/v1/reportes/ventas" + url)
+                .header("Authorization", "Bearer " + adminToken)).andReturn().getResponse().getContentAsString());
+        boolean porTransferencia = false;
+        for (JsonNode metodo : reporte.path("porMetodo")) {
+            if ("TRANSFERENCIA".equals(metodo.path("metodo").asText()) && metodo.path("total").asDouble() >= 8.5) {
+                porTransferencia = true;
+            }
+        }
+        assertTrue(porTransferencia, "el desglose por método incluye la transferencia");
+    }
+
+    @Test
+    void elEfectivoPorRendirDeUnRepartidorAunNoCuentaComoVenta() throws Exception {
+        abrirCaja();
+        String desde = Instant.now().minus(1, ChronoUnit.MINUTES).toString();
+        String hasta = Instant.now().plus(1, ChronoUnit.HOURS).toString();
+        String url = "?desde=" + desde + "&hasta=" + hasta;
+        double antes = totalVentas(url);
+        // Un retiro sin cobrar: no hay dinero recibido todavía.
+        retiroListo("EFECTIVO", "9.10");
+
+        assertEquals(antes, totalVentas(url), 0.001, "un pedido sin cobrar no es una venta");
+    }
+
+    private double totalVentas(String consulta) throws Exception {
+        return objectMapper.readTree(mockMvc.perform(get("/api/v1/reportes/ventas" + consulta)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("total").asDouble();
+    }
+
+    private double ingresosFinanzas(String consulta) throws Exception {
+        return objectMapper.readTree(mockMvc.perform(get("/api/v1/finanzas/resumen" + consulta)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("ingresos").asDouble();
+    }
+
     private void abrirCaja() throws Exception {
         mockMvc.perform(post("/api/v1/cajas/apertura")
                         .header("Authorization", "Bearer " + adminToken)
