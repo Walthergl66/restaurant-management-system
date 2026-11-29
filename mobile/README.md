@@ -227,12 +227,14 @@ Detalles de comportamiento:
   envía al servidor de forma continua**.
 - Para el mapa se usa `MapaRuta` con la geometría que devuelve el backend; la app nunca llama a ORS ni
   conoce su clave.
-- Un repartidor que aún no está `HABILITADO` recibe **422** del backend ("no está habilitado para operar") y
-  la pantalla lo muestra como mensaje de error; el aviso dedicado "Aún no estás habilitado" solo aparece ante
-  un **403** (usuario que no figura como repartidor).
+- **Perfil y cerrar sesión:** el ícono de perfil de la cabecera abre el mismo panel que usan el mesero y la
+  cocina (`PerfilSheet`), con los datos de la cuenta y *Cerrar sesión*.
+- Un repartidor que aún no está `HABILITADO` (pendiente o suspendido) recibe **422** del backend y quien no
+  figura como repartidor recibe **403**: en ambos casos la pantalla muestra el aviso "Aún no estás habilitado"
+  (regla en `features/delivery/acceso.ts`, con prueba).
 - Estado actual y pendientes: el administrador asigna los pedidos (no hay aún "tomar pedido" ni verificación
   con PIN); el alta del repartidor se hace por API (`POST /auth/registro-repartidor`), la app no tiene pantalla
-  de registro; la pantalla no usa todavía el panel de perfil de las demás secciones.
+  de registro.
 
 ## Probar en el navegador
 

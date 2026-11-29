@@ -13,7 +13,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useFonts } from 'expo-font';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useAuth } from '@/features/auth';
+import { PerfilSheet } from '@/features/auth';
 import { colors } from '@/theme/colors';
 import { useMisEntregas } from '../useMisEntregas';
 import { estiloEstadoRecorrido } from '../estados';
@@ -29,24 +29,11 @@ import EstadoBadge from './EstadoBadge';
 export default function MisEntregasScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { logout } = useAuth();
   const { datos, loading, refreshing, error, noHabilitado, refrescar } = useMisEntregas();
-  const [cerrandoSesion, setCerrandoSesion] = useState(false);
+  const [perfilVisible, setPerfilVisible] = useState(false);
   const [fontsLoaded] = useFonts({
     KaushanScript: require('../../../../assets/KaushanScript-Regular.ttf'),
   });
-
-  const handleLogout = async () => {
-    if (cerrandoSesion) return;
-    setCerrandoSesion(true);
-    try {
-      await logout();
-    } finally {
-      // Limpia el historial protegido y vuelve al Login.
-      router.replace('/login');
-      setCerrandoSesion(false);
-    }
-  };
 
   const asignaciones = useMemo(() => datos?.asignaciones ?? [], [datos]);
   const recorridos = useMemo(() => datos?.recorridos ?? [], [datos]);
@@ -66,21 +53,12 @@ export default function MisEntregasScreen() {
         </View>
       </View>
       <TouchableOpacity
-        onPress={() => void handleLogout()}
-        disabled={cerrandoSesion}
+        onPress={() => setPerfilVisible(true)}
         accessibilityRole="button"
-        accessibilityLabel="Cerrar sesión"
+        accessibilityLabel="Abrir perfil"
         hitSlop={10}
-        style={styles.logoutButton}
       >
-        {cerrandoSesion ? (
-          <ActivityIndicator color={colors.neonPink} size="small" />
-        ) : (
-          <>
-            <Ionicons name="log-out-outline" size={18} color={colors.neonPink} />
-            <Text style={styles.logoutText}>Salir</Text>
-          </>
-        )}
+        <Ionicons name="person-circle-outline" size={32} color={colors.textPrimary} />
       </TouchableOpacity>
     </View>
   );
@@ -92,6 +70,7 @@ export default function MisEntregasScreen() {
         <View style={styles.center}>
           <ActivityIndicator color={colors.neonOrange} />
         </View>
+        <PerfilSheet visible={perfilVisible} onClose={() => setPerfilVisible(false)} />
       </View>
     );
   }
@@ -203,6 +182,7 @@ export default function MisEntregasScreen() {
           </View>
         )}
       </ScrollView>
+      <PerfilSheet visible={perfilVisible} onClose={() => setPerfilVisible(false)} />
     </View>
   );
 }
@@ -225,8 +205,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '800', color: colors.textPrimary },
   titleFont: { fontFamily: 'KaushanScript' },
   subtitle: { color: colors.textSecondary, fontSize: 12, marginTop: 2 },
-  logoutButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 8 },
-  logoutText: { color: colors.neonPink, fontWeight: '700', fontSize: 12 },
   content: { paddingHorizontal: 16, gap: 14, paddingTop: 12 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   section: { gap: 12, marginTop: 10 },
