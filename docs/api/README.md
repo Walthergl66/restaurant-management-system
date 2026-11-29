@@ -29,6 +29,7 @@ Rate limit: `POST /login` → 5/min por IP (429 `urn:problem:restaurante:rate-li
 | comandas | `/api/v1/comandas`, `/api/v1/comandas/impresion/pendientes` | `comandas:ver/reenviar`, `pedidos:estado-preparacion`, `pedidos:estado-listo` |
 | clientes | `/api/v1/clientes` (carrito, pedidos, historial, direcciones; `/operacion/pedidos`, `/pedidos/{codigo}/entregar` y `/despachar` para el mostrador; `/pedidos/{codigo}/pin-entrega`) | `pedidos:retiro-mostrador` (mostrador), `pedidos:despachar`, `clientes:menu-ver`, `clientes:carrito-gestionar`, `clientes:pedido-crear/confirmar`, `clientes:historial-ver`, `clientes:cuenta-nueva` |
 | delivery | `/api/v1/delivery` (repartidores, asignaciones, recorridos, rutas, confirmaciones, ubicación del restaurante) y `/api/v1/clientes/pedidos/{codigo}/confirmar-recepcion` y `/seguimiento` | `delivery:mis-entregas`, `delivery:recorrido-operar`, `delivery:repartidores-gestionar`, `delivery:asignaciones-gestionar`, `delivery:confirmacion-resolver`, `delivery:config-gestionar` |
+| cobros | `/api/v1/cobros/pedidos-app` (por cobrar y cobrar en caja los pedidos de la app) | `pagos:cobrar` |
 | cuentas | `/api/v1/cuentas` | `cuentas:ver/gestionar` |
 | pagos/facturación/caja | `/api/v1/cuentas/{id}/cobros`, `/api/v1/cajas` | `pagos:cobrar`, `facturacion:emitir`, `caja:apertura/movimientos/cierre` |
 | finanzas/reportes/auditoria | `/api/v1/finanzas`, `/api/v1/reportes`, `/api/v1/auditoria` | `finanzas:ver`, `reportes:ver`, `auditoria:ver` |
@@ -105,6 +106,31 @@ Mesas (`/api/v1/mesas`):
   preparación antes de `LISTO`; una de **cancelación** (generada al aprobar una anulación) se da por
   enterada pasando directamente de `PENDIENTE` a `LISTO`. El pedido avanza cuando todas sus áreas llegan
   al estado. Ambas llamadas son idempotentes.
+
+### Cobro de los pedidos de la app en caja
+
+El **retiro se paga en caja** antes de entregarlo en el mostrador, y la **transferencia** de un domicilio la **verifica
+el cajero** antes de enviarlo. El **efectivo de un domicilio** no se cobra aquí: lo cobra el repartidor contra entrega
+(ver más abajo). Cada cobro queda como **ingreso en la caja abierta** y se audita. Un pedido se cobra **una sola vez**.
+
+| Operación | Endpoint | Permiso |
+|---|---|---|
+| Pedidos de la app por cobrar (retiros y domicilios con transferencia sin verificar) | `GET /api/v1/cobros/pedidos-app/por-cobrar` → `[{pedidoClienteId, codigo, estado, metodoEntrega, metodoPago, total, clienteNombre}]` | `pagos:cobrar` |
+| Cobrar un pedido | `POST /api/v1/cobros/pedidos-app/{codigo}/cobrar` `{metodo, referencia}` → `{cobroId, codigo, metodo, monto, estado, referencia}` | `pagos:cobrar` |
+
+Reglas:
+
+- El **importe sale del pedido** (subtotal más costo de entrega), nunca de la petición.
+- `metodo` debe estar habilitado (hoy `EFECTIVO` o `TRANSFERENCIA`; la tarjeta responde **422**). Una `TRANSFERENCIA`
+  exige `referencia` (hasta 80 caracteres); en efectivo se ignora.
+- **422** si el pedido está sin confirmar o anulado, si es un **domicilio en efectivo** ("lo cobra el repartidor
+  contra entrega") o si **no hay caja abierta** ("abra caja antes de cobrar").
+- Es **idempotente**: cobrar un pedido ya pagado devuelve ese mismo cobro sin repetir el ingreso en la caja.
+- **Entrega en el mostrador:** `POST /clientes/pedidos/{codigo}/entregar` de un retiro responde **422** ("El pedido
+  aún no está pagado: cóbralo en caja antes de entregarlo") mientras no esté `PAGADO`.
+- **Envío para entrega:** `POST /clientes/pedidos/{codigo}/despachar` de un domicilio pagado por **transferencia**
+  responde **422** ("La transferencia aún no está verificada en caja…") hasta que el cajero la cobre. Un domicilio
+  en efectivo se envía sin cobro previo.
 
 ### Pedidos de la app en el mostrador (retiro)
 

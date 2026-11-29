@@ -88,6 +88,11 @@ public interface Clientes {
      *  preparación ('listo para reparto' = DOMICILIO + LISTO o ENVIADO, que el administrador puede
      *  asignar) sin tocarlo. */
     List<PedidoDomicilioSPI> pedidosDomicilioListos();
+    /** Cobros: datos de un pedido de la app (por su código) para cobrarlo en caja. Vacío si no existe. */
+    java.util.Optional<PedidoCobroSPI> datosCobro(String codigo);
+    /** Cobros: pedidos de la app que se pagan en caja: los de retiro y los de domicilio con transferencia, en
+     *  curso (confirmados hasta enviados). Quien llama descarta los que ya tienen cobro. */
+    List<PedidoCobroSPI> pedidosPorCobrar();
     /** Delivery: pedidos a DOMICILIO ya ENVIADOS para entrega, los que un repartidor puede tomar. */
     List<PedidoDomicilioSPI> pedidosDomicilioEnviados();
 

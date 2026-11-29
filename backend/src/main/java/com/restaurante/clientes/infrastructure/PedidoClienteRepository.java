@@ -43,6 +43,12 @@ public interface PedidoClienteRepository extends JpaRepository<PedidoCliente, Lo
             + "WHERE p.id = :id AND p.intentosPin < :max AND (p.pinEntrega IS NULL OR p.pinEntrega <> :pin)")
     int registrarIntentoFallido(@Param("id") Long id, @Param("pin") String pin, @Param("max") int max);
 
+    /** Cobros: pedidos que se pagan en caja (retiro, o domicilio pagado por transferencia) en esos estados. */
+    @EntityGraph(attributePaths = {"lineas", "lineas.extras"})
+    @Query("SELECT DISTINCT p FROM PedidoCliente p WHERE p.estado IN :estados "
+            + "AND (p.metodoEntrega = 'RETIRAR' OR p.metodoPago = 'TRANSFERENCIA') ORDER BY p.id")
+    List<PedidoCliente> findPorCobrar(@Param("estados") Collection<EstadoPedidoCliente> estados);
+
     @Query("SELECT p.intentosPin FROM PedidoCliente p WHERE p.id = :id")
     Optional<Integer> intentosPin(@Param("id") Long id);
 

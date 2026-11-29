@@ -30,11 +30,12 @@ entrega de retiro. Solo el mesero toma pedidos y entrega a las mesas.
 cocina o mesero marcan preparación y listo → el mesero lo entrega a la mesa (*Listos*) → el cajero cobra en la web,
 la cuenta se cierra y la mesa vuelve a *Libre*.
 
-**Pedido de la app para retirar.** El cliente lo pide → llega a cocina → cocina o mesero lo dejan listo → se entrega
-en el mostrador a quien lo pidió (sin PIN).
+**Pedido de la app para retirar.** El cliente lo pide → llega a cocina → cocina o mesero lo dejan listo → el cliente
+**paga en caja** (efectivo o transferencia; el cajero lo cobra en la web) → el mostrador se lo entrega (sin PIN).
+El mostrador no entrega un retiro que no esté pagado.
 
-**Pedido de la app a domicilio.** El cliente lo pide (y ve su PIN de 4 dígitos) → cocina lo deja listo → cocina o
-mesero lo **envían para entrega** (`ENVIADO`) → un repartidor lo **toma** desde *Disponibles* (o el administrador
+**Pedido de la app a domicilio.** El cliente lo pide (y ve su PIN de 4 dígitos) → cocina lo deja listo → si pagó
+por **transferencia**, el cajero la **verifica** en caja → cocina o mesero lo **envían para entrega** (`ENVIADO`) → un repartidor lo **toma** desde *Disponibles* (o el administrador
 lo **asigna** desde la web, *Entregas*) → el repartidor arma su recorrido y, al llegar, el cliente le dice su PIN y
 el repartidor lo teclea: el pedido pasa a `ENTREGADO` → el cliente confirma la recepción (doble confirmación:
 repartidor y cliente). Si el PIN se bloquea por 5 intentos fallidos, el administrador lo **restablece** en la web.

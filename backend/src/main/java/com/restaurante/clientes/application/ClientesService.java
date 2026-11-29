@@ -6,6 +6,8 @@ import com.restaurante.catalogo.ProductoParaPedido;
 import com.restaurante.clientes.CarritoClienteSPI;
 import com.restaurante.clientes.ClientePerfilSPI;
 import com.restaurante.clientes.Clientes;
+import com.restaurante.clientes.EstadoCobroPedido;
+import com.restaurante.clientes.PedidoCobroSPI;
 import com.restaurante.clientes.CoberturaDomicilio;
 import com.restaurante.clientes.DireccionClienteSPI;
 import com.restaurante.clientes.MetodoPagoClienteSPI;
@@ -66,6 +68,7 @@ public class ClientesService implements Clientes {
     private final RegistroIntentosPin registroIntentosPin;
     private final CoberturaDomicilio coberturaDomicilio;
     private final MetodosPagoHabilitados metodosPagoPedido;
+    private final EstadoCobroPedido estadoCobro;
 
     public ClientesService(PedidoClienteRepository pedidoRepository,
                            ClienteRepository clienteRepository,
@@ -78,7 +81,9 @@ public class ClientesService implements Clientes {
                            ClientesDeliveryProperties deliveryProperties,
                            RegistroIntentosPin registroIntentosPin,
                            CoberturaDomicilio coberturaDomicilio,
-                           MetodosPagoHabilitados metodosPagoPedido) {
+                           MetodosPagoHabilitados metodosPagoPedido,
+                           // @Lazy: el módulo de cobros implementa esta interfaz y a su vez consulta a clientes.
+                           @org.springframework.context.annotation.Lazy EstadoCobroPedido estadoCobro) {
         this.pedidoRepository = pedidoRepository;
         this.clienteRepository = clienteRepository;
         this.direccionRepository = direccionRepository;
@@ -91,6 +96,7 @@ public class ClientesService implements Clientes {
         this.registroIntentosPin = registroIntentosPin;
         this.coberturaDomicilio = coberturaDomicilio;
         this.metodosPagoPedido = metodosPagoPedido;
+        this.estadoCobro = estadoCobro;
     }
 
     /**
@@ -525,6 +531,9 @@ public class ClientesService implements Clientes {
         PedidoCliente pedido = pedidoRepository.findByCodigoWithLineas(codigo)
                 .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + codigo));
         boolean yaEntregado = pedido.getEstado() == EstadoPedidoCliente.ENTREGADO;
+        if (!yaEntregado && "RETIRAR".equals(pedido.getMetodoEntrega()) && !estadoCobro.estaPagado(pedido.getId())) {
+            throw new BusinessRuleException("El pedido aún no está pagado: cóbralo en caja antes de entregarlo");
+        }
         pedido.entregarEnMostrador();
         pedidoRepository.save(pedido);
         if (!yaEntregado) {
@@ -538,12 +547,37 @@ public class ClientesService implements Clientes {
         PedidoCliente pedido = pedidoRepository.findByCodigoWithLineas(codigo)
                 .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + codigo));
         boolean yaEnviado = pedido.getEstado() == EstadoPedidoCliente.ENVIADO;
+        if (!yaEnviado && "DOMICILIO".equals(pedido.getMetodoEntrega())
+                && "TRANSFERENCIA".equals(pedido.getMetodoPago()) && !estadoCobro.estaPagado(pedido.getId())) {
+            throw new BusinessRuleException(
+                    "La transferencia aún no está verificada en caja: el cajero debe cobrarla antes de enviar el pedido");
+        }
         pedido.despachar();
         pedidoRepository.save(pedido);
         if (!yaEnviado) {
             notificarEstado(pedido);
         }
         return toSPI(pedido);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<PedidoCobroSPI> datosCobro(String codigo) {
+        return pedidoRepository.findByCodigoWithLineas(codigo).map(this::aCobro);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PedidoCobroSPI> pedidosPorCobrar() {
+        return pedidoRepository.findPorCobrar(List.of(EstadoPedidoCliente.CONFIRMADO, EstadoPedidoCliente.EN_PREPARACION,
+                        EstadoPedidoCliente.LISTO, EstadoPedidoCliente.ENVIADO))
+                .stream().map(this::aCobro).toList();
+    }
+
+    private PedidoCobroSPI aCobro(PedidoCliente p) {
+        String nombre = clienteRepository.findById(p.getClienteId()).map(Cliente::getNombre).orElse(null);
+        return new PedidoCobroSPI(p.getId(), p.getCodigo(), p.getEstado().name(), p.getMetodoEntrega(), p.getMetodoPago(),
+                toSPI(p).total(), nombre);
     }
 
     @Override

@@ -254,6 +254,23 @@ class ComandasClienteIntegrationTest extends AbstractIntegracionApi {
         assertEquals("LISTO", estadoEnHistorial(codigo));
         String mesero = tokenMesero();
 
+        // El retiro se paga primero en caja; entonces el mostrador lo entrega.
+        String admin = tokenAdmin();
+        mockMvc.perform(post("/api/v1/cajas/apertura").header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"montoInicial\":0}"))
+                .andExpect(status().isCreated());
+        try {
+            mockMvc.perform(post("/api/v1/cobros/pedidos-app/" + codigo + "/cobrar").header("Authorization", "Bearer " + admin)
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"metodo\":\"EFECTIVO\"}"))
+                    .andExpect(status().isOk());
+            entregarYVerificarPorMeseroYCocina(codigo, mesero);
+        } finally {
+            cerrarCajaDeLaPrueba(admin);
+        }
+    }
+
+    private void entregarYVerificarPorMeseroYCocina(String codigo, String mesero) throws Exception {
+
         mockMvc.perform(post("/api/v1/clientes/pedidos/" + codigo + "/entregar").header("Authorization", "Bearer " + mesero))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("ENTREGADO"));
@@ -263,6 +280,15 @@ class ComandasClienteIntegrationTest extends AbstractIntegracionApi {
         mockMvc.perform(post("/api/v1/clientes/pedidos/" + codigo + "/entregar").header("Authorization", "Bearer " + cocina))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("ENTREGADO"));
+    }
+
+    private void cerrarCajaDeLaPrueba(String admin) throws Exception {
+        MvcResult abierta = mockMvc.perform(get("/api/v1/cajas/abierta").header("Authorization", "Bearer " + admin)).andReturn();
+        if (abierta.getResponse().getStatus() == 200) {
+            long cajaId = objectMapper.readTree(abierta.getResponse().getContentAsString()).path("id").asLong();
+            mockMvc.perform(post("/api/v1/cajas/" + cajaId + "/cierre").header("Authorization", "Bearer " + admin)
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"montoReal\":0}"));
+        }
     }
 
     @Test
