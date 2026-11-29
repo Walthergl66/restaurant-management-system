@@ -10,9 +10,12 @@ import EstadoBadge from './EstadoBadge';
 export default function EntregaCard({
   entrega,
   onPress,
+  onSoltar,
 }: {
   entrega: EntregaResumen;
   onPress: () => void;
+  /** Solo si el pedido aún no salió a ruta: lo libera para otros repartidores. */
+  onSoltar?: () => void;
 }) {
   const estado = estiloEstadoAsignacion(entrega.estadoAsignacion);
   return (
@@ -40,6 +43,11 @@ export default function EntregaCard({
       </View>
 
       <View style={styles.footer}>
+        {onSoltar && (
+          <TouchableOpacity onPress={onSoltar} accessibilityRole="button" accessibilityLabel={`Soltar el pedido ${entrega.codigo}`} hitSlop={8}>
+            <Text style={styles.soltar}>Soltar pedido</Text>
+          </TouchableOpacity>
+        )}
         <Text style={styles.verDetalle}>Ver detalle</Text>
         <Ionicons name="chevron-forward" size={18} color={colors.neonPink} />
       </View>
@@ -72,4 +80,5 @@ const styles = StyleSheet.create({
     borderTopColor: colors.surfaceBorder,
   },
   verDetalle: { color: colors.neonPink, fontSize: 12, fontWeight: '800' },
+  soltar: { color: colors.textMuted, fontSize: 12, fontWeight: '700', marginRight: 'auto' },
 });

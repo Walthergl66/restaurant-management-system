@@ -35,7 +35,9 @@ export interface EstadoEntregaIndividual {
   accion: AccionCargando;
   accionError: string | null;
   iniciarReparto: () => Promise<void>;
-  marcarEntregado: () => Promise<void>;
+  /** Entrega con el PIN del cliente. Devuelve true si el backend lo aceptó. */
+  marcarEntregado: (pin: string) => Promise<boolean>;
+  limpiarError: () => void;
   finalizarRecorrido: () => Promise<void>;
 }
 
@@ -276,22 +278,30 @@ export function useEntregaIndividual(
     }
   }, [accion, recorridoId, paradaId, asignacionId, buscarRecorridoExistente, aplicarRecorridoExistente]);
 
-  const marcarEntregado = useCallback(async () => {
-    if (accion || paradaId == null || paradaEntregada) return;
+  const marcarEntregado = useCallback(async (pin: string): Promise<boolean> => {
+    if (accion || paradaId == null || paradaEntregada) return false;
     setAccion('entregar');
     setAccionError(null);
     // Un uuid por intento; se reutiliza en reintentos del mismo tap.
     if (!idempotencyKey.current) idempotencyKey.current = nuevoUuid();
     try {
-      const respuesta = await deliveryService.marcarEntregada(paradaId, idempotencyKey.current);
+      const respuesta = await deliveryService.marcarEntregada(paradaId, pin, idempotencyKey.current);
       setParadaEntregada(respuesta.estado === 'ENTREGADA');
       idempotencyKey.current = null;
+      return true;
     } catch (e) {
-      setAccionError(mensajeError(e, 'No se pudo marcar como entregado'));
+      setAccionError(
+        e instanceof ApiError && e.status === 0
+          ? 'Sin conexión: no se puede verificar el PIN. Reintenta cuando tengas señal.'
+          : mensajeError(e, 'No se pudo marcar como entregado')
+      );
+      return false;
     } finally {
       setAccion(null);
     }
   }, [accion, paradaId, paradaEntregada]);
+
+  const limpiarError = useCallback(() => setAccionError(null), []);
 
   const finalizarRecorrido = useCallback(async () => {
     if (accion || recorridoId == null || !paradaEntregada) return;
@@ -322,6 +332,7 @@ export function useEntregaIndividual(
     accionError,
     iniciarReparto,
     marcarEntregado,
+    limpiarError,
     finalizarRecorrido,
   };
 }

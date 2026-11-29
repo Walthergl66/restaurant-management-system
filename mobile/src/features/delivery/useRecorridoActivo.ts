@@ -3,19 +3,18 @@
  *
  * Encapsula la operación parada-por-parada de un recorrido ya iniciado:
  *   - Carga del RecorridoResumen (desde GET /mis-entregas, filtrado por id).
- *   - Marcar una parada ENTREGADA con Idempotency-Key POR PARADA (una vez por
- *     parada y reutilizado en reintentos del mismo intento). IDEMPOTENTE.
+ *   - Marcar una parada ENTREGADA con el PIN del cliente e Idempotency-Key POR PARADA
+ *     (una vez por parada y reutilizado en reintentos del mismo intento). IDEMPOTENTE.
  *   - Registrar incidencia (parada FALLIDA) con motivo.
  *   - Recalcular la ruta de las paradas PENDIENTES desde la ubicación actual
  *     (manual, no automático). Excluye entregadas/fallidas (lo hace el backend).
  *   - Finalizar el recorrido (solo cuando TODAS las paradas están resueltas).
  *
- * CONEXIÓN / OFFLINE: si una llamada falla con ApiError status 0 (sin conexión)
- * se marca `sinConexion` y NO se borran los datos de ruta ya cargados. La
- * entrega que falle por red se ENCOLA (colaOffline) con su mismo Idempotency-Key
- * y se reintenta al recuperar foco/conexión; como el backend es idempotente,
- * reintentar no duplica. La parada queda en estado 'pendiente de sincronizar'
- * (claramente distinto de 'entregado confirmado') hasta tener respuesta válida.
+ * CONEXIÓN: si una llamada falla con ApiError status 0 (sin conexión) se marca
+ * `sinConexion` y NO se borran los datos de ruta ya cargados. La entrega NO se
+ * encola: el backend verifica el PIN y sin conexión no se puede, así que se avisa y
+ * el repartidor reintenta con señal. Si la petición llegó pero se perdió la respuesta,
+ * el backend ya responde éxito al reintentar (la parada está ENTREGADA) sin pedir el PIN.
  *
  * No marca entregas automáticamente por proximidad GPS: la confirmación es
  * siempre manual (el repartidor pulsa el botón).
@@ -24,7 +23,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/shared/api/apiError';
 import { deliveryService } from './api';
-import { colaEntregas } from './colaOffline';
 import type { RecorridoResumen } from './types';
 import { nuevoUuid } from './uuid';
 
@@ -34,7 +32,6 @@ export type AccionRecorrido = null | 'recalcular' | 'finalizar';
 export type EstadoParadaUi =
   | 'idle'
   | 'enviando'
-  | 'pendiente-sync' // encolada offline, aún no confirmada por el servidor
   | 'incidencia';
 
 export interface EstadoRecorridoActivo {
@@ -51,12 +48,12 @@ export interface EstadoRecorridoActivo {
   /** true cuando todas las paradas están resueltas (ENTREGADA/FALLIDA). */
   todasResueltas: boolean;
   refrescar: () => Promise<void>;
-  marcarEntregada: (paradaId: number) => Promise<void>;
+  /** Entrega la parada con el PIN del cliente. Devuelve true si el backend lo aceptó. */
+  marcarEntregada: (paradaId: number, pin: string) => Promise<boolean>;
+  limpiarError: () => void;
   registrarIncidencia: (paradaId: number, motivo: string) => Promise<void>;
   recalcular: (lat: number, lng: number) => Promise<void>;
   finalizar: () => Promise<boolean>;
-  /** Reintenta sincronizar las entregas encoladas (al volver foco/conexión). */
-  sincronizarPendientes: () => Promise<void>;
 }
 
 function esSinConexion(e: unknown): boolean {
@@ -84,12 +81,10 @@ export function useRecorridoActivo(recorridoId: number): EstadoRecorridoActivo {
     setEstadoPorParada((prev) => ({ ...prev, [paradaId]: estado }));
   }, []);
 
-  const keyDeParada = useCallback(async (paradaId: number): Promise<string> => {
+  const keyDeParada = useCallback((paradaId: number): string => {
     const enMemoria = keysPorParada.current.get(paradaId);
     if (enMemoria) return enMemoria;
-    // Reusa la key ya encolada (si quedó de un intento offline anterior).
-    const encolada = await colaEntregas.keyDe(paradaId);
-    const key = encolada ?? nuevoUuid();
+    const key = nuevoUuid();
     keysPorParada.current.set(paradaId, key);
     return key;
   }, []);
@@ -123,37 +118,38 @@ export function useRecorridoActivo(recorridoId: number): EstadoRecorridoActivo {
   }, [cargar]);
 
   const marcarEntregada = useCallback(
-    async (paradaId: number) => {
-      if (estadoPorParada[paradaId] === 'enviando') return;
+    async (paradaId: number, pin: string): Promise<boolean> => {
+      if (estadoPorParada[paradaId] === 'enviando') return false;
       // Evita re-confirmar una parada ya ENTREGADA.
       const yaEntregada = recorrido?.paradas.find((p) => p.paradaId === paradaId)?.estado === 'ENTREGADA';
-      if (yaEntregada) return;
+      if (yaEntregada) return true;
 
       ponerEstadoParada(paradaId, 'enviando');
       setAccionError(null);
-      const key = await keyDeParada(paradaId);
+      const key = keyDeParada(paradaId);
       try {
-        await deliveryService.marcarEntregada(paradaId, key);
-        // Confirmada por el servidor: limpia cola y key, refresca estado.
-        await colaEntregas.quitar(paradaId);
+        await deliveryService.marcarEntregada(paradaId, pin, key);
+        // Confirmada por el servidor: limpia la key y refresca el estado.
         keysPorParada.current.delete(paradaId);
         ponerEstadoParada(paradaId, 'idle');
         setSinConexion(false);
         await cargar();
+        return true;
       } catch (e) {
+        ponerEstadoParada(paradaId, 'idle');
         if (esSinConexion(e)) {
-          // Encola con la MISMA key y marca 'pendiente de sincronizar'.
-          await colaEntregas.encolar(paradaId, key);
           setSinConexion(true);
-          ponerEstadoParada(paradaId, 'pendiente-sync');
+          setAccionError('Sin conexión: no se puede verificar el PIN. Reintenta cuando tengas señal.');
         } else {
-          ponerEstadoParada(paradaId, 'idle');
           setAccionError(mensajeError(e, 'No se pudo marcar como entregado'));
         }
+        return false;
       }
     },
     [estadoPorParada, recorrido, ponerEstadoParada, keyDeParada, cargar]
   );
+
+  const limpiarError = useCallback(() => setAccionError(null), []);
 
   const registrarIncidencia = useCallback(
     async (paradaId: number, motivo: string) => {
@@ -222,37 +218,6 @@ export function useRecorridoActivo(recorridoId: number): EstadoRecorridoActivo {
     }
   }, [accion, recorridoId]);
 
-  const sincronizarPendientes = useCallback(async () => {
-    const pendientes = await colaEntregas.listar();
-    if (pendientes.length === 0) return;
-    let algunaOk = false;
-    for (const item of pendientes) {
-      try {
-        await deliveryService.marcarEntregada(item.paradaId, item.idempotencyKey);
-        await colaEntregas.quitar(item.paradaId);
-        keysPorParada.current.delete(item.paradaId);
-        ponerEstadoParada(item.paradaId, 'idle');
-        algunaOk = true;
-      } catch (e) {
-        if (esSinConexion(e)) {
-          // Sigue sin conexión: deja el resto en cola y corta.
-          setSinConexion(true);
-          break;
-        }
-        // Error no-red (p. ej. 422 parada ya resuelta): la quitamos para no
-        // reintentar indefinidamente; el refresco reflejará el estado real.
-        await colaEntregas.quitar(item.paradaId);
-        keysPorParada.current.delete(item.paradaId);
-        ponerEstadoParada(item.paradaId, 'idle');
-        algunaOk = true;
-      }
-    }
-    if (algunaOk) {
-      setSinConexion(false);
-      await cargar();
-    }
-  }, [ponerEstadoParada, cargar]);
-
   const paradas = recorrido?.paradas ?? [];
   const todasResueltas =
     paradas.length > 0 && paradas.every((p) => p.estado === 'ENTREGADA' || p.estado === 'FALLIDA');
@@ -271,7 +236,7 @@ export function useRecorridoActivo(recorridoId: number): EstadoRecorridoActivo {
     marcarEntregada,
     registrarIncidencia,
     recalcular,
+    limpiarError,
     finalizar,
-    sincronizarPendientes,
   };
 }

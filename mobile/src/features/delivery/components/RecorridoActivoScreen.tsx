@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/theme/colors';
@@ -18,6 +18,7 @@ import { useRecorridoActivo, type EstadoParadaUi } from '../useRecorridoActivo';
 import { useUbicacion } from '../useUbicacion';
 import type { ParadaResumen } from '../types';
 import MapaRuta, { type ParadaMapa } from './MapaRuta';
+import PinEntregaModal from './PinEntregaModal';
 import EstadoBadge from './EstadoBadge';
 
 /**
@@ -25,8 +26,8 @@ import EstadoBadge from './EstadoBadge';
  * numerados de cada parada (lat/lng del backend) + restaurante (origen) +
  * ubicación del repartidor; lista de paradas destacando la siguiente pendiente;
  * confirmación parada-por-parada (idempotente), incidencias, recálculo manual
- * y finalización solo con todo resuelto. Banner de "Sin conexión" y cola
- * offline idempotente para las entregas (ver useRecorridoActivo/colaOffline).
+ * y finalización solo con todo resuelto. Entregar pide el PIN del cliente; sin conexión
+ * se avisa en un banner (el PIN se verifica en el servidor, ver useRecorridoActivo).
  */
 export default function RecorridoActivoScreen() {
   const router = useRouter();
@@ -49,20 +50,25 @@ export default function RecorridoActivoScreen() {
     registrarIncidencia,
     recalcular,
     finalizar,
-    sincronizarPendientes,
+    limpiarError,
   } = useRecorridoActivo(recorridoId);
 
   const { ubicacion, permiso } = useUbicacion();
 
   const [incidenciaParada, setIncidenciaParada] = useState<number | null>(null);
   const [motivo, setMotivo] = useState('');
+  const [pinParada, setPinParada] = useState<number | null>(null);
 
-  // Al recuperar el foco, intenta sincronizar entregas encoladas offline.
-  useFocusEffect(
-    useCallback(() => {
-      void sincronizarPendientes();
-    }, [sincronizarPendientes])
-  );
+  const abrirPin = (paradaId: number) => {
+    limpiarError();
+    setPinParada(paradaId);
+  };
+
+  const confirmarPin = async (pin: string) => {
+    if (pinParada == null) return;
+    const ok = await marcarEntregada(pinParada, pin);
+    if (ok) setPinParada(null);
+  };
 
   const paradas = useMemo(() => recorrido?.paradas ?? [], [recorrido]);
 
@@ -173,12 +179,12 @@ export default function RecorridoActivoScreen() {
         <View style={styles.bannerOffline} accessibilityLiveRegion="polite">
           <Ionicons name="cloud-offline-outline" size={16} color="#000" />
           <Text style={styles.bannerOfflineText}>
-            Sin conexión. Las entregas se sincronizarán al volver la red.
+            Sin conexión. Para entregar necesitas señal: se verifica el PIN del cliente.
           </Text>
           <TouchableOpacity
-            onPress={() => void sincronizarPendientes()}
+            onPress={() => void refrescar()}
             accessibilityRole="button"
-            accessibilityLabel="Reintentar sincronización"
+            accessibilityLabel="Reintentar conexión"
           >
             <Ionicons name="refresh" size={16} color="#000" />
           </TouchableOpacity>
@@ -245,7 +251,7 @@ export default function RecorridoActivoScreen() {
                     parada={parada}
                     esSiguiente={parada.paradaId === siguientePendienteId}
                     estadoUi={estadoPorParada[parada.paradaId] ?? 'idle'}
-                    onEntregar={() => void marcarEntregada(parada.paradaId)}
+                    onEntregar={() => abrirPin(parada.paradaId)}
                     onIncidencia={() => abrirIncidencia(parada.paradaId)}
                   />
                 ))}
@@ -337,7 +343,6 @@ function ParadaItem({ parada, esSiguiente, estadoUi, onEntregar, onIncidencia }:
   const estilo = estiloEstadoParada(parada.estado);
   const resuelta = parada.estado !== 'PENDIENTE';
   const enviando = estadoUi === 'enviando';
-  const pendienteSync = estadoUi === 'pendiente-sync';
 
   return (
     <View
@@ -373,10 +378,6 @@ function ParadaItem({ parada, esSiguiente, estadoUi, onEntregar, onIncidencia }:
             color={estiloFaseConfirmacion(parada.faseConfirmacion).color}
           />
         </View>
-      )}
-
-      {pendienteSync && (
-        <Text style={styles.syncNota}>Pendiente de sincronizar (sin conexión)</Text>
       )}
 
       {!resuelta && (
@@ -471,7 +472,6 @@ const styles = StyleSheet.create({
   paradaNumResuelta: { backgroundColor: colors.success },
   paradaNumText: { color: '#000', fontWeight: '800' },
   proximaNota: { color: colors.neonOrange, fontSize: 12, fontWeight: '700' },
-  syncNota: { color: colors.warning, fontSize: 12, fontWeight: '700' },
   faseConfirmacion: { marginTop: 6, alignSelf: 'flex-start' },
   paradaBotones: { flexDirection: 'row', gap: 10 },
   paradaBoton: { flex: 1 },

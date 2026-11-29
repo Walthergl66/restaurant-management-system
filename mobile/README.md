@@ -208,20 +208,26 @@ Pantalla compartida donde se entrega lo que cocina ya dejó listo. Se llama **Li
 ## App del repartidor
 
 Entra aquí quien tiene el permiso `delivery:mis-entregas` (rol `DELIVERY`). Todo el código está en
-`src/features/delivery` y las rutas en `src/app/(delivery)`.
+`src/features/delivery` y las rutas en `src/app/(delivery)`. Tiene dos pestañas, **Mis entregas** y **Disponibles**;
+el detalle, el recorrido y la multientrega ocultan la barra mientras se usan.
 
 | Pantalla | Qué hace |
 |---|---|
-| **Mis entregas** (`index`) | Asignaciones activas y recorridos abiertos (`GET /delivery/mis-entregas`), con *pull to refresh*. |
-| **Detalle de la entrega** (`entrega/[id]`) | Dirección, referencia, cliente y teléfono; mapa con la ruta, distancia y tiempo estimados. Etapa de **recogida** (su ubicación → restaurante) y de **entrega**. Botones *Iniciar reparto*, *Marcar como entregado* y *Finalizar recorrido*. |
+| **Mis entregas** (`index`) | Asignaciones activas y recorridos abiertos (`GET /delivery/mis-entregas`), con *pull to refresh*. Mientras un pedido siga `ASIGNADA` y fuera de un recorrido, *Soltar pedido* lo libera (pide confirmación) y vuelve a estar disponible. |
+| **Disponibles** (`disponibles`) | Domicilios que cocina o el mesero enviaron para entrega y aún no tienen repartidor (`GET /delivery/pedidos-disponibles`, se actualiza cada 15 s). Antes de tomar solo se ve el **primer nombre** y la dirección. *Tomar pedido* lo asigna al repartidor; si otro se adelantó (409) o ya tiene el tope de pedidos sin entregar (422), se avisa el motivo. |
+| **Detalle de la entrega** (`entrega/[id]`) | Dirección, referencia, cliente y teléfono; mapa con la ruta, distancia y tiempo estimados. Etapa de **recogida** (su ubicación → restaurante) y de **entrega**. Botones *Iniciar reparto*, *Marcar como entregado* (pide el PIN del cliente) y *Finalizar recorrido*. |
 | **Múltiples entregas** (`multientrega`) | Elige varios pedidos asignados, **optimiza** el orden (por duración o distancia) con ORS y crea el recorrido. |
-| **Recorrido activo** (`recorrido/[id]`) | Paradas en orden con el mapa; marca cada una entregada o con **incidencia** (motivo obligatorio), recalcula la ruta desde su ubicación y finaliza cuando no queda ninguna pendiente. |
+| **Recorrido activo** (`recorrido/[id]`) | Paradas en orden con el mapa; marca cada una entregada (con el PIN del cliente) o con **incidencia** (motivo obligatorio), recalcula la ruta desde su ubicación y finaliza cuando no queda ninguna pendiente. |
 
 Detalles de comportamiento:
 
-- **Entregar es idempotente**: cada entrega lleva un `Idempotency-Key`; si no hay conexión, la acción queda en
-  una **cola offline** (`colaOffline.ts`) y se reintenta al recuperar la señal o al volver a la pantalla,
-  sin duplicar la entrega.
+- **Entregar pide el PIN**: al marcar una entrega se abre un panel donde se escriben los 4 dígitos que el cliente
+  le dice al recibir su pedido (`PinEntregaModal`; solo se envía con exactamente 4 dígitos). El backend lo
+  verifica: si es incorrecto muestra "Te quedan N intentos" y al quinto fallo queda **bloqueado** (el panel
+  sugiere registrar una incidencia; el administrador puede restablecerlo). Cada entrega lleva un
+  `Idempotency-Key`, y si la respuesta se perdió pero la petición llegó, reintentar devuelve éxito sin pedir el PIN.
+- **Sin conexión no se puede entregar**: el PIN se verifica en el servidor, así que la app avisa y se reintenta
+  con señal. La cola offline de entregas que existía antes **se retiró**.
 - Si el servicio de rutas no está disponible (**503**), la pantalla lo indica y no se rompe.
 - La ubicación del repartidor se usa solo en el teléfono para dibujar su posición y recalcular rutas; **no se
   envía al servidor de forma continua**.
@@ -232,9 +238,9 @@ Detalles de comportamiento:
 - Un repartidor que aún no está `HABILITADO` (pendiente o suspendido) recibe **422** del backend y quien no
   figura como repartidor recibe **403**: en ambos casos la pantalla muestra el aviso "Aún no estás habilitado"
   (regla en `features/delivery/acceso.ts`, con prueba).
-- Estado actual y pendientes: el administrador asigna los pedidos (no hay aún "tomar pedido" ni verificación
-  con PIN); el alta del repartidor se hace por API (`POST /auth/registro-repartidor`), la app no tiene pantalla
-  de registro.
+- Estado actual y pendientes: el alta del repartidor se hace por API (`POST /auth/registro-repartidor`), la app no
+  tiene pantalla de registro. El cliente todavía no ve su PIN en la app ni existe el botón de cocina/mesero para
+  enviar el pedido a entrega (el despacho se hace por API); ambos llegan en los siguientes cambios.
 
 ## Probar en el navegador
 

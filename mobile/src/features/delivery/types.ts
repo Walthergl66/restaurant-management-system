@@ -19,6 +19,19 @@ export interface EntregaResumen {
   referencia: string | null;
 }
 
+/**
+ * PedidoDisponible — domicilio enviado para entrega que el repartidor puede tomar. Solo trae lo necesario para
+ * decidir: el primer nombre y la dirección. El teléfono y el resto de los datos llegan al tomarlo; el PIN nunca.
+ */
+export interface PedidoDisponible {
+  pedidoClienteId: number;
+  codigo: string;
+  clienteNombre: string | null;
+  direccion: string;
+  lat: number | null;
+  lng: number | null;
+}
+
 /** Fase de la doble confirmación de una parada (espejo de FaseConfirmacion). */
 export type FaseConfirmacion =
   | 'SIN_CONFIRMAR'

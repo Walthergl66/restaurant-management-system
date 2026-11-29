@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -17,6 +17,7 @@ import { useEntregaIndividual } from '../useEntregaIndividual';
 import { estiloEstadoAsignacion } from '../estados';
 import EstadoBadge from './EstadoBadge';
 import MapaRuta from './MapaRuta';
+import PinEntregaModal from './PinEntregaModal';
 
 /**
  * Detalle de una entrega individual (rol DELIVERY). Muestra el mapa nativo con
@@ -113,6 +114,21 @@ export default function DetalleEntregaScreen() {
   const iniciarReparto = async () => {
     await flujo.iniciarReparto();
     await refrescar();
+  };
+
+  const [pinVisible, setPinVisible] = useState(false);
+
+  const abrirPin = () => {
+    flujo.limpiarError();
+    setPinVisible(true);
+  };
+
+  const confirmarPin = async (pin: string) => {
+    const ok = await flujo.marcarEntregado(pin);
+    if (ok) {
+      setPinVisible(false);
+      await refrescar();
+    }
   };
 
   const puedeIniciar =
@@ -234,7 +250,7 @@ export default function DetalleEntregaScreen() {
           <AccionBtn
             icono="checkmark-done"
             texto={flujo.paradaEntregada ? 'Entregado' : 'Marcar como entregado'}
-            onPress={() => void flujo.marcarEntregado()}
+            onPress={abrirPin}
             cargando={flujo.accion === 'entregar'}
             habilitado={puedeEntregar && flujo.accion == null}
             variante="primaria"
@@ -249,6 +265,13 @@ export default function DetalleEntregaScreen() {
           />
         </View>
       </ScrollView>
+      <PinEntregaModal
+        visible={pinVisible}
+        cargando={flujo.accion === 'entregar'}
+        error={flujo.accionError}
+        onConfirmar={pin => void confirmarPin(pin)}
+        onCerrar={() => setPinVisible(false)}
+      />
     </View>
   );
 }
