@@ -23,7 +23,7 @@ El backend es un monolito modular Spring Modulith bajo `com.restaurante`.
 | `reportes` | Consultas agregadas para reportes operativos y de ventas. |
 | `finanzas` | Consultas financieras asociadas a la operación y sus cobros. |
 | `auditoria` | Registrar y consultar eventos auditables con contexto de la petición. |
-| `delivery` | Reparto a domicilio: habilitación de repartidores, asignación de pedidos listos, recorridos individuales y de varias entregas con rutas por carretera (OpenRouteService), incidencias, doble confirmación de la entrega (repartidor y cliente), ubicación del restaurante como origen y búsqueda de direcciones para el checkout. |
+| `delivery` | Reparto a domicilio: habilitación de repartidores, asignación de pedidos listos (por el administrador) y toma de pedidos enviados por el propio repartidor, con tope de pedidos sin entregar y entrega con el PIN del cliente, recorridos individuales y de varias entregas con rutas por carretera (OpenRouteService), incidencias, doble confirmación de la entrega (repartidor y cliente), ubicación del restaurante como origen y búsqueda de direcciones para el checkout. |
 | `archivos` | Lectura de los archivos multimedia ya vinculados a productos (redirige a la base pública de lectura); las cargas nuevas se hacen por el servidor de archivos WebDAV desde el catálogo. |
 
 ## Aplicaciones cliente

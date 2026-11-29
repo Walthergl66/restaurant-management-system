@@ -49,6 +49,12 @@ class DeliveryRecorridoIntegrationTest extends AbstractIntegracionApi {
     private com.restaurante.clientes.infrastructure.PedidoClienteRepository pedidoClienteRepository;
 
     @Autowired
+    private com.restaurante.delivery.infrastructure.ParadaRepository paradaRepository;
+
+    @Autowired
+    private com.restaurante.delivery.infrastructure.AsignacionRepository asignacionRepository;
+
+    @Autowired
     private com.restaurante.delivery.application.ConfigRestauranteService configRestaurante;
 
     @BeforeEach
@@ -109,9 +115,7 @@ class DeliveryRecorridoIntegrationTest extends AbstractIntegracionApi {
                 .andExpect(jsonPath("$.estado").value("EN_CURSO"));
 
         // Entregar la parada.
-        mockMvc.perform(post("/api/v1/delivery/paradas/{id}/entregada", paradaId)
-                        .header("Authorization", "Bearer " + r.token)
-                        .header("Idempotency-Key", "k-1"))
+        entregar(r.token, paradaId, "k-1")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("ENTREGADA"));
 
@@ -128,8 +132,9 @@ class DeliveryRecorridoIntegrationTest extends AbstractIntegracionApi {
                 .andExpect(jsonPath("$[?(@.recorridoId == " + recorridoId + ")].estado").value(
                         org.hamcrest.Matchers.hasItem("FINALIZADO")));
 
-        // El estado de PREPARACIÓN del pedido NO cambió por el flujo logístico.
-        org.junit.jupiter.api.Assertions.assertEquals(estadoPrepAntes, estadoPedido(pedidoId));
+        // Entregado con el PIN correcto: el pedido del cliente queda ENTREGADO.
+        org.junit.jupiter.api.Assertions.assertNotEquals("ENTREGADO", estadoPrepAntes);
+        org.junit.jupiter.api.Assertions.assertEquals("ENTREGADO", estadoPedido(pedidoId));
     }
 
     @Test
@@ -466,10 +471,24 @@ class DeliveryRecorridoIntegrationTest extends AbstractIntegracionApi {
                 .andExpect(status().isOk());
     }
 
+    /** Entrega con el PIN real del pedido de esa parada (lo que el cliente le diría al repartidor). */
     private ResultActions entregar(String token, long paradaId, String key) throws Exception {
+        return entregarConPin(token, paradaId, key, pinDeParada(paradaId));
+    }
+
+    private ResultActions entregarConPin(String token, long paradaId, String key, String pin) throws Exception {
         return mockMvc.perform(post("/api/v1/delivery/paradas/{id}/entregada", paradaId)
                 .header("Authorization", "Bearer " + token)
-                .header("Idempotency-Key", key));
+                .header("Idempotency-Key", key)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pin\":\"" + pin + "\"}"));
+    }
+
+    private String pinDeParada(long paradaId) {
+        com.restaurante.delivery.domain.Parada parada = paradaRepository.findById(paradaId).orElseThrow();
+        com.restaurante.delivery.domain.Asignacion asignacion =
+                asignacionRepository.findById(parada.getAsignacionId()).orElseThrow();
+        return pedidoClienteRepository.findById(asignacion.getPedidoClienteId()).orElseThrow().getPinEntrega();
     }
 
     private ResultActions incidencia(String token, long paradaId, String motivo) throws Exception {

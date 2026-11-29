@@ -85,8 +85,11 @@ public interface Clientes {
     /** Delivery (Fase 3): pedidos a DOMICILIO en estado LISTO, candidatos a
      *  reparto, con sus datos de entrega. El módulo delivery filtra los que ya
      *  tienen una asignación activa; aquí solo se aporta el criterio de
-     *  preparación ('listo para reparto' = DOMICILIO + LISTO) sin tocarlo. */
+     *  preparación ('listo para reparto' = DOMICILIO + LISTO o ENVIADO, que el administrador puede
+     *  asignar) sin tocarlo. */
     List<PedidoDomicilioSPI> pedidosDomicilioListos();
+    /** Delivery: pedidos a DOMICILIO ya ENVIADOS para entrega, los que un repartidor puede tomar. */
+    List<PedidoDomicilioSPI> pedidosDomicilioEnviados();
 
     /** Delivery (Fase 3): datos de entrega de un pedido por su id interno
      *  (el de {@code comercial.pedidos_clientes}, al que apunta

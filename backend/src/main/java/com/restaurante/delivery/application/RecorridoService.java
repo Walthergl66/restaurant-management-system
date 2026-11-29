@@ -2,6 +2,7 @@ package com.restaurante.delivery.application;
 
 import com.restaurante.auditoria.Auditoria;
 import com.restaurante.clientes.Clientes;
+import com.restaurante.clientes.VerificacionPin;
 import com.restaurante.clientes.PedidoDomicilioSPI;
 import com.restaurante.delivery.domain.Asignacion;
 import com.restaurante.delivery.domain.Coordenada;
@@ -279,8 +280,8 @@ public class RecorridoService {
      * {@link Parada#marcarEntregada()}). El {@code idempotencyKey} se audita
      * para trazar el reintento.
      */
-    public ParadaResumen marcarParadaEntregada(Long paradaId, String idempotencyKey) {
-        return confirmarLlegadaRepartidor(paradaId, idempotencyKey);
+    public ParadaResumen marcarParadaEntregada(Long paradaId, String pin, String idempotencyKey) {
+        return confirmarLlegadaRepartidor(paradaId, pin, idempotencyKey);
     }
 
     /**
@@ -295,18 +296,21 @@ public class RecorridoService {
      * "tu pedido llegó, confirma la recepción". No bloquea al repartidor: puede
      * seguir con otras paradas aunque el cliente no confirme.
      */
-    public ParadaResumen confirmarLlegadaRepartidor(Long paradaId, String idempotencyKey) {
+    public ParadaResumen confirmarLlegadaRepartidor(Long paradaId, String pin, String idempotencyKey) {
         Repartidor repartidor = repartidorService.repartidorHabilitadoDelUsuarioActual();
         Parada parada = paradaPropia(paradaId, repartidor);
-        // Idempotencia: una parada ya ENTREGADA (confirmada) devuelve su estado.
+        // Idempotencia: una parada ya ENTREGADA (confirmada) devuelve su estado, sin pedir el PIN otra vez.
         if (parada.getEstado() == EstadoParada.ENTREGADA) {
             return paradaResumen(parada);
         }
+        Asignacion asignacion = asignaciones.findById(parada.getAsignacionId()).orElseThrow();
+        exigirPinCorrecto(asignacion.getPedidoClienteId(), pin);
         parada.confirmarPorRepartidor(actorActual());
         paradas.save(parada);
-        Asignacion asignacion = asignaciones.findById(parada.getAsignacionId()).orElseThrow();
         asignacion.marcarEntregada();
         asignaciones.save(asignacion);
+        // El pedido del cliente pasa a ENTREGADO en la misma transacción que la parada.
+        clientes.entregarPorRepartidor(asignacion.getPedidoClienteId());
         auditar("PARADA_CONFIRMADA_REPARTIDOR", parada.getId(), Map.of(
                 "recorridoId", String.valueOf(parada.getRecorridoId()),
                 "asignacionId", String.valueOf(parada.getAsignacionId()),
@@ -314,6 +318,28 @@ public class RecorridoService {
         // Avisa al cliente (reutiliza outbox -> STOMP): "el repartidor llegó".
         clientes.notificarEventoEntrega(asignacion.getPedidoClienteId());
         return paradaResumen(parada);
+    }
+
+    /**
+     * Exige el PIN de entrega que el cliente le dijo al repartidor. Un PIN ausente o mal formado se rechaza sin
+     * gastar un intento; uno incorrecto cuenta como intento (en transacción propia, así sobrevive al 422) y al
+     * quinto fallo el PIN queda bloqueado hasta que el administrador lo restablezca.
+     */
+    private void exigirPinCorrecto(Long pedidoClienteId, String pin) {
+        if (pin == null || pin.isBlank()) {
+            throw new BusinessRuleException("Ingresa el PIN de entrega que te dice el cliente");
+        }
+        if (!pin.matches("\\d{4}")) {
+            throw new BusinessRuleException("El PIN de entrega tiene 4 dígitos");
+        }
+        VerificacionPin verificacion = clientes.verificarPin(pedidoClienteId, pin);
+        switch (verificacion.resultado()) {
+            case CORRECTO -> { }
+            case INCORRECTO -> throw new BusinessRuleException("PIN incorrecto. Te quedan "
+                    + verificacion.intentosRestantes() + " intentos");
+            case BLOQUEADO -> throw new BusinessRuleException(
+                    "PIN bloqueado por demasiados intentos: registra una incidencia o pide al restaurante que lo restablezca");
+        }
     }
 
     /**

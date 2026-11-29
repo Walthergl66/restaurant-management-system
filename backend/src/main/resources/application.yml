@@ -90,6 +90,8 @@ app:
     # Recargo fijo que el backend suma al total de un pedido DOMICILIO y
     # congela al confirmarlo. Ajustable sin tocar código.
     recargo-domicilio: ${DELIVERY_RECARGO_DOMICILIO:1.50}
+    # Cuántos pedidos puede tener un repartidor sin entregar (asignados o en ruta) antes de poder tomar otro.
+    max-asignaciones-activas: ${DELIVERY_MAX_ASIGNACIONES_ACTIVAS:3}
   iva:
     rate: ${IVA_RATE:0.15}   # 15% incluido en los precios de catálogo
   dinero:

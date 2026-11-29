@@ -74,6 +74,14 @@ public class DeliveryAsignacionesController {
                 .toList();
     }
 
+    @PostMapping("/{pedidoClienteId}/restablecer-pin")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('delivery:asignaciones-gestionar')")
+    @Operation(summary = "Restablece el PIN de entrega de un pedido a domicilio (nuevo PIN, intentos en cero)")
+    public void restablecerPin(@PathVariable Long pedidoClienteId) {
+        asignaciones.restablecerPin(pedidoClienteId, actorActual());
+    }
+
     @PostMapping("/{pedidoClienteId}/reasignar")
     @PreAuthorize("hasAuthority('delivery:asignaciones-gestionar')")
     @Operation(summary = "Reasignar un pedido a otro repartidor")

@@ -149,15 +149,16 @@ Reglas:
   sentencia, de modo que no se puede saltar el límite con peticiones simultáneas ni revirtiendo la operación.
 - El retiro en mostrador **no lleva PIN**.
 
-La comprobación del PIN por el repartidor y el restablecimiento por el administrador están preparados en el
-backend y se exponen con el flujo de toma y entrega del repartidor (pendiente).
+El repartidor toma el pedido enviado y lo entrega con el PIN (ver [Delivery](#delivery-reparto-a-domicilio));
+el administrador puede restablecer un PIN bloqueado.
 
 ### Delivery (reparto a domicilio)
 
-Un pedido a domicilio que cocina dejó `LISTO` lo **asigna el administrador** a un repartidor habilitado. El
-repartidor agrupa sus pedidos en un **recorrido** (individual o de varias entregas), lo inicia, entrega y
-finaliza. Después el **cliente confirma la recepción** (doble confirmación). El estado de reparto es
-**logístico** y distinto del estado del pedido. Las rutas las calcula el backend con OpenRouteService (ORS):
+Un pedido a domicilio que cocina dejó `LISTO` y cocina o mesero **enviaron para entrega** (`ENVIADO`) puede
+**tomarlo un repartidor habilitado** por su cuenta; el administrador conserva la **asignación manual** (acepta
+pedidos `LISTO` o `ENVIADO`). El repartidor agrupa sus pedidos en un **recorrido** (individual o de varias
+entregas), lo inicia, entrega con el **PIN** que le dice el cliente y finaliza. Después el **cliente confirma la
+recepción** (doble confirmación). El estado de reparto es **logístico** y distinto del estado del pedido. Las rutas las calcula el backend con OpenRouteService (ORS):
 si el proveedor no está disponible, no hay clave o el restaurante no tiene origen configurado, responde
 **503** (`rutas-no-disponibles`) en lugar de inventar un resultado.
 
@@ -178,28 +179,33 @@ independiente del rol: solo un repartidor `HABILITADO` puede operar.
 
 | Operación | Endpoint |
 |---|---|
-| Pedidos a domicilio `LISTO` sin asignación activa | `GET …/pendientes-de-asignar` |
+| Pedidos a domicilio `LISTO` o `ENVIADO` sin asignación activa | `GET …/pendientes-de-asignar` |
 | Asignar un pedido | `POST …` `{pedidoClienteId, repartidorId}` |
 | Asignar varios al mismo repartidor | `POST …/lote` `{pedidoClienteIds[], repartidorId}` |
 | Reasignar a otro repartidor | `POST …/{pedidoClienteId}/reasignar` `{repartidorId}` |
 | Estados de reparto (filtros `estado`, `repartidorId`) | `GET …` |
+| Restablecer el PIN de entrega de un pedido (nuevo PIN, intentos en cero) | `POST …/{pedidoClienteId}/restablecer-pin` → 204 |
 
-Reglas: el pedido debe ser de `DOMICILIO` y estar `LISTO`; el repartidor debe estar `HABILITADO`; un pedido
+Reglas: el pedido debe ser de `DOMICILIO` y estar `LISTO` o `ENVIADO`; el repartidor debe estar `HABILITADO`; un pedido
 tiene **una sola asignación activa** (otra simultánea responde **409**); solo se reasigna una asignación
-`ASIGNADA` (si ya salió a ruta o se entregó, **422**); el lote no admite pedidos repetidos.
+`ASIGNADA` (si ya salió a ruta o se entregó, **422**); el lote no admite pedidos repetidos. **Restablecer el
+PIN** queda auditado y **no devuelve** el PIN nuevo: solo lo ve el cliente en su app.
 
 **Repartidor** (`/api/v1/delivery`, permisos `delivery:mis-entregas` y `delivery:recorrido-operar`)
 
 | Operación | Endpoint |
 |---|---|
 | Sus asignaciones activas y recorridos abiertos | `GET /mis-entregas` |
+| Domicilios enviados que puede tomar (`delivery:mis-entregas`) | `GET /pedidos-disponibles` |
+| Tomar un pedido enviado | `POST /pedidos/{pedidoClienteId}/tomar` |
+| Soltar un pedido que tomó y aún no sacó a ruta | `POST /pedidos/{pedidoClienteId}/soltar` → 204 |
 | Ruta restaurante → destino de una asignación | `POST /rutas/individual` `{asignacionId}` |
 | Ruta de recogida (su GPS → restaurante) | `POST /rutas/recogida` `{lat, lng}` |
 | Orden propuesto para varias entregas | `POST /rutas/optimizar` `{asignacionIds[], criterio}` |
 | Crear un recorrido | `POST /recorridos` `{tipo, asignacionIds[], criterio}` |
 | Iniciar un recorrido | `POST /recorridos/{id}/iniciar` |
 | Recalcular desde su ubicación actual | `POST /recorridos/{id}/recalcular` `{lat, lng}` |
-| Marcar la parada entregada | `POST /paradas/{id}/entregada` (alias `/he-llegado`) |
+| Marcar la parada entregada, con el PIN del cliente | `POST /paradas/{id}/entregada` (alias `/he-llegado`) `{pin}` |
 | Registrar una incidencia | `POST /paradas/{id}/incidencia` `{motivo}` |
 | Finalizar el recorrido | `POST /recorridos/{id}/finalizar` |
 | Historial de recorridos | `GET /recorridos/historial` |
@@ -207,11 +213,27 @@ tiene **una sola asignación activa** (otra simultánea responde **409**); solo 
 Reglas: todo requiere un repartidor `HABILITADO` (si no, **422**) y solo ve y opera lo **suyo** (**403** si no
 le pertenece). `tipo` es `INDIVIDUAL` (exactamente un pedido) o `MULTIPLE` (al menos dos); `criterio`,
 `DURACION` o `DISTANCIA`. Solo entran a un recorrido asignaciones propias `ASIGNADA` y sin recorrido. Al
-**iniciar**, el recorrido pasa a `EN_CURSO` y sus asignaciones a `EN_RUTA`. **Marcar entregada** deja la parada y la
-asignación `ENTREGADA`, avisa al cliente por su canal en vivo y es **idempotente**: repetirla (cabecera
-opcional `Idempotency-Key`) devuelve el estado actual, por eso la app puede reintentar. Una **incidencia**
+**iniciar**, el recorrido pasa a `EN_CURSO` y sus asignaciones a `EN_RUTA`. **Marcar entregada** exige el `pin` de
+4 dígitos del cliente y deja la parada y la asignación `ENTREGADA`, el **pedido `ENTREGADO`** y avisa al cliente
+por su canal en vivo. Es **idempotente**: si la parada ya está entregada, repetirla (cabecera opcional
+`Idempotency-Key`) devuelve el estado actual **sin pedir el PIN**, por eso la app puede reintentar. Una **incidencia**
 exige motivo y deja la parada y la asignación `FALLIDA`. **Finalizar** solo es posible si ninguna parada sigue
 `PENDIENTE`. Recalcular solo aplica a un recorrido en curso.
+
+Tomar, soltar y el PIN:
+
+- `pedidos-disponibles` lista los domicilios `ENVIADO` sin repartidor con **lo mínimo para decidir**: código,
+  **primer nombre**, dirección y su punto en el mapa. No incluye teléfono, apellidos, referencia ni PIN; esos
+  datos aparecen en *mis entregas* una vez tomado.
+- `tomar` crea la asignación a nombre del repartidor. **422** si el pedido no es un domicilio `ENVIADO` o si ya
+  tiene el **tope de pedidos sin entregar** (asignados o en ruta; 3 por defecto, `DELIVERY_MAX_ASIGNACIONES_ACTIVAS`);
+  **409** si otro repartidor lo tomó antes (solo uno gana).
+- `soltar` libera un pedido propio mientras esté `ASIGNADA` y fuera de un recorrido: la asignación pasa a
+  `REASIGNADA` y el pedido vuelve a estar disponible. De otro repartidor, **403**; en otro estado, **422**.
+- El **PIN** debe tener 4 dígitos. Si falta o está mal formado, **422** sin gastar un intento. Si es incorrecto,
+  **422** ("PIN incorrecto. Te quedan N intentos") y el intento queda contado aunque la petición falle. Al
+  quinto fallo el PIN queda **bloqueado** (**422** incluso con el PIN correcto) hasta que el administrador lo
+  restablezca.
 
 **Confirmaciones**
 
@@ -248,11 +270,11 @@ ambos o el administrador la resolvió) y `FALLIDA`. El seguimiento distingue la 
 | Parada | `PENDIENTE`, `ENTREGADA`, `FALLIDA` |
 | Repartidor | `PENDIENTE`, `HABILITADO`, `SUSPENDIDO` |
 
-Comportamiento actual y límites: el estado del **pedido** del cliente (`LISTO`) no cambia al entregarse un
-domicilio; la entrega se refleja en la parada, la asignación y el seguimiento. El pedido solo llega a
-`ENTREGADO` en el retiro del mostrador. El recargo de domicilio es fijo (`DELIVERY_RECARGO_DOMICILIO`). Siguen
-**pendientes**: que el repartidor tome pedidos enviados y entregue con el PIN (el despacho y el PIN ya
-existen, ver arriba), el radio máximo de entrega y el cobro de los pedidos de la app.
+Comportamiento actual y límites: al entregar con el PIN correcto, el **pedido** pasa a `ENTREGADO`; la doble
+confirmación (`VERIFICADA`) es un concepto aparte y sigue dependiendo de que el cliente confirme. El recargo de
+domicilio es fijo (`DELIVERY_RECARGO_DOMICILIO`). La cola de entregas sin conexión de la app se retira con el PIN
+(sin conexión no se puede verificar). Siguen **pendientes**: el radio máximo de entrega y el cobro de los
+pedidos de la app.
 
 ### Imágenes y videos del catálogo
 
