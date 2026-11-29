@@ -144,8 +144,8 @@ Mesero o cocina entregan al cliente su pedido de retiro, **sin PIN** (el cliente
   parámetros son obligatorios): lista, del más antiguo al más reciente, `{codigo, estado, entrega,
   clienteNombre, lineas:[{nombreProducto, cantidad}]}`. No incluye datos de pago ni de entrega. Un estado
   o una forma de entrega no válidos responden **422**.
-- Los pedidos **a domicilio** los entrega el repartidor (ver [Delivery](#delivery-reparto-a-domicilio)).
-  Pendiente de decisión: el cobro de los pedidos de la app.
+- Los pedidos **a domicilio** los entrega el repartidor (ver [Delivery](#delivery-reparto-a-domicilio)); su efectivo se
+  cobra contra entrega y se rinde al cajero (ver más arriba).
 
 ### Métodos de pago habilitados
 
@@ -164,6 +164,32 @@ arranque.
   lista también llega a la app en `GET /clientes/entrega/condiciones` (`metodosPagoHabilitados`), que muestra la
   tarjeta como "Próximamente".
 - Los pagos y pedidos **anteriores** con tarjeta siguen siendo válidos en el historial y los reportes.
+
+### Domicilio en efectivo: cobro contra entrega y rendición al cajero
+
+Un domicilio pagado en **efectivo** lo cobra el **repartidor en la puerta** y debe **rendirlo al cajero**. Al entregar con
+el PIN correcto, el sistema registra lo cobrado como **efectivo por rendir** (`POR_RENDIR`) a nombre del repartidor, en la
+misma transacción. El cajero lo marca **pagado** solo cuando **recibe el dinero**, y entonces entra como ingreso en la caja
+abierta. Mientras esté por rendir, **el cajero no puede darlo por pagado de otra manera** (cobrarlo en caja responde 422).
+
+| Operación | Endpoint | Permiso |
+|---|---|---|
+| Efectivo por rendir de todos los repartidores, agrupado y con total | `GET /api/v1/cobros/rendiciones/pendientes` → `[{cobradoPor, total, cobros:[{cobroId, pedidoClienteId, codigo, monto, cobradoAt}]}]` | `pagos:rendiciones-ver` (cajero, administrador y **mesero**, este último solo lectura) |
+| El cajero recibe el efectivo de un cobro | `POST /api/v1/cobros/rendiciones/{cobroId}/recibir` `{montoRecibido, motivo}` | `pagos:rendiciones` (cajero y administrador) |
+| Lo que el repartidor debe entregar (el suyo) | `GET /api/v1/delivery/mi-efectivo` → `{cobradoPor, total, cobros[]}` | `delivery:mis-entregas` |
+
+Reglas:
+
+- `recibir` exige una **caja abierta** (422 "abra caja antes de recibir efectivo"). `montoRecibido` es opcional y por defecto
+  es lo cobrado; si **difiere**, `motivo` es obligatorio (422) y queda auditado a nombre del repartidor. Recibir un cobro ya
+  recibido responde **422**.
+- Cada recepción deja un ingreso `EFECTIVO` en la caja y un registro de auditoría (`RENDICION_RECIBIDA`).
+- En `GET /delivery/mis-entregas`, cada entrega trae `montoACobrar`: el efectivo que el repartidor debe cobrar en la puerta
+  (ausente si el pedido ya está pagado, por ejemplo una transferencia verificada).
+- Una **transferencia sin verificar** en caja no se asigna (`POST /delivery/asignaciones` responde 422) ni se entrega: la
+  validación ocurre **antes** de comprobar el PIN, así que no gasta intentos del cliente.
+- Permisos nuevos (migración `V28`): `pagos:rendiciones` a `ADMIN` y `CAJERO`; `pagos:rendiciones-ver` a `ADMIN`, `CAJERO` y
+  `MESERO`. A los usuarios con permisos explícitos se los asigna el administrador.
 
 ### Domicilio: envío para entrega y PIN de entrega
 
@@ -343,7 +369,7 @@ Reglas:
 Comportamiento actual y límites: al entregar con el PIN correcto, el **pedido** pasa a `ENTREGADO`; la doble
 confirmación (`VERIFICADA`) es un concepto aparte y sigue dependiendo de que el cliente confirme. El recargo de
 domicilio es fijo (`DELIVERY_RECARGO_DOMICILIO`). La cola de entregas sin conexión de la app se retira con el PIN
-(sin conexión no se puede verificar). Sigue **pendiente**: el cobro de los pedidos de la app.
+(sin conexión no se puede verificar).
 
 ### Imágenes y videos del catálogo
 

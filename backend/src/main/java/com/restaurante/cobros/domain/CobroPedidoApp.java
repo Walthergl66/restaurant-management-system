@@ -2,6 +2,7 @@ package com.restaurante.cobros.domain;
 
 import com.restaurante.shared.domain.AuditableEntity;
 import com.restaurante.shared.domain.Money;
+import com.restaurante.shared.domain.exception.BusinessRuleException;
 import com.restaurante.shared.infrastructure.MoneyConverter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -86,6 +87,42 @@ public class CobroPedidoApp extends AuditableEntity {
         cobro.montoRecibido = monto;
         cobro.pagadoAt = Instant.now();
         return cobro;
+    }
+
+    /**
+     * Efectivo que el repartidor cobró al entregar un domicilio. Queda {@code POR_RENDIR} a su nombre hasta que el
+     * cajero reciba el dinero.
+     */
+    public static CobroPedidoApp contraEntrega(Long pedidoClienteId, Money monto, Long repartidorId, String repartidor) {
+        CobroPedidoApp cobro = new CobroPedidoApp();
+        cobro.pedidoClienteId = pedidoClienteId;
+        cobro.metodo = "EFECTIVO";
+        cobro.monto = monto;
+        cobro.estado = EstadoCobro.POR_RENDIR;
+        cobro.cobradoPor = repartidor;
+        cobro.repartidorId = repartidorId;
+        return cobro;
+    }
+
+    /**
+     * El cajero recibe del repartidor el efectivo de este cobro: pasa a {@code PAGADO} y queda registrado en la caja. Si
+     * lo recibido difiere de lo cobrado hace falta indicar el motivo (queda auditado a nombre del repartidor).
+     */
+    public void recibir(Money recibido, String motivo, String cajero, Long idCaja) {
+        if (estado != EstadoCobro.POR_RENDIR) {
+            throw new BusinessRuleException("Este cobro ya fue recibido por el cajero");
+        }
+        boolean difiere = recibido.compareTo(monto) != 0;
+        String motivoLimpio = motivo == null ? null : motivo.trim();
+        if (difiere && (motivoLimpio == null || motivoLimpio.isEmpty())) {
+            throw new BusinessRuleException("El monto recibido difiere de lo cobrado: indica el motivo");
+        }
+        this.estado = EstadoCobro.PAGADO;
+        this.montoRecibido = recibido;
+        this.motivoDiferencia = difiere ? motivoLimpio : null;
+        this.recibidoPor = cajero;
+        this.cajaId = idCaja;
+        this.pagadoAt = Instant.now();
     }
 
     public Long getPedidoClienteId() { return pedidoClienteId; }

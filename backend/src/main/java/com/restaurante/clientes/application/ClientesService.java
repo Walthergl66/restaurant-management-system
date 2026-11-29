@@ -568,6 +568,12 @@ public class ClientesService implements Clientes {
 
     @Override
     @Transactional(readOnly = true)
+    public java.util.Optional<PedidoCobroSPI> datosCobroPorId(Long pedidoClienteId) {
+        return pedidoClienteId == null ? java.util.Optional.empty() : pedidoRepository.findById(pedidoClienteId).map(this::aCobro);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<PedidoCobroSPI> pedidosPorCobrar() {
         return pedidoRepository.findPorCobrar(List.of(EstadoPedidoCliente.CONFIRMADO, EstadoPedidoCliente.EN_PREPARACION,
                         EstadoPedidoCliente.LISTO, EstadoPedidoCliente.ENVIADO))

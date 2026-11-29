@@ -90,6 +90,8 @@ public interface Clientes {
     List<PedidoDomicilioSPI> pedidosDomicilioListos();
     /** Cobros: datos de un pedido de la app (por su código) para cobrarlo en caja. Vacío si no existe. */
     java.util.Optional<PedidoCobroSPI> datosCobro(String codigo);
+    /** Cobros y reparto: los mismos datos que {@link #datosCobro(String)} pero por el id interno del pedido. */
+    java.util.Optional<PedidoCobroSPI> datosCobroPorId(Long pedidoClienteId);
     /** Cobros: pedidos de la app que se pagan en caja: los de retiro y los de domicilio con transferencia, en
      *  curso (confirmados hasta enviados). Quien llama descarta los que ya tienen cobro. */
     List<PedidoCobroSPI> pedidosPorCobrar();

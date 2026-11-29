@@ -6,6 +6,7 @@ import com.restaurante.caja.Cajas;
 import com.restaurante.clientes.Clientes;
 import com.restaurante.clientes.EstadoCobroPedido;
 import com.restaurante.clientes.PedidoCobroSPI;
+import com.restaurante.cobros.CobrosPedidoApp;
 import com.restaurante.cobros.domain.CobroPedidoApp;
 import com.restaurante.cobros.domain.EstadoCobro;
 import com.restaurante.cobros.infrastructure.CobroPedidoAppRepository;
@@ -37,7 +38,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @Transactional
-public class CobroPedidoAppService implements EstadoCobroPedido {
+public class CobroPedidoAppService implements EstadoCobroPedido, CobrosPedidoApp {
 
     private static final String CATEGORIA_AUDITORIA = "COBROS";
 
@@ -127,6 +128,99 @@ public class CobroPedidoAppService implements EstadoCobroPedido {
         auditar("COBRO_PEDIDO_APP", cobro, Map.of("codigo", codigo, "metodo", m, "monto", pedido.total().toPlainString(),
                 "actor", cajero));
         return CobroRegistrado.de(cobro, codigo);
+    }
+
+    // ---- reparto: cobro contra entrega y rendición ----
+
+    @Override
+    @Transactional(readOnly = true)
+    public void validarEntregable(Long pedidoClienteId) {
+        clientes.datosCobroPorId(pedidoClienteId).ifPresent(pedido -> {
+            if ("TRANSFERENCIA".equals(pedido.metodoPago()) && !estaPagado(pedidoClienteId)) {
+                throw new BusinessRuleException(
+                        "La transferencia de este pedido no está verificada en caja: no se puede entregar todavía");
+            }
+        });
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<BigDecimal> montoContraEntrega(Long pedidoClienteId) {
+        return clientes.datosCobroPorId(pedidoClienteId)
+                .filter(p -> "DOMICILIO".equals(p.metodoEntrega()) && "EFECTIVO".equals(p.metodoPago()))
+                .filter(p -> cobros.findByPedidoClienteId(pedidoClienteId).isEmpty())
+                .map(PedidoCobroSPI::total);
+    }
+
+    @Override
+    public void registrarCobroContraEntrega(Long pedidoClienteId, Long repartidorId, String repartidorUsername) {
+        PedidoCobroSPI pedido = clientes.datosCobroPorId(pedidoClienteId)
+                .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + pedidoClienteId));
+        if (!"DOMICILIO".equals(pedido.metodoEntrega()) || !"EFECTIVO".equals(pedido.metodoPago())
+                || cobros.findByPedidoClienteId(pedidoClienteId).isPresent()) {
+            return;
+        }
+        CobroPedidoApp cobro = cobros.save(CobroPedidoApp.contraEntrega(
+                pedidoClienteId, Money.of(pedido.total()), repartidorId, repartidorUsername));
+        auditar("COBRO_CONTRA_ENTREGA", cobro, Map.of("codigo", pedido.codigo(), "monto", pedido.total().toPlainString(),
+                "repartidor", repartidorUsername));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EfectivoPorRendir efectivoPorRendir(String repartidorUsername) {
+        return agrupar(repartidorUsername, cobros.findByEstadoAndCobradoPorOrderByIdAsc(EstadoCobro.POR_RENDIR, repartidorUsername));
+    }
+
+    /** Efectivo por rendir de todos los repartidores, agrupado por quien lo cobró (para el cajero y el mesero). */
+    @Transactional(readOnly = true)
+    public List<EfectivoPorRendir> rendicionesPendientes() {
+        Map<String, List<CobroPedidoApp>> porCobrador = cobros.findByEstadoOrderByIdAsc(EstadoCobro.POR_RENDIR).stream()
+                .collect(Collectors.groupingBy(CobroPedidoApp::getCobradoPor, LinkedHashMap::new, Collectors.toList()));
+        return porCobrador.entrySet().stream().map(e -> agrupar(e.getKey(), e.getValue())).toList();
+    }
+
+    /**
+     * El cajero recibe el efectivo de un cobro contra entrega: queda PAGADO y registrado en la caja abierta. Si lo
+     * recibido difiere de lo cobrado hay que indicar el motivo. 422 sin caja abierta o si ya estaba recibido.
+     */
+    public CobroRegistrado recibir(Long cobroId, BigDecimal montoRecibido, String motivo) {
+        CobroPedidoApp cobro = cobros.findById(cobroId)
+                .orElseThrow(() -> new NotFoundException("Cobro no encontrado: " + cobroId));
+        CajaResumen caja = cajas.cajaAbierta()
+                .orElseThrow(() -> new BusinessRuleException("No hay una caja abierta; abra caja antes de recibir efectivo"));
+        BigDecimal recibido = montoRecibido != null ? montoRecibido : cobro.getMonto().getAmount();
+        if (recibido.signum() < 0) {
+            throw new BusinessRuleException("El monto recibido no puede ser negativo");
+        }
+        String cajero = actorActual();
+        cobro.recibir(Money.of(recibido), motivo, cajero, caja.id());
+        cobros.save(cobro);
+        String codigo = clientes.datosCobroPorId(cobro.getPedidoClienteId()).map(PedidoCobroSPI::codigo).orElse("?");
+        if (recibido.signum() > 0) {
+            cajas.registrarIngreso(caja.id(), "Efectivo domicilio " + codigo + " (" + cobro.getCobradoPor() + ")",
+                    recibido, "EFECTIVO", null);
+        }
+        Map<String, String> detalle = new LinkedHashMap<>();
+        detalle.put("codigo", codigo);
+        detalle.put("repartidor", cobro.getCobradoPor());
+        detalle.put("cobrado", cobro.getMonto().getAmount().toPlainString());
+        detalle.put("recibido", recibido.toPlainString());
+        if (cobro.getMotivoDiferencia() != null) {
+            detalle.put("motivoDiferencia", cobro.getMotivoDiferencia());
+        }
+        detalle.put("actor", cajero);
+        auditar("RENDICION_RECIBIDA", cobro, detalle);
+        return CobroRegistrado.de(cobro, codigo);
+    }
+
+    private EfectivoPorRendir agrupar(String cobradoPor, List<CobroPedidoApp> lista) {
+        BigDecimal total = lista.stream().map(c -> c.getMonto().getAmount()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<CobroPorRendir> detalle = lista.stream().map(c -> new CobroPorRendir(
+                c.getId(), c.getPedidoClienteId(),
+                clientes.datosCobroPorId(c.getPedidoClienteId()).map(PedidoCobroSPI::codigo).orElse(null),
+                c.getMonto().getAmount(), c.getCreatedAt())).toList();
+        return new EfectivoPorRendir(cobradoPor, total, detalle);
     }
 
     private String actorActual() {

@@ -56,6 +56,7 @@ respaldo (`database/backup.sh`) y, si puedes, pruébalas primero en una copia
 | `V24__pedido_cliente_enviado_y_pin.sql` | Añade el estado `ENVIADO` y las columnas `pin_entrega` e `intentos_pin` a `comercial.pedidos_clientes`; pasa a `ENTREGADO` los domicilios que el repartidor ya entregó (seguían en `LISTO`) y genera un PIN a los domicilios en curso. Idempotente. |
 | `V25__permiso_despachar.sql` | Crea el permiso `pedidos:despachar` y lo concede a `ADMIN`, `COCINA` y `MESERO`. |
 | `V26__radio_cobertura.sql` | Añade `delivery.config_restaurante.radio_max_km` (nulo = sin límite, máximo 500). |
+| `V28__permisos_rendiciones.sql` | Permisos `pagos:rendiciones` (`ADMIN`, `CAJERO`) y `pagos:rendiciones-ver` (`ADMIN`, `CAJERO`, `MESERO`). |
 | `V27__cobros_pedido_app.sql` | Crea `tesoreria.cobros_pedido_app`: el cobro de los pedidos de la app (uno por pedido; en caja o contra entrega). |
 
 Una migración ya aplicada no se edita: si hay que corregirla, se restaura la base desde el respaldo o se

@@ -40,12 +40,15 @@ lo **asigna** desde la web, *Entregas*) → el repartidor arma su recorrido y, a
 el repartidor lo teclea: el pedido pasa a `ENTREGADO` → el cliente confirma la recepción (doble confirmación:
 repartidor y cliente). Si el PIN se bloquea por 5 intentos fallidos, el administrador lo **restablece** en la web.
 El repartidor puede **soltar** un pedido que tomó mientras no haya salido a ruta, y tiene un tope de pedidos sin
-entregar.
+entregar. **Si se paga en efectivo, el repartidor cobra en la puerta** y debe **rendir ese dinero al cajero**: el
+cajero ve en la web lo que cada repartidor debe y solo lo marca pagado cuando recibe el efectivo (entonces entra a
+la caja). El repartidor y el mesero ven cuánto debe cada repartidor.
 
 ## Pendiente
 
-- **Cobro de los pedidos de la app:** el pago de un pedido de retiro o domicilio no queda registrado en caja ni
-  en los reportes. Pendiente de decisión.
+- **Reportes y finanzas** todavía no incluyen los cobros de los pedidos de la app (aunque sí están en los movimientos de
+  caja).
+- **Tarjeta:** pendiente de la pasarela de pagos (Datafast u otra).
 - **Cierre de cuentas sin cobro** y **anulaciones posteriores al cobro:** reglas pendientes de definir.
 - **Actualización automática de estados** por tiempo estimado, para no depender de que alguien los marque a mano.
 - **Alta del repartidor desde la app** y su habilitación visible para el administrador.

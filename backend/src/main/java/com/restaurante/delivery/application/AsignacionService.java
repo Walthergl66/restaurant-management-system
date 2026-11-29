@@ -3,6 +3,7 @@ package com.restaurante.delivery.application;
 import com.restaurante.auditoria.Auditoria;
 import com.restaurante.clientes.Clientes;
 import com.restaurante.clientes.PedidoDomicilioSPI;
+import com.restaurante.cobros.CobrosPedidoApp;
 import com.restaurante.delivery.domain.Asignacion;
 import com.restaurante.delivery.domain.EstadoAsignacion;
 import com.restaurante.delivery.domain.EstadoRepartidor;
@@ -47,13 +48,15 @@ public class AsignacionService {
     private final Auditoria auditoria;
     private final ObjectMapper objectMapper;
     private final RepartidorService repartidorService;
+    private final CobrosPedidoApp cobrosPedidoApp;
     private final int maxAsignacionesActivas;
 
     public AsignacionService(AsignacionRepository asignaciones, RepartidorRepository repartidores,
                              Clientes clientes, Auditoria auditoria, ObjectMapper objectMapper,
-                             RepartidorService repartidorService,
+                             RepartidorService repartidorService, CobrosPedidoApp cobrosPedidoApp,
                              @Value("${app.delivery.max-asignaciones-activas:3}") int maxAsignacionesActivas) {
         this.repartidorService = repartidorService;
+        this.cobrosPedidoApp = cobrosPedidoApp;
         this.maxAsignacionesActivas = maxAsignacionesActivas;
         this.asignaciones = asignaciones;
         this.repartidores = repartidores;
@@ -284,6 +287,8 @@ public class AsignacionService {
             throw new BusinessRuleException(
                     "El pedido no está listo para reparto (estado: " + pedido.estado() + ")");
         }
+        // Una transferencia sin verificar en caja no se reparte.
+        cobrosPedidoApp.validarEntregable(pedidoClienteId);
     }
 
     private void auditarAsignacion(String tipo, Asignacion asignacion) {

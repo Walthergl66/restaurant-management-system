@@ -3,6 +3,7 @@ package com.restaurante.delivery.application;
 import com.restaurante.auditoria.Auditoria;
 import com.restaurante.clientes.Clientes;
 import com.restaurante.clientes.VerificacionPin;
+import com.restaurante.cobros.CobrosPedidoApp;
 import com.restaurante.clientes.PedidoDomicilioSPI;
 import com.restaurante.delivery.domain.Asignacion;
 import com.restaurante.delivery.domain.Coordenada;
@@ -77,6 +78,7 @@ public class RecorridoService {
     private final RutasService rutas;
     private final ConfigRestauranteService configRestaurante;
     private final Clientes clientes;
+    private final CobrosPedidoApp cobrosPedidoApp;
     private final Auditoria auditoria;
     private final ObjectMapper objectMapper;
 
@@ -84,7 +86,7 @@ public class RecorridoService {
                             AsignacionRepository asignaciones, IncidenciaRepository incidencias,
                             RepartidorService repartidorService, RutasService rutas,
                             ConfigRestauranteService configRestaurante, Clientes clientes,
-                            Auditoria auditoria, ObjectMapper objectMapper) {
+                            CobrosPedidoApp cobrosPedidoApp, Auditoria auditoria, ObjectMapper objectMapper) {
         this.recorridos = recorridos;
         this.paradas = paradas;
         this.asignaciones = asignaciones;
@@ -93,6 +95,7 @@ public class RecorridoService {
         this.rutas = rutas;
         this.configRestaurante = configRestaurante;
         this.clientes = clientes;
+        this.cobrosPedidoApp = cobrosPedidoApp;
         this.auditoria = auditoria;
         this.objectMapper = objectMapper;
     }
@@ -102,6 +105,13 @@ public class RecorridoService {
      * sus asignaciones vigentes y sus recorridos no finalizados, con el estado
      * logístico y los datos de entrega. Solo lo SUYO.
      */
+    /** Efectivo que el repartidor autenticado cobró contra entrega y aún debe entregar al cajero. */
+    @Transactional(readOnly = true)
+    public CobrosPedidoApp.EfectivoPorRendir miEfectivo() {
+        repartidorService.repartidorHabilitadoDelUsuarioActual();
+        return cobrosPedidoApp.efectivoPorRendir(actorActual());
+    }
+
     @Transactional(readOnly = true)
     public MisEntregas misEntregas() {
         Repartidor repartidor = repartidorService.repartidorHabilitadoDelUsuarioActual();
@@ -304,6 +314,8 @@ public class RecorridoService {
             return paradaResumen(parada);
         }
         Asignacion asignacion = asignaciones.findById(parada.getAsignacionId()).orElseThrow();
+        // Antes del PIN: así un pedido que no se puede entregar no gasta intentos del cliente.
+        cobrosPedidoApp.validarEntregable(asignacion.getPedidoClienteId());
         exigirPinCorrecto(asignacion.getPedidoClienteId(), pin);
         parada.confirmarPorRepartidor(actorActual());
         paradas.save(parada);
@@ -311,6 +323,8 @@ public class RecorridoService {
         asignaciones.save(asignacion);
         // El pedido del cliente pasa a ENTREGADO en la misma transacción que la parada.
         clientes.entregarPorRepartidor(asignacion.getPedidoClienteId());
+        // Contra entrega: el efectivo que cobra el repartidor queda por rendir al cajero, en la misma transacción.
+        cobrosPedidoApp.registrarCobroContraEntrega(asignacion.getPedidoClienteId(), repartidor.getId(), actorActual());
         auditar("PARADA_CONFIRMADA_REPARTIDOR", parada.getId(), Map.of(
                 "recorridoId", String.valueOf(parada.getRecorridoId()),
                 "asignacionId", String.valueOf(parada.getAsignacionId()),
@@ -580,7 +594,9 @@ public class RecorridoService {
                 datos != null ? datos.clienteNombre() : null,
                 datos != null ? datos.direccion() : null,
                 datos != null ? datos.telefono() : null,
-                datos != null ? datos.referencia() : null);    }
+                datos != null ? datos.referencia() : null,
+                cobrosPedidoApp.montoContraEntrega(a.getPedidoClienteId()).orElse(null));
+    }
 
     private RecorridoResumen recorridoResumen(Recorrido recorrido) {
         List<ParadaResumen> lista = paradas.findByRecorridoIdOrderByOrdenAsc(recorrido.getId()).stream()

@@ -59,6 +59,14 @@ public class DeliveryRepartidorController {
         return recorridos.misEntregas();
     }
 
+    /** El efectivo que el repartidor cobró contra entrega y aún no entregó al cajero (con su total). */
+    @GetMapping("/mi-efectivo")
+    @PreAuthorize("hasAuthority('delivery:mis-entregas')")
+    @Operation(summary = "Efectivo cobrado contra entrega pendiente de rendir al cajero")
+    public com.restaurante.cobros.CobrosPedidoApp.EfectivoPorRendir miEfectivo() {
+        return recorridos.miEfectivo();
+    }
+
     @PostMapping("/rutas/individual")
     @PreAuthorize("hasAuthority('delivery:mis-entregas')")
     @Operation(summary = "Ruta individual (restaurante -> destino) para una asignación propia")
