@@ -94,7 +94,7 @@ class ClientesIntegrationTest extends AbstractIntegracionApi {
         String body = """
                 {
                   "codigo":"%s",
-                  "metodoPago":"TARJETA",
+                  "metodoPago":"TRANSFERENCIA",
                   "metodoEntrega":"RETIRAR",
                   "idempotencyKey":"%s",
                   "items":[{"productoId":%d,"cantidad":1,"extraIds":[],"ingredientesRemovidos":[]}]

@@ -33,21 +33,20 @@ import {
   formDesdeDireccion,
   generarCodigoPedido,
   generarIdempotencyKey,
+  opcionesDePago,
 } from '@/features/pedidos';
-import type { CondicionesEntrega, DireccionCliente } from '@/features/pedidos';
+import type { CondicionesEntrega, DireccionCliente, MetodoPago } from '@/features/pedidos';
 import { CartItemRow } from '@/components/CartItemRow';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Header } from '@/components/Header';
 import { SelectorUbicacion, type Coordenada } from '@/features/ubicacion';
 
-const METODOS_PAGO = ['EFECTIVO', 'TARJETA'] as const;
 const METODOS_ENTREGA = ['RETIRAR', 'DOMICILIO'] as const;
 
 /** Teléfono de contacto opcional: 7-15 dígitos (admite espacios/guiones/+). */
 const TELEFONO_REGEX = /^\+?[\d\s-]{7,15}$/;
 
-type MetodoPago = (typeof METODOS_PAGO)[number];
 type MetodoEntrega = (typeof METODOS_ENTREGA)[number];
 
 export default function CheckoutScreen() {
@@ -77,6 +76,8 @@ export default function CheckoutScreen() {
   const codigoPedido = useRef(generarCodigoPedido());
 
   const esDomicilio = metodoEntrega === 'DOMICILIO';
+  // Los métodos de pago los decide el backend: la app muestra los habilitados y la tarjeta como "Próximamente".
+  const opcionesPago = opcionesDePago(condiciones?.metodosPagoHabilitados);
 
   useEffect(() => {
     pedidosService.getCondicionesEntrega().then(setCondiciones).catch(() => setCondiciones(null));
@@ -247,15 +248,21 @@ export default function CheckoutScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Método de pago</Text>
             <View style={styles.opcionesRow}>
-              {METODOS_PAGO.map(opcion => (
+              {opcionesPago.map(opcion => (
                 <Opcion
-                  key={opcion}
-                  label={opcion}
+                  key={opcion.metodo}
+                  label={opcion.label}
                   icon={
-                    opcion === 'EFECTIVO' ? 'cash-outline' : 'card-outline'
+                    opcion.metodo === 'EFECTIVO'
+                      ? 'cash-outline'
+                      : opcion.metodo === 'TRANSFERENCIA'
+                        ? 'swap-horizontal-outline'
+                        : 'card-outline'
                   }
-                  seleccionado={metodoPago === opcion}
-                  onPress={() => setMetodoPago(opcion)}
+                  seleccionado={metodoPago === opcion.metodo}
+                  deshabilitado={!opcion.habilitado}
+                  nota={opcion.nota}
+                  onPress={() => setMetodoPago(opcion.metodo)}
                 />
               ))}
             </View>
@@ -432,17 +439,24 @@ function Opcion({
   icon,
   seleccionado,
   onPress,
+  deshabilitado = false,
+  nota,
 }: {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   seleccionado: boolean;
   onPress: () => void;
+  /** Opción no disponible: no se puede elegir (por ejemplo la tarjeta, hasta que haya pasarela de pago). */
+  deshabilitado?: boolean;
+  nota?: string;
 }) {
   return (
     <TouchableOpacity
       onPress={onPress}
-      style={[styles.opcion, seleccionado && styles.opcionSeleccionada]}
+      disabled={deshabilitado}
+      style={[styles.opcion, seleccionado && styles.opcionSeleccionada, deshabilitado && styles.opcionDeshabilitada]}
       activeOpacity={0.8}
+      accessibilityState={{ disabled: deshabilitado, selected: seleccionado }}
     >
       <Ionicons
         name={icon}
@@ -457,6 +471,7 @@ function Opcion({
       >
         {label}
       </Text>
+      {!!nota && <Text style={styles.opcionNota}>{nota}</Text>}
       {seleccionado && (
         <Ionicons
           name="checkmark-circle"
@@ -497,6 +512,8 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
+  opcionDeshabilitada: { opacity: 0.45 },
+  opcionNota: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
   guardadas: { marginBottom: 12 },
   guardadasFila: { gap: 8 },
   guardada: {

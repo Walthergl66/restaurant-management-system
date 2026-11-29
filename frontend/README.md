@@ -190,7 +190,9 @@ decisión: bloqueo por canal en el backend)*.
 - **Comandas** (`/comandas`): monitor con las pendientes, en preparación y listas recientes (`GET /comandas?activas=true`),
   con el origen de cada una (mesa, retiro o domicilio) y las cancelaciones marcadas. La preparación se gestiona
   desde la app móvil; con el permiso `comandas:reenviar` se puede **reimprimir** una comanda.
-- **Cuentas:** se consultan y se cobran; las adiciones a una cuenta las hace el mesero desde su app.
+- **Cuentas:** se consultan y se cobran en **efectivo o transferencia** (la pantalla de cobro ofrece solo los métodos
+  que el backend tiene habilitados; la tarjeta queda para la pasarela de pagos); las adiciones a una cuenta las
+  hace el mesero desde su app.
 - **Mesas:** además de las zonas, cada mesa muestra su estado de servicio (Libre u Ocupada).
 - **Resumen** (`/dashboard`): panel de ventas para quien tiene el permiso `reportes:ver`.
 

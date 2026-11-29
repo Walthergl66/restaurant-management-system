@@ -16,7 +16,7 @@ El backend es un monolito modular Spring Modulith bajo `com.restaurante`.
 | `pedidos` | Crear pedidos, agregar/editar líneas, ingredientes removidos y extras; confirmar, cancelar y avanzar estados de preparación, disponibilidad y entrega/retiro. El mesero marca `ENTREGADO` el pedido de salón servido. |
 | `comandas` | Crear comandas por preparación, listar/gestionar estados, recuperar trabajos pendientes de impresión, reenviar impresión y reportar errores. La integración de impresión usa el patrón outbox descrito en documentación técnica. Listado de comandas activas para cocina, con la mesa o la forma de entrega (retiro/domicilio) de cada una; las cancelaciones se dan por enteradas. |
 | `cuentas` | Consultar cuentas, añadir consumos, calcular importes con reglas monetarias centralizadas y cerrar cuentas. |
-| `pagos` | Registrar cobros de cuentas, líneas y medios de pago/documentos asociados; soporta el flujo de facturación. |
+| `pagos` | Registrar cobros de cuentas, líneas y medios de pago/documentos asociados; soporta el flujo de facturación. Cobra en **efectivo o transferencia** (los métodos habilitados se configuran; la tarjeta queda para la pasarela). |
 | `facturacion` | Emitir y consultar comprobantes vinculados al cobro mediante el emisor configurado. |
 | `caja` | Apertura de caja, registro de movimientos/egresos y cierre con resumen. |
 | `anulaciones` | Solicitar y revisar anulaciones sujetas a permisos y al flujo de aprobación de la API. |

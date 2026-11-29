@@ -3,7 +3,7 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { queryClient } from '@/shared/api/queryClient'
 import { errMsg } from '@/shared/lib/utils'
-import { listarCuentas, cerrarCuenta, cobrarCuenta } from './api'
+import { listarCuentas, cerrarCuenta, cobrarCuenta, listarMetodosPago } from './api'
 import type { CobroPayload, CuentaResponse } from './types'
 
 export function useCuentas() {
@@ -22,6 +22,15 @@ export function useCerrarCuenta() {
       queryClient.invalidateQueries({ queryKey: ['cuentas'] })
     },
     onError: (e: unknown) => toast.error(errMsg(e, 'Error')),
+  })
+}
+
+/** Métodos de pago que el backend acepta hoy; mientras carga solo se ofrece el efectivo. */
+export function useMetodosPago() {
+  return useQuery<string[]>({
+    queryKey: ['pagos', 'metodos'],
+    queryFn: listarMetodosPago,
+    staleTime: 5 * 60_000,
   })
 }
 

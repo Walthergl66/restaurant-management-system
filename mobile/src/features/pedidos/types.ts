@@ -147,6 +147,8 @@ export interface CondicionesEntrega {
   radioKm?: number | null;
   origenLat?: number | null;
   origenLng?: number | null;
+  /** Métodos de pago que se aceptan hoy (el backend decide; hoy EFECTIVO y TRANSFERENCIA). */
+  metodosPagoHabilitados?: string[];
 }
 
 /** ¿Se entrega en este punto? (`GET /clientes/entrega/cobertura`). Distancia y radio ausentes = sin límite. */

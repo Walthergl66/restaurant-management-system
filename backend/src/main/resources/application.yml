@@ -92,6 +92,10 @@ app:
     recargo-domicilio: ${DELIVERY_RECARGO_DOMICILIO:1.50}
     # Cuántos pedidos puede tener un repartidor sin entregar (asignados o en ruta) antes de poder tomar otro.
     max-asignaciones-activas: ${DELIVERY_MAX_ASIGNACIONES_ACTIVAS:3}
+  pagos:
+    # Métodos de pago que se aceptan hoy (cobro en caja y pedidos de la app). La tarjeta queda pendiente de la
+    # pasarela de pagos: al habilitarla se añade aquí. Valores: EFECTIVO, TARJETA, TRANSFERENCIA, OTRO.
+    metodos-habilitados: ${PAGOS_METODOS_HABILITADOS:EFECTIVO,TRANSFERENCIA}
   iva:
     rate: ${IVA_RATE:0.15}   # 15% incluido en los precios de catálogo
   dinero:

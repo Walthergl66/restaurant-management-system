@@ -2,6 +2,7 @@ package com.restaurante.delivery.web;
 
 import com.restaurante.clientes.CoberturaDomicilio;
 import com.restaurante.delivery.application.CoberturaDomicilioService;
+import com.restaurante.shared.pagos.MetodosPagoHabilitados;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,9 +24,11 @@ import java.math.BigDecimal;
 public class DeliveryCoberturaClienteController {
 
     private final CoberturaDomicilioService cobertura;
+    private final MetodosPagoHabilitados metodosPago;
 
-    public DeliveryCoberturaClienteController(CoberturaDomicilioService cobertura) {
+    public DeliveryCoberturaClienteController(CoberturaDomicilioService cobertura, MetodosPagoHabilitados metodosPago) {
         this.cobertura = cobertura;
+        this.metodosPago = metodosPago;
     }
 
     /** Recargo de domicilio y, si el administrador definió una zona, su radio y el punto desde el que se mide. */
@@ -34,7 +37,8 @@ public class DeliveryCoberturaClienteController {
     @Operation(summary = "Recargo de domicilio y zona de entrega (radio y origen) para el checkout")
     public CondicionesResponse condiciones() {
         CoberturaDomicilioService.CondicionesEntrega c = cobertura.condiciones();
-        return new CondicionesResponse(c.recargoDomicilio(), c.radioKm(), c.origenLat(), c.origenLng());
+        return new CondicionesResponse(c.recargoDomicilio(), c.radioKm(), c.origenLat(), c.origenLng(),
+                metodosPago.nombres());
     }
 
     /** ¿Se entrega en este punto? Lo usa la app cada vez que el cliente mueve el marcador del mapa. */
@@ -46,9 +50,10 @@ public class DeliveryCoberturaClienteController {
         return new CoberturaResponse(e.dentro(), e.distanciaKm(), e.radioKm());
     }
 
-    /** Condiciones de entrega; radio y origen nulos significan "sin límite". */
+    /** Condiciones de entrega; radio y origen nulos significan "sin límite". También informa los métodos de pago habilitados. */
     public record CondicionesResponse(BigDecimal recargoDomicilio, BigDecimal radioKm,
-                                      BigDecimal origenLat, BigDecimal origenLng) {
+                                      BigDecimal origenLat, BigDecimal origenLng,
+                                      java.util.List<String> metodosPagoHabilitados) {
     }
 
     /** Resultado de evaluar un punto; distancia y radio nulos cuando no hay límite. */

@@ -8,6 +8,8 @@ export type { EstadoPedido } from './estados'
 export { useAlertaLlegada } from './useAlertaLlegada'
 export type { AlertaLlegada } from './useAlertaLlegada'
 export { generarCodigoPedido, generarIdempotencyKey } from './idempotencia'
+export { opcionesDePago } from './pago'
+export type { MetodoPago, OpcionPago } from './pago'
 export { coordDesdeDireccion, direccionSinCambios, formDesdeDireccion } from './direcciones'
 export type { FormularioDireccion } from './direcciones'
 export type {

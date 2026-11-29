@@ -31,6 +31,9 @@ credenciales no se configuran en el frontend ni en la app móvil. Configura
 almacenamiento SFTP anterior. El destino WebDAV debe ser alcanzable desde el
 contenedor backend; la URL pública también debe ser alcanzable por el navegador.
 
+Los **métodos de pago** que se aceptan se configuran con `PAGOS_METODOS_HABILITADOS` (por defecto
+`EFECTIVO,TRANSFERENCIA`); la tarjeta se añade ahí cuando exista la pasarela de pagos.
+
 El módulo de **delivery** calcula rutas con OpenRouteService desde el backend (`ORS_API_KEY`, `ORS_BASE_URL`,
 `ORS_TIMEOUT_MS` en `backend/.env`); la clave no se expone a la web ni a la app. Sin clave, o sin la ubicación del
 restaurante configurada en el panel *Entregas*, los endpoints de rutas responden **503**. El recargo de

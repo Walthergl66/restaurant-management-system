@@ -32,6 +32,7 @@ import com.restaurante.clientes.web.ConfirmarPedidoClienteRequest;
 import com.restaurante.clientes.web.CrearPedidoClienteRequest;
 import com.restaurante.clientes.web.NuevaDireccionClienteRequest;
 import com.restaurante.shared.domain.Money;
+import com.restaurante.shared.pagos.MetodosPagoHabilitados;
 import com.restaurante.shared.domain.exception.BusinessRuleException;
 import com.restaurante.shared.domain.exception.ConflictException;
 import com.restaurante.shared.domain.exception.NotFoundException;
@@ -64,6 +65,7 @@ public class ClientesService implements Clientes {
     private final ClientesDeliveryProperties deliveryProperties;
     private final RegistroIntentosPin registroIntentosPin;
     private final CoberturaDomicilio coberturaDomicilio;
+    private final MetodosPagoHabilitados metodosPagoPedido;
 
     public ClientesService(PedidoClienteRepository pedidoRepository,
                            ClienteRepository clienteRepository,
@@ -75,7 +77,8 @@ public class ClientesService implements Clientes {
                            OutboxRepository outboxRepository,
                            ClientesDeliveryProperties deliveryProperties,
                            RegistroIntentosPin registroIntentosPin,
-                           CoberturaDomicilio coberturaDomicilio) {
+                           CoberturaDomicilio coberturaDomicilio,
+                           MetodosPagoHabilitados metodosPagoPedido) {
         this.pedidoRepository = pedidoRepository;
         this.clienteRepository = clienteRepository;
         this.direccionRepository = direccionRepository;
@@ -87,6 +90,7 @@ public class ClientesService implements Clientes {
         this.deliveryProperties = deliveryProperties;
         this.registroIntentosPin = registroIntentosPin;
         this.coberturaDomicilio = coberturaDomicilio;
+        this.metodosPagoPedido = metodosPagoPedido;
     }
 
     /**
@@ -828,6 +832,10 @@ public class ClientesService implements Clientes {
         String up = mp.trim().toUpperCase();
         if (!Set.of("EFECTIVO", "TARJETA", "TRANSFERENCIA").contains(up)) {
             throw new BusinessRuleException("Método de pago no soportado: " + mp);
+        }
+        if (!metodosPagoPedido.estaHabilitado(up)) {
+            throw new BusinessRuleException("El método de pago " + up + " aún no está disponible. Elige: "
+                    + String.join(", ", metodosPagoPedido.nombres()));
         }
         return up;
     }

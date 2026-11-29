@@ -18,6 +18,7 @@ import com.restaurante.pagos.web.dto.CobroItemRequest;
 import com.restaurante.pagos.web.dto.CobroItemResponse;
 import com.restaurante.pagos.web.dto.CobroResponse;
 import com.restaurante.shared.domain.Money;
+import com.restaurante.shared.pagos.MetodosPagoHabilitados;
 import com.restaurante.shared.domain.exception.BusinessRuleException;
 import com.restaurante.shared.domain.exception.NotFoundException;
 import org.springframework.context.ApplicationEventPublisher;
@@ -45,19 +46,23 @@ public class PagoService implements Pagos {
     private final Cajas cajas;
     private final EmisionComprobantes emisionComprobantes;
     private final ApplicationEventPublisher eventPublisher;
+    private final MetodosPagoHabilitados metodosPago;
 
     public PagoService(PagoRepository pagoRepository, Cuentas cuentas, Cajas cajas,
                        EmisionComprobantes emisionComprobantes,
-                       ApplicationEventPublisher eventPublisher) {
+                       ApplicationEventPublisher eventPublisher,
+                       MetodosPagoHabilitados metodosPago) {
         this.pagoRepository = pagoRepository;
         this.cuentas = cuentas;
         this.cajas = cajas;
         this.emisionComprobantes = emisionComprobantes;
         this.eventPublisher = eventPublisher;
+        this.metodosPago = metodosPago;
     }
 
     public CobroResponse cobrar(Long cuentaId, List<CobroItemRequest> cobros,
                                 CobroDocumentoRequest documento) {
+        validarMetodosHabilitados(cobros);
         CuentaResumen cuenta = cuentas.resumen(cuentaId);
         if (!"ABIERTA".equals(cuenta.estado())) {
             throw new BusinessRuleException("La cuenta " + cuentaId + " no está abierta para cobrar");
@@ -99,6 +104,19 @@ public class PagoService implements Pagos {
 
         return new CobroResponse(cuentaId, caja.id(), total.getAmount(),
                 comprobante.correlativo(), registrados);
+    }
+
+    /** Solo se cobra con los métodos habilitados (hoy efectivo y transferencia); la tarjeta espera a la pasarela. */
+    private void validarMetodosHabilitados(List<CobroItemRequest> cobros) {
+        if (cobros == null) {
+            return;
+        }
+        for (CobroItemRequest cobro : cobros) {
+            if (cobro.metodo() != null && !metodosPago.estaHabilitado(cobro.metodo().name())) {
+                throw new BusinessRuleException("El método de pago " + cobro.metodo()
+                        + " aún no está disponible. Métodos habilitados: " + String.join(", ", metodosPago.nombres()));
+            }
+        }
     }
 
     private void validarCobros(List<CobroItemRequest> cobros, Money total) {

@@ -121,6 +121,24 @@ Mesero o cocina entregan al cliente su pedido de retiro, **sin PIN** (el cliente
 - Los pedidos **a domicilio** los entrega el repartidor (ver [Delivery](#delivery-reparto-a-domicilio)).
   Pendiente de decisión: el cobro de los pedidos de la app.
 
+### Métodos de pago habilitados
+
+Hoy se cobra en **efectivo** o **transferencia**. La **tarjeta** queda pendiente de la pasarela de pagos (Datafast
+u otra): al tenerla se habilita añadiéndola a `app.pagos.metodos-habilitados` (variable `PAGOS_METODOS_HABILITADOS`,
+por defecto `EFECTIVO,TRANSFERENCIA`), sin tocar código. Un nombre desconocido o una lista vacía detienen el
+arranque.
+
+| Operación | Endpoint | Permiso |
+|---|---|---|
+| Métodos habilitados (para la pantalla de caja) | `GET /api/v1/pagos/metodos` → `{habilitados: ["EFECTIVO","TRANSFERENCIA"]}` | `pagos:cobrar` |
+
+- **Cobro de una cuenta en caja** (`POST /cuentas/{id}/cobros`): un método no habilitado responde **422** ("El
+  método de pago TARJETA aún no está disponible…"), antes de consultar la cuenta.
+- **Pedidos de la app** (`POST /clientes/pedidos`): `metodoPago` debe ser uno de los habilitados; si no, **422**. La
+  lista también llega a la app en `GET /clientes/entrega/condiciones` (`metodosPagoHabilitados`), que muestra la
+  tarjeta como "Próximamente".
+- Los pagos y pedidos **anteriores** con tarjeta siguen siendo válidos en el historial y los reportes.
+
 ### Domicilio: envío para entrega y PIN de entrega
 
 Cuando cocina deja un pedido a domicilio `LISTO`, cocina o mesero lo **envían para entrega** y pasa a
@@ -270,7 +288,7 @@ se puede editar cuando quiera; **sin radio no hay límite**.
 | Operación | Endpoint | Permiso |
 |---|---|---|
 | Fijar o quitar el radio | `PUT /api/v1/delivery/config-restaurante/cobertura` `{radioKm}` (`null` quita el límite) | `delivery:config-gestionar` |
-| Condiciones de entrega para el checkout | `GET /api/v1/clientes/entrega/condiciones` → `{recargoDomicilio, radioKm, origenLat, origenLng}` | `clientes:carrito-gestionar` |
+| Condiciones de entrega para el checkout | `GET /api/v1/clientes/entrega/condiciones` → `{recargoDomicilio, radioKm, origenLat, origenLng, metodosPagoHabilitados}` | `clientes:carrito-gestionar` |
 | ¿Se entrega en este punto del mapa? | `GET /api/v1/clientes/entrega/cobertura?lat=&lng=` → `{dentro, distanciaKm, radioKm}` | `clientes:carrito-gestionar` |
 
 Reglas:

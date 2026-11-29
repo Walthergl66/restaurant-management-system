@@ -105,7 +105,7 @@ class CobroFacturacionCajaIntegrationTest extends AbstractIntegracionApi {
                         .header("Authorization", "Bearer " + gestorToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"pagos":[{"metodo":"EFECTIVO","monto":12.00},{"metodo":"TARJETA","monto":8.00}],
+                                {"pagos":[{"metodo":"EFECTIVO","monto":12.00},{"metodo":"TRANSFERENCIA","monto":8.00}],
                                  "documento":{"tipo":"FACTURA","clienteNombre":"Juan Pérez","clienteIdentificacion":"1722222222"}}
                                 """))
                 .andExpect(status().isCreated())

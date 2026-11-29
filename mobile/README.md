@@ -245,7 +245,10 @@ reparto:
    distancias: presenta lo que responde el backend (`features/ubicacion/cobertura.ts`, con pruebas). El backend
    vuelve a validar al crear y confirmar el pedido.
 4. **Referencia y teléfono:** en la misma pantalla, debajo del mapa ("Casa blanca, portón negro…").
-5. **Costo de envío:** el recargo lo informa el backend (`GET /clientes/entrega/condiciones`); la app ya no lo trae
+5. **Método de pago:** la app ofrece los que el backend tiene habilitados (hoy **efectivo** y **transferencia**) y
+   muestra la **tarjeta como "Próximamente"**, sin poder elegirla, hasta que exista la pasarela de pagos
+   (`features/pedidos/pago.ts`, con pruebas).
+6. **Costo de envío:** el recargo lo informa el backend (`GET /clientes/entrega/condiciones`); la app ya no lo trae
    escrito. La etiqueta de la dirección viene como "Casa" y se puede cambiar.
 
 ## App del repartidor
