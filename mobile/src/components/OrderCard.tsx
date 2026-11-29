@@ -26,6 +26,7 @@ const estadoConfig: Record<
     icon: 'restaurant',
   },
   LISTO: { label: 'Listo', color: colors.success, icon: 'checkmark-circle' },
+  ENVIADO: { label: 'Enviado para entrega', color: colors.neonOrange, icon: 'paper-plane' },
   ENTREGADO: { label: 'Entregado', color: colors.success, icon: 'bag-check' },
   ANULADO: { label: 'Anulado', color: colors.error, icon: 'close-circle' },
 };

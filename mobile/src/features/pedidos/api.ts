@@ -15,6 +15,7 @@ import type {
   NuevoMetodoPagoRequest,
   Page,
   PedidoCliente,
+  PinEntrega,
   SeguimientoEntrega,
 } from './types';
 
@@ -23,6 +24,7 @@ const ENDPOINTS = {
   pedidos: '/clientes/pedidos',
   pedido: (codigo: string) => `/clientes/pedidos/${codigo}`,
   confirmar: (codigo: string) => `/clientes/pedidos/${codigo}/confirmar`,
+  pinEntrega: (codigo: string) => `/clientes/pedidos/${codigo}/pin-entrega`,
   seguimiento: (codigo: string) =>
     `/clientes/pedidos/${codigo}/seguimiento`,
   confirmarRecepcion: (codigo: string) =>
@@ -63,6 +65,14 @@ export const pedidosService = {
   /** Snapshot del estado de un pedido propio (el push en vivo es vía WebSocket). */
   async getPedido(codigo: string): Promise<PedidoCliente> {
     return apiClient.get<PedidoCliente>(ENDPOINTS.pedido(codigo));
+  },
+
+  /**
+   * PIN que el cliente le dice al repartidor al recibir un domicilio. Solo el dueño y solo mientras el pedido
+   * está en curso (404 en otro caso). No se guarda ni se registra.
+   */
+  async getPinEntrega(codigo: string): Promise<PinEntrega> {
+    return apiClient.get<PinEntrega>(ENDPOINTS.pinEntrega(codigo));
   },
 
   /**

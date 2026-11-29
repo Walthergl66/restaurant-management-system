@@ -86,6 +86,13 @@ export type FaseLogistica =
   | 'FALLIDA';
 
 /** Fase de la doble confirmación de entrega. */
+/** PIN de entrega de un domicilio (solo para su dueño): `GET /clientes/pedidos/{codigo}/pin-entrega`. */
+export interface PinEntrega {
+  pin: string;
+  /** El repartidor agotó los intentos: el restaurante debe restablecerlo. */
+  bloqueado: boolean;
+}
+
 export type FaseConfirmacion =
   | 'SIN_CONFIRMAR'
   | 'PENDIENTE_CONFIRMACION_CLIENTE'
