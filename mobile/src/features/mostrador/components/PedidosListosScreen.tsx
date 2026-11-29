@@ -160,6 +160,8 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
                     size="md"
                   />
                 )
+              ) : pedido.origen === 'RETIRO' && !pedido.pagado ? (
+                <Text style={styles.porCobrar}>Por cobrar en caja: el cliente debe pagar antes de recibirlo.</Text>
               ) : (
                 <Button
                   title={pedido.origen === 'SALON' ? 'Entregar a la mesa' : 'Entregar al cliente'}
@@ -182,6 +184,7 @@ const styles = StyleSheet.create({
   title: { color: colors.textPrimary, fontSize: 20, fontWeight: '800', textAlign: 'center', paddingBottom: 4 },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   enviado: { color: colors.textSecondary, fontSize: 13, fontStyle: 'italic' },
+  porCobrar: { color: colors.neonOrange, fontSize: 13, fontWeight: '800' },
   tarjeta: { padding: 16, marginHorizontal: 16, marginBottom: 12, gap: 10 },
   encabezado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   codigo: { color: colors.textOnSurface, fontSize: 15, fontWeight: '800', flexShrink: 1 },

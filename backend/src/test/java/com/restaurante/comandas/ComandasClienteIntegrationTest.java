@@ -357,6 +357,7 @@ class ComandasClienteIntegrationTest extends AbstractIntegracionApi {
                 encontrado = true;
                 assertTrue(pedido.path("lineas").size() >= 1);
                 assertTrue(pedido.path("lineas").get(0).path("cantidad").asInt() >= 1);
+                assertTrue(pedido.path("pagado").isBoolean() && !pedido.path("pagado").asBoolean(), "un retiro sin cobrar sale como no pagado");
             }
         }
         assertTrue(encontrado, "el retiro listo aparece en la lista");

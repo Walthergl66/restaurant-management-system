@@ -16,6 +16,8 @@ import { deliveryService } from '../api';
 import { colors } from '@/theme/colors';
 import { useMisEntregas } from '../useMisEntregas';
 import { estiloEstadoRecorrido } from '../estados';
+import { dinero, totalPorRendir } from '../efectivo';
+import { useMiEfectivo } from '../useEfectivo';
 import EntregaCard from './EntregaCard';
 import EncabezadoRepartidor from './EncabezadoRepartidor';
 import EstadoBadge from './EstadoBadge';
@@ -30,6 +32,8 @@ export default function MisEntregasScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { datos, loading, refreshing, error, noHabilitado, refrescar } = useMisEntregas();
+  const { datos: efectivo } = useMiEfectivo();
+  const porRendir = totalPorRendir(efectivo);
 
   const soltar = (pedidoClienteId: number, codigo: string) =>
     mostrarDialogo('Soltar pedido', `¿Quieres soltar el pedido ${codigo}? Volverá a estar disponible para otros repartidores.`, [
@@ -91,6 +95,15 @@ export default function MisEntregasScreen() {
             <TouchableOpacity onPress={() => void refrescar()} style={styles.retry}>
               <Text style={styles.retryText}>Reintentar</Text>
             </TouchableOpacity>
+          </View>
+        )}
+
+        {!noHabilitado && porRendir > 0 && (
+          <View style={styles.efectivo} accessibilityLiveRegion="polite">
+            <Ionicons name="cash-outline" size={20} color={colors.neonOrange} />
+            <Text style={styles.efectivoTexto}>
+              Debes {dinero(porRendir)} al cajero ({efectivo?.cobros.length ?? 0} cobro{(efectivo?.cobros.length ?? 0) === 1 ? '' : 's'} en efectivo). Entrégalo en caja al terminar.
+            </Text>
           </View>
         )}
 
@@ -212,6 +225,17 @@ const styles = StyleSheet.create({
     borderColor: colors.neonOrange,
   },
   multiBotonText: { flex: 1, color: colors.textOnSurface, fontWeight: '800', fontSize: 15 },
+  efectivo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.neonOrange,
+  },
+  efectivoTexto: { flex: 1, color: colors.textOnSurface, fontSize: 13, fontWeight: '700' },
   stateBox: {
     alignItems: 'center',
     gap: 8,

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { colors } from '@/theme/colors';
+import { textoACobrar } from '../efectivo';
 import { esPinValido, limpiarPin, LONGITUD_PIN } from '../pin';
 
 interface PinEntregaModalProps {
@@ -12,13 +13,15 @@ interface PinEntregaModalProps {
   error: string | null;
   onConfirmar: (pin: string) => void;
   onCerrar: () => void;
+  /** Efectivo que debe cobrar al cliente al entregar (domicilio en efectivo); null si ya está pagado. */
+  montoACobrar?: number | null;
 }
 
 /**
  * Pide al repartidor el PIN de 4 dígitos que le dice el cliente al recibir su pedido. La verificación y el
  * límite de intentos son del backend: aquí solo se teclea y se muestra su respuesta.
  */
-export default function PinEntregaModal({ visible, cargando, error, onConfirmar, onCerrar }: PinEntregaModalProps) {
+export default function PinEntregaModal({ visible, cargando, error, onConfirmar, onCerrar, montoACobrar }: PinEntregaModalProps) {
   const [pin, setPin] = useState('');
 
   // Cada vez que se abre, empieza en blanco.
@@ -27,6 +30,7 @@ export default function PinEntregaModal({ visible, cargando, error, onConfirmar,
   }, [visible]);
 
   const bloqueado = !!error && /bloqueado/i.test(error);
+  const cobro = textoACobrar(montoACobrar);
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onCerrar}>
@@ -36,6 +40,12 @@ export default function PinEntregaModal({ visible, cargando, error, onConfirmar,
           <View style={styles.asa} />
           <Text style={styles.titulo}>Código de entrega</Text>
           <Text style={styles.texto}>Pídele al cliente su código de {LONGITUD_PIN} dígitos y escríbelo para confirmar la entrega.</Text>
+
+          {cobro && (
+            <Text style={styles.cobro} accessibilityLiveRegion="polite">
+              {cobro}. Al confirmar la entrega quedas con ese efectivo por rendir al cajero.
+            </Text>
+          )}
 
           <TextInput
             style={styles.campo}
@@ -98,6 +108,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: 14,
   },
+  cobro: { color: colors.neonOrange, fontSize: 14, fontWeight: '800', textAlign: 'center' },
   error: { color: colors.neonPink, fontSize: 13, fontWeight: '700', textAlign: 'center' },
   ayuda: { color: colors.textSecondary, fontSize: 12, textAlign: 'center' },
 });

@@ -45,6 +45,7 @@ export default function RecorridoActivoScreen() {
     accionError,
     geometriaRecalculada,
     todasResueltas,
+    montoPorAsignacion,
     refrescar,
     marcarEntregada,
     registrarIncidencia,
@@ -71,6 +72,8 @@ export default function RecorridoActivoScreen() {
   };
 
   const paradas = useMemo(() => recorrido?.paradas ?? [], [recorrido]);
+  const paradaDelPin = paradas.find((p) => p.paradaId === pinParada);
+  const montoDeParada = paradaDelPin ? montoPorAsignacion[paradaDelPin.asignacionId] ?? null : null;
 
   // Siguiente pendiente: la de menor orden aún sin resolver (se destaca).
   const siguientePendienteId = useMemo(() => {
@@ -327,6 +330,15 @@ export default function RecorridoActivoScreen() {
           </View>
         </View>
       </Modal>
+
+      <PinEntregaModal
+        visible={pinParada != null}
+        cargando={pinParada != null && estadoPorParada[pinParada] === 'enviando'}
+        error={accionError}
+        onConfirmar={(pin) => void confirmarPin(pin)}
+        onCerrar={() => setPinParada(null)}
+        montoACobrar={montoDeParada}
+      />
     </View>
   );
 }

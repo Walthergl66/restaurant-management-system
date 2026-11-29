@@ -198,7 +198,9 @@ Pantalla compartida donde se entrega lo que cocina ya dejó listo. Se llama **Li
 
 - Cada tarjeta muestra el código, "Mesa N", "Retiro · nombre" o "Domicilio · nombre" y las líneas del pedido. Antes
   de registrar la entrega o el envío se pide confirmación.
-- La entrega de retiro **no lleva PIN** (el cliente está presente).
+- La entrega de retiro **no lleva PIN** (el cliente está presente), pero **solo se entrega pagado**: mientras no se
+  cobre en caja la tarjeta muestra "Por cobrar en caja" en lugar del botón (`pagado` de `GET /clientes/operacion/pedidos`;
+  el backend responde 422 si se intenta entregar sin pagar).
 - **Domicilios:** los que están `LISTO` muestran *Enviar para entrega*: al confirmarlo pasan a `ENVIADO` y un
   repartidor puede tomarlos desde su pestaña *Disponibles* (ver *App del repartidor*). Los ya enviados siguen en la
   lista, al final y marcados "(enviado)", hasta que se entreguen, para no perderlos de vista. Solo se muestran a
@@ -209,6 +211,12 @@ Pantalla compartida donde se entrega lo que cocina ya dejó listo. Se llama **Li
 - Usa `GET /pedidos?estado=LISTO`, `POST /pedidos/{codigo}/entregar`,
   `GET /clientes/operacion/pedidos?estado=LISTO&entrega=RETIRAR` (y `…=DOMICILIO` con `estado=LISTO` o `ENVIADO`),
   `POST /clientes/pedidos/{codigo}/entregar` y `POST /clientes/pedidos/{codigo}/despachar`.
+
+### Efectivo de los repartidores (mesero, solo lectura)
+
+Con el permiso `pagos:rendiciones-ver` el mesero ve la pestaña **Efectivo**: lo que cada repartidor cobró contra entrega y
+aún no rinde al cajero, con el total (`GET /cobros/rendiciones/pendientes`; se actualiza cada 20 s). Es solo lectura: el cajero
+recibe el dinero desde la web (*Cobros de la app*).
 
 ## Pedido a domicilio (cliente)
 
@@ -260,6 +268,7 @@ el detalle, el recorrido y la multientrega ocultan la barra mientras se usan.
 | Pantalla | Qué hace |
 |---|---|
 | **Mis entregas** (`index`) | Asignaciones activas y recorridos abiertos (`GET /delivery/mis-entregas`), con *pull to refresh*. Mientras un pedido siga `ASIGNADA` y fuera de un recorrido, *Soltar pedido* lo libera (pide confirmación) y vuelve a estar disponible. |
+| **Mis entregas**, efectivo | Si el repartidor cobró efectivo contra entrega y aún no lo rinde, un aviso arriba indica cuánto **debe al cajero** (`GET /delivery/mi-efectivo`). Una entrega a domicilio en efectivo muestra "Cobra $X en efectivo" en su tarjeta y en el modal del código de entrega; el backend registra el cobro al confirmar el PIN. |
 | **Disponibles** (`disponibles`) | Domicilios que cocina o el mesero enviaron para entrega y aún no tienen repartidor (`GET /delivery/pedidos-disponibles`, se actualiza cada 15 s). Antes de tomar solo se ve el **primer nombre** y la dirección. *Tomar pedido* lo asigna al repartidor; si otro se adelantó (409) o ya tiene el tope de pedidos sin entregar (422), se avisa el motivo. |
 | **Detalle de la entrega** (`entrega/[id]`) | Dirección, referencia, cliente y teléfono; mapa con la ruta, distancia y tiempo estimados. Etapa de **recogida** (su ubicación → restaurante) y de **entrega**. Botones *Iniciar reparto*, *Marcar como entregado* (pide el PIN del cliente) y *Finalizar recorrido*. |
 | **Múltiples entregas** (`multientrega`) | Elige varios pedidos asignados, **optimiza** el orden (por duración o distancia) con ORS y crea el recorrido. |

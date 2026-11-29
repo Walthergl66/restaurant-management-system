@@ -47,6 +47,8 @@ export interface EstadoRecorridoActivo {
   geometriaRecalculada: string | null;
   /** true cuando todas las paradas están resueltas (ENTREGADA/FALLIDA). */
   todasResueltas: boolean;
+  /** asignacionId -> efectivo que debe cobrar al entregar (solo domicilios en efectivo sin cobrar). */
+  montoPorAsignacion: Record<number, number | null>;
   refrescar: () => Promise<void>;
   /** Entrega la parada con el PIN del cliente. Devuelve true si el backend lo aceptó. */
   marcarEntregada: (paradaId: number, pin: string) => Promise<boolean>;
@@ -66,6 +68,7 @@ function mensajeError(e: unknown, fallback: string): string {
 
 export function useRecorridoActivo(recorridoId: number): EstadoRecorridoActivo {
   const [recorrido, setRecorrido] = useState<RecorridoResumen | null>(null);
+  const [montoPorAsignacion, setMontoPorAsignacion] = useState<Record<number, number | null>>({});
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sinConexion, setSinConexion] = useState(false);
@@ -95,6 +98,7 @@ export function useRecorridoActivo(recorridoId: number): EstadoRecorridoActivo {
       const datos = await deliveryService.misEntregas();
       const actual = datos.recorridos.find((r) => r.recorridoId === recorridoId) ?? null;
       setRecorrido(actual);
+      setMontoPorAsignacion(Object.fromEntries(datos.asignaciones.map((a) => [a.asignacionId, a.montoACobrar ?? null])));
       setSinConexion(false);
       if (!actual) {
         setError('El recorrido ya no está activo.');
@@ -232,6 +236,7 @@ export function useRecorridoActivo(recorridoId: number): EstadoRecorridoActivo {
     accionError,
     geometriaRecalculada,
     todasResueltas,
+    montoPorAsignacion,
     refrescar: cargar,
     marcarEntregada,
     registrarIncidencia,

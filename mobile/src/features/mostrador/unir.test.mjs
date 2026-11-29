@@ -90,3 +90,9 @@ test('etiquetaEntrega: mesa del salón o retiro con el nombre del cliente', () =
   assert.equal(etiquetaEntrega(desdeRetiro(retiro('R-1', 'Ana'))), 'Retiro · Ana');
   assert.equal(etiquetaEntrega(desdeRetiro({ ...retiro('R-2'), clienteNombre: undefined })), 'Retiro');
 });
+
+test('el retiro conserva si ya está pagado; si el backend no lo indica, queda sin pagar', () => {
+  assert.equal(desdeRetiro({ ...retiro('R-1'), pagado: true }).pagado, true);
+  assert.equal(desdeRetiro({ ...retiro('R-2'), pagado: false }).pagado, false);
+  assert.equal(desdeRetiro(retiro('R-3')).pagado, false);
+});

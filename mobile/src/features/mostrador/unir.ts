@@ -20,6 +20,7 @@ export function desdeRetiro(pedido: PedidoRetiroApi): PedidoMostrador {
     codigo: pedido.codigo,
     origen: 'RETIRO',
     clienteNombre: pedido.clienteNombre,
+    pagado: pedido.pagado === true,
     lineas: soloLineas(pedido.lineas),
   };
 }

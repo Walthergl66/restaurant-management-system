@@ -649,6 +649,7 @@ public class ClientesService implements Clientes {
                         pedido.getEstado().name(),
                         pedido.getMetodoEntrega(),
                         clienteRepository.findById(pedido.getClienteId()).map(Cliente::getNombre).orElse(null),
+                        estadoCobro.estaPagado(pedido.getId()),
                         pedido.getLineas().stream()
                                 .map(l -> new PedidoMostradorSPI.LineaMostrador(l.getNombre(), l.getCantidad()))
                                 .toList()))

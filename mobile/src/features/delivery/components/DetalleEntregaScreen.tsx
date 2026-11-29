@@ -271,6 +271,7 @@ export default function DetalleEntregaScreen() {
         error={flujo.accionError}
         onConfirmar={pin => void confirmarPin(pin)}
         onCerrar={() => setPinVisible(false)}
+        montoACobrar={entrega.montoACobrar}
       />
     </View>
   );

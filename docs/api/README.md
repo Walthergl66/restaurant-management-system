@@ -142,8 +142,9 @@ Mesero o cocina entregan al cliente su pedido de retiro, **sin PIN** (el cliente
   está listo.
 - `GET /api/v1/clientes/operacion/pedidos?estado=LISTO&entrega=RETIRAR` (`pedidos:retiro-mostrador`; ambos
   parámetros son obligatorios): lista, del más antiguo al más reciente, `{codigo, estado, entrega,
-  clienteNombre, lineas:[{nombreProducto, cantidad}]}`. No incluye datos de pago ni de entrega. Un estado
-  o una forma de entrega no válidos responden **422**.
+  clienteNombre, pagado, lineas:[{nombreProducto, cantidad}]}`. `pagado` indica si el pedido ya está cobrado (en caja,
+  o efectivo contra entrega ya rendido) y es lo que habilita la entrega de un retiro; no incluye más datos de pago ni de
+  entrega. Un estado o una forma de entrega no válidos responden **422**.
 - Los pedidos **a domicilio** los entrega el repartidor (ver [Delivery](#delivery-reparto-a-domicilio)); su efectivo se
   cobra contra entrega y se rinde al cajero (ver más arriba).
 

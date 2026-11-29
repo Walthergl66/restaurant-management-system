@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/theme/colors';
+import { textoACobrar } from '../efectivo';
 import { estiloEstadoAsignacion } from '../estados';
 import type { EntregaResumen } from '../types';
 import EstadoBadge from './EstadoBadge';
@@ -18,6 +19,7 @@ export default function EntregaCard({
   onSoltar?: () => void;
 }) {
   const estado = estiloEstadoAsignacion(entrega.estadoAsignacion);
+  const cobro = textoACobrar(entrega.montoACobrar);
   return (
     <TouchableOpacity
       style={styles.card}
@@ -41,6 +43,13 @@ export default function EntregaCard({
         <Ionicons name="person-outline" size={16} color={colors.textMuted} />
         <Text style={styles.cliente}>{entrega.clienteNombre}</Text>
       </View>
+
+      {cobro && (
+        <View style={styles.row}>
+          <Ionicons name="cash-outline" size={16} color={colors.neonOrange} />
+          <Text style={styles.cobro}>{cobro}</Text>
+        </View>
+      )}
 
       <View style={styles.footer}>
         {onSoltar && (
@@ -69,6 +78,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   direccion: { color: colors.textSecondary, fontSize: 13, flex: 1, lineHeight: 18 },
   cliente: { color: colors.textMuted, fontSize: 12 },
+  cobro: { color: colors.neonOrange, fontSize: 13, fontWeight: '800' },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',

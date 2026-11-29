@@ -9,6 +9,7 @@
 import { apiClient } from '@/shared/api/apiClient';
 import type {
   CriterioOptimizacion,
+  EfectivoPorRendir,
   MisEntregas,
   PedidoDisponible,
   ParadaResponse,
@@ -84,6 +85,16 @@ export const deliveryService = {
   /** Tomar un pedido enviado (409 si otro repartidor lo tomó antes; 422 si ya tiene el tope sin entregar). */
   tomar(pedidoClienteId: number): Promise<{ asignacionId: number; pedidoClienteId: number; estado: string }> {
     return apiClient.post(`/delivery/pedidos/${pedidoClienteId}/tomar`);
+  },
+
+  /** Efectivo que el repartidor cobró contra entrega y aún no rinde al cajero. */
+  miEfectivo(): Promise<EfectivoPorRendir> {
+    return apiClient.get<EfectivoPorRendir>('/delivery/mi-efectivo');
+  },
+
+  /** Efectivo por rendir de todos los repartidores (cajero y mesero, solo lectura). */
+  efectivoDeRepartidores(): Promise<EfectivoPorRendir[]> {
+    return apiClient.get<EfectivoPorRendir[]>('/cobros/rendiciones/pendientes');
   },
 
   /** Soltar un pedido tomado que aún no salió a ruta; vuelve a estar disponible. */

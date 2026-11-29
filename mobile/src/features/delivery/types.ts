@@ -17,6 +17,23 @@ export interface EntregaResumen {
   direccion: string;
   telefono: string | null;
   referencia: string | null;
+  /** Efectivo que debe cobrar al cliente al entregar (domicilio en efectivo aún sin cobrar); null si ya está pagado. */
+  montoACobrar: number | null;
+}
+
+/** Efectivo cobrado contra entrega que el repartidor aún no rinde al cajero (`GET /delivery/mi-efectivo`). */
+export interface CobroPorRendir {
+  cobroId: number;
+  pedidoClienteId: number;
+  codigo: string | null;
+  monto: number;
+  cobradoAt: string;
+}
+
+export interface EfectivoPorRendir {
+  cobradoPor: string;
+  total: number;
+  cobros: CobroPorRendir[];
 }
 
 /**

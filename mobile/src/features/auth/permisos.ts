@@ -28,6 +28,14 @@ export function puedeDespachar(usuario: UsuarioInfo | null): boolean {
 }
 
 /**
+ * Política para consultar el efectivo que los repartidores deben al cajero (solo lectura). Se resuelve por PERMISO; el
+ * backend valida igualmente la consulta.
+ */
+export function puedeVerEfectivoRepartidores(usuario: UsuarioInfo | null): boolean {
+  return !!usuario && !!usuario.permisos?.includes('pagos:rendiciones-ver');
+}
+
+/**
  * Política de acceso a la pantalla de cocina (marcar comandas en preparación/listas).
  * La cocina no es un rol propio: se identifica por el permiso `pedidos:estado-preparacion`.
  */
