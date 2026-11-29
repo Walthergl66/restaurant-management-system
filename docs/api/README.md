@@ -158,6 +158,8 @@ arranque.
 |---|---|---|
 | Métodos habilitados (para la pantalla de caja) | `GET /api/v1/pagos/metodos` → `{habilitados: ["EFECTIVO","TRANSFERENCIA"]}` | `pagos:cobrar` |
 
+- **Cuenta** (`GET /cuentas`, `GET /cuentas/{id}`): incluye `atendidoPor`, el usuario que abrió la cuenta (el mesero que
+  atendió la mesa); la web lo muestra como "Atendió".
 - **Cobro de una cuenta en caja** (`POST /cuentas/{id}/cobros`): un método no habilitado responde **422** ("El
   método de pago TARJETA aún no está disponible…"), antes de consultar la cuenta.
 - **Pedidos de la app** (`POST /clientes/pedidos`): `metodoPago` debe ser uno de los habilitados; si no, **422**. La

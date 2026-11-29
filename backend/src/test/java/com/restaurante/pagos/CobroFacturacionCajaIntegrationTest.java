@@ -73,6 +73,21 @@ class CobroFacturacionCajaIntegrationTest extends AbstractIntegracionApi {
     }
 
     @Test
+    void laCuentaIndicaQuienLaAbrioElMeseroQueAtendioLaMesa() throws Exception {
+        long mesaId = crearMesa();
+        long productoId = crearProducto("Atendida", "5.00", null);
+        String codigo = crearBorrador(mesaId);
+        postItem(codigo, productoId, 1);
+        confirmar(codigo);
+        long cuentaId = cuentaAbiertaDe(mesaId);
+
+        mockMvc.perform(get("/api/v1/cuentas/" + cuentaId)
+                        .header("Authorization", "Bearer " + administradorToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.atendidoPor").value("mesero_test"));
+    }
+
+    @Test
     void cobrarSinCajaAbiertaSeRechaza() throws Exception {
         long mesaId = crearMesa();
         long productoId = crearProducto("Pollo", "5.00", null);

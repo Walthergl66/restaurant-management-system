@@ -59,6 +59,7 @@ export default function CuentasScreen() {
                       <span className="badge badge-abierta">Abierta</span>
                     </div>
                     <p style={{ fontSize:24, fontWeight:900, color:'var(--yellow)' }}>{fmt(c.total)}</p>
+                    {c.atendidoPor && <p style={{ fontSize:11, color:'var(--muted)' }}>Atendió: {c.atendidoPor}</p>}
                     <p style={{ fontSize:11, color:'var(--muted)' }}>
                       {c.pedidos?.length ?? 0} pedido(s) desde {c.createdAt ? format(new Date(c.createdAt),'HH:mm',{locale:es}) : '—'}
                     </p>
@@ -86,12 +87,13 @@ export default function CuentasScreen() {
           ? <p style={{ padding:20, fontSize:13, color:'var(--dim)' }}>Sin historial</p>
           : (
             <table className="tbl">
-              <thead><tr>{['ID','Mesa','Total','Cerrada el'].map(h => <th key={h}>{h}</th>)}</tr></thead>
+              <thead><tr>{['ID','Mesa','Atendió','Total','Cerrada el'].map(h => <th key={h}>{h}</th>)}</tr></thead>
               <tbody>
                 {cerradas.map(c => (
                   <tr key={c.id}>
                     <td style={{ color:'var(--muted)' }}>#{c.id}</td>
                     <td style={{ fontWeight:600 }}>Mesa {mesaCode(c.numeroMesa)}</td>
+                    <td style={{ fontSize:12, color:'var(--muted)' }}>{c.atendidoPor ?? '—'}</td>
                     <td style={{ color:'var(--yellow)', fontWeight:700 }}>{fmt(c.total)}</td>
                     <td style={{ fontSize:12, color:'var(--muted)' }}>{c.updatedAt ? format(new Date(c.updatedAt),'dd/MM/yy HH:mm',{locale:es}) : '—'}</td>
                   </tr>
