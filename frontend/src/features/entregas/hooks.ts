@@ -8,6 +8,7 @@ import {
   asignar,
   asignarLote,
   fijarCoordenadasRestaurante,
+  fijarRadioRestaurante,
   getConfigRestaurante,
   habilitarRepartidor,
   listarAsignaciones,
@@ -172,6 +173,17 @@ export function useFijarCoordenadas() {
       queryClient.setQueryData(['delivery', 'config-restaurante'], data)
     },
     onError: (e: unknown) => toast.error(errMsg(e, 'No se pudo guardar la ubicación')),
+  })
+}
+
+export function useFijarRadio() {
+  return useMutation({
+    mutationFn: (radioKm: number | null) => fijarRadioRestaurante(radioKm),
+    onSuccess: (data) => {
+      toast.success(data.radioMaxKm != null ? 'Zona de entrega guardada' : 'Se quitó el límite de entrega')
+      queryClient.setQueryData(['delivery', 'config-restaurante'], data)
+    },
+    onError: (e: unknown) => toast.error(errMsg(e, 'No se pudo guardar la zona de entrega')),
   })
 }
 

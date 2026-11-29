@@ -104,6 +104,12 @@ export async function fijarCoordenadasRestaurante(
   return data
 }
 
+/** Fija el radio máximo de entrega en km, o lo quita con `null` (sin límite). Exige la ubicación ya guardada. */
+export async function fijarRadioRestaurante(radioKm: number | null): Promise<ConfigRestauranteResumen> {
+  const { data } = await api.put('/delivery/config-restaurante/cobertura', { radioKm })
+  return data
+}
+
 // ---- Confirmaciones pendientes (delivery:confirmacion-resolver) ----
 
 export async function listarConfirmacionesPendientes(): Promise<ConfirmacionPendienteResponse[]> {
