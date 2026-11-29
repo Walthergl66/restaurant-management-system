@@ -42,6 +42,9 @@ public interface AsignacionRepository extends JpaRepository<Asignacion, Long> {
             """)
     List<Asignacion> findActivasByRepartidorId(@Param("repartidorId") Long repartidorId);
 
+    /** Cuántas asignaciones del repartidor están en esos estados (para el tope de pedidos activos). */
+    long countByRepartidorIdAndEstadoIn(Long repartidorId, java.util.Collection<EstadoAsignacion> estados);
+
     List<Asignacion> findByEstadoOrderByIdDesc(EstadoAsignacion estado);
 
     List<Asignacion> findByEstadoAndRepartidorIdOrderByIdDesc(EstadoAsignacion estado, Long repartidorId);

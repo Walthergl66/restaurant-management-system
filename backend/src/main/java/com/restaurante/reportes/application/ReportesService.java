@@ -2,6 +2,7 @@ package com.restaurante.reportes.application;
 
 import com.restaurante.anulaciones.Anulaciones;
 import com.restaurante.anulaciones.Anulaciones.DescuentoProducto;
+import com.restaurante.cobros.CobrosPedidoApp;
 import com.restaurante.pagos.Pagos;
 import com.restaurante.pagos.Pagos.PagoRegistro;
 import com.restaurante.pedidos.Pedidos;
@@ -20,7 +21,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Reportes de ventas (RF-51): total cobrado, número de ventas, desglose por
+ * Reportes de ventas (RF-51): total cobrado (cuentas de mesa y pedidos de la app ya cobrados), número de ventas, desglose por
  * método de pago, por día y por producto (ventas menos anulaciones aprobadas).
  * Todo desde registros confirmados, con redondeo en un solo lugar.
  */
@@ -29,11 +30,13 @@ import java.util.Set;
 public class ReportesService {
 
     private final Pagos pagos;
+    private final CobrosPedidoApp cobrosApp;
     private final Pedidos pedidos;
     private final Anulaciones anulaciones;
 
-    public ReportesService(Pagos pagos, Pedidos pedidos, Anulaciones anulaciones) {
+    public ReportesService(Pagos pagos, CobrosPedidoApp cobrosApp, Pedidos pedidos, Anulaciones anulaciones) {
         this.pagos = pagos;
+        this.cobrosApp = cobrosApp;
         this.pedidos = pedidos;
         this.anulaciones = anulaciones;
     }
@@ -51,6 +54,15 @@ public class ReportesService {
             porMetodo.merge(pago.metodo(), pago.monto(), BigDecimal::add);
             porDia.merge(pago.fecha().truncatedTo(java.time.temporal.ChronoUnit.DAYS).toString(),
                     pago.monto(), BigDecimal::add);
+        }
+
+        // Pedidos de la app ya cobrados: cada uno es una venta más (no tienen cuenta de mesa).
+        List<CobrosPedidoApp.CobroPagado> cobrosPagados = this.cobrosApp.cobrosPagadosEnPeriodo(desde, hasta);
+        for (CobrosPedidoApp.CobroPagado cobro : cobrosPagados) {
+            total = total.add(cobro.monto());
+            porMetodo.merge(cobro.metodo(), cobro.monto(), BigDecimal::add);
+            porDia.merge(cobro.fecha().truncatedTo(java.time.temporal.ChronoUnit.DAYS).toString(),
+                    cobro.monto(), BigDecimal::add);
         }
 
         Map<String, ProductoVenta> productos = new LinkedHashMap<>();
@@ -77,7 +89,7 @@ public class ReportesService {
 
         return new ReporteVentas(
                 Money.round(total),
-                cuentas.size(),
+                cuentas.size() + cobrosPagados.size(),
                 metodos.stream().map(m -> new MetodoVenta(m.metodo(), Money.round(m.total()))).toList(),
                 dias.stream().map(d -> new VentaDia(d.fecha(), Money.round(d.total()))).toList(),
                 productos.values().stream()

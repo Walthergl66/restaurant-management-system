@@ -16,10 +16,10 @@ pendiente. Los permisos exactos están en la [API](../api/README.md).
 |---|---|---|
 | **Administrador** | Web | Usuarios y roles, productos y catálogo, **mesas y zonas**, reportes, finanzas, auditoría, aprobación de anulaciones, cuentas y caja, **asignación de repartidores** y entregas, monitor de pedidos y de comandas (con reimpresión). |
 | **Cajero** | Web | Cobro de cuentas, caja (apertura, egresos y cierre), comprobantes, reportes y finanzas, aprobación de anulaciones, consulta de pedidos y comandas. |
-| **Mesero** | Móvil | Elige la mesa por zona y toma el pedido; pestaña **Cocina** (marca las comandas como la cocina); pestaña **Listos** (entrega a la mesa los pedidos servidos y entrega los pedidos de retiro). |
-| **Cocina** (rol `COCINA`) | Móvil | **Comandas** (preparar, listo, enterado de cancelaciones, filtro por área) y **Mostrador** (entrega los pedidos de retiro). |
-| **Repartidor** | Móvil | Sus entregas asignadas, recorridos y rutas, y la confirmación de entrega. Se registra por API y lo habilita el administrador. |
-| **Cliente** | Móvil | Menú, pedidos para **retirar** o a **domicilio**, seguimiento, historial, direcciones y métodos de pago. |
+| **Mesero** | Móvil | Elige la mesa por zona y toma el pedido; pestaña **Cocina** (marca las comandas como la cocina); pestaña **Listos** (entrega a la mesa los pedidos servidos, entrega los pedidos de retiro y **envía los domicilios a entrega**). |
+| **Cocina** (rol `COCINA`) | Móvil | **Comandas** (preparar, listo, enterado de cancelaciones, filtro por área) y **Mostrador** (entrega los pedidos de retiro y **envía los domicilios a entrega**). |
+| **Repartidor** | Móvil | Pestaña **Disponibles** (toma los domicilios enviados) y **Mis entregas** (lo tomado o asignado, recorridos individuales o de varias entregas con rutas, incidencias, **entrega con el PIN del cliente**). Se registra por API (`/auth/registro-repartidor`) y lo habilita el administrador. |
+| **Cliente** | Móvil | Menú, pedidos para **retirar** o a **domicilio**, seguimiento, historial, direcciones y métodos de pago; en un domicilio ve su **PIN de entrega**. |
 
 La cocina la pueden hacer el rol `COCINA` y el `MESERO`: ambos tienen los permisos de operación de comandas y de
 entrega de retiro. Solo el mesero toma pedidos y entrega a las mesas.
@@ -30,18 +30,25 @@ entrega de retiro. Solo el mesero toma pedidos y entrega a las mesas.
 cocina o mesero marcan preparación y listo → el mesero lo entrega a la mesa (*Listos*) → el cajero cobra en la web,
 la cuenta se cierra y la mesa vuelve a *Libre*.
 
-**Pedido de la app para retirar.** El cliente lo pide → llega a cocina → cocina o mesero lo dejan listo → se entrega
-en el mostrador a quien lo pidió (sin PIN).
+**Pedido de la app para retirar.** El cliente lo pide → llega a cocina → cocina o mesero lo dejan listo → el cliente
+**paga en caja** (efectivo o transferencia; el cajero lo cobra en la web) → el mostrador se lo entrega (sin PIN).
+El mostrador no entrega un retiro que no esté pagado.
 
-**Pedido de la app a domicilio.** El cliente lo pide → cocina lo deja listo → el administrador lo **asigna** a un
-repartidor (web, *Entregas*) → el repartidor lo entrega y se confirma por ambas partes (repartidor y cliente).
+**Pedido de la app a domicilio.** El cliente lo pide (y ve su PIN de 4 dígitos) → cocina lo deja listo → si pagó
+por **transferencia**, el cajero la **verifica** en caja → cocina o mesero lo **envían para entrega** (`ENVIADO`) → un repartidor lo **toma** desde *Disponibles* (o el administrador
+lo **asigna** desde la web, *Entregas*) → el repartidor arma su recorrido y, al llegar, el cliente le dice su PIN y
+el repartidor lo teclea: el pedido pasa a `ENTREGADO` → el cliente confirma la recepción (doble confirmación:
+repartidor y cliente). Si el PIN se bloquea por 5 intentos fallidos, el administrador lo **restablece** en la web.
+El repartidor puede **soltar** un pedido que tomó mientras no haya salido a ruta, y tiene un tope de pedidos sin
+entregar. **Si se paga en efectivo, el repartidor cobra en la puerta** y debe **rendir ese dinero al cajero**: el
+cajero ve en la web lo que cada repartidor debe y solo lo marca pagado cuando recibe el efectivo (entonces entra a
+la caja). El repartidor y el mesero ven cuánto debe cada repartidor.
 
 ## Pendiente
 
-- **Domicilio con despacho y PIN:** previsto que cocina o mesero lo marquen "enviado para entrega", que el repartidor
-  lo tome y que el cliente le dé un PIN de 4 dígitos para confirmar la entrega. Aún no está implementado.
-- **Cobro de los pedidos de la app:** el pago de un pedido de retiro o domicilio no queda registrado en caja ni
-  en los reportes. Pendiente de decisión.
+- **Reportes y finanzas** todavía no incluyen los cobros de los pedidos de la app (aunque sí están en los movimientos de
+  caja).
+- **Tarjeta:** pendiente de la pasarela de pagos (Datafast u otra).
 - **Cierre de cuentas sin cobro** y **anulaciones posteriores al cobro:** reglas pendientes de definir.
 - **Actualización automática de estados** por tiempo estimado, para no depender de que alguien los marque a mano.
 - **Alta del repartidor desde la app** y su habilitación visible para el administrador.

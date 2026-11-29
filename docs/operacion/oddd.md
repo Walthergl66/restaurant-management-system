@@ -31,6 +31,17 @@ credenciales no se configuran en el frontend ni en la app móvil. Configura
 almacenamiento SFTP anterior. El destino WebDAV debe ser alcanzable desde el
 contenedor backend; la URL pública también debe ser alcanzable por el navegador.
 
+Los **métodos de pago** que se aceptan se configuran con `PAGOS_METODOS_HABILITADOS` (por defecto
+`EFECTIVO,TRANSFERENCIA`); la tarjeta se añade ahí cuando exista la pasarela de pagos.
+
+El módulo de **delivery** calcula rutas con OpenRouteService desde el backend (`ORS_API_KEY`, `ORS_BASE_URL`,
+`ORS_TIMEOUT_MS` en `backend/.env`); la clave no se expone a la web ni a la app. Sin clave, o sin la ubicación del
+restaurante configurada en el panel *Entregas*, los endpoints de rutas responden **503**. El recargo de
+domicilio es fijo y se configura con `DELIVERY_RECARGO_DOMICILIO` (por defecto 1,50). El **radio máximo de
+entrega** lo define el administrador en el panel *Entregas* (no es una variable de entorno). Cuántos pedidos puede
+tener un repartidor sin entregar antes de tomar otro se configura con `DELIVERY_MAX_ASIGNACIONES_ACTIVAS` (por
+defecto 3).
+
 ### Migraciones recientes
 
 Flyway las aplica solas al arrancar el backend. Antes de aplicarlas en una base con datos, haz un
@@ -42,6 +53,11 @@ respaldo (`database/backup.sh`) y, si puedes, pruébalas primero en una copia
 | `V21__zonas_de_mesas.sql` | Crea `catalogo.zonas`, convierte cada `mesas.ubicacion` en una zona y **elimina esa columna**. |
 | `V22__rol_cocina_y_permisos_operacion.sql` | Crea el rol `COCINA` y concede permisos de operación a `COCINA` y `MESERO`. |
 | `V23__mesas_ocupadas_backfill.sql` | Marca `OCUPADA` las mesas que ya tenían una cuenta abierta. |
+| `V24__pedido_cliente_enviado_y_pin.sql` | Añade el estado `ENVIADO` y las columnas `pin_entrega` e `intentos_pin` a `comercial.pedidos_clientes`; pasa a `ENTREGADO` los domicilios que el repartidor ya entregó (seguían en `LISTO`) y genera un PIN a los domicilios en curso. Idempotente. |
+| `V25__permiso_despachar.sql` | Crea el permiso `pedidos:despachar` y lo concede a `ADMIN`, `COCINA` y `MESERO`. |
+| `V26__radio_cobertura.sql` | Añade `delivery.config_restaurante.radio_max_km` (nulo = sin límite, máximo 500). |
+| `V28__permisos_rendiciones.sql` | Permisos `pagos:rendiciones` (`ADMIN`, `CAJERO`) y `pagos:rendiciones-ver` (`ADMIN`, `CAJERO`, `MESERO`). |
+| `V27__cobros_pedido_app.sql` | Crea `tesoreria.cobros_pedido_app`: el cobro de los pedidos de la app (uno por pedido; en caja o contra entrega). |
 
 Una migración ya aplicada no se edita: si hay que corregirla, se restaura la base desde el respaldo o se
 crea una versión nueva.

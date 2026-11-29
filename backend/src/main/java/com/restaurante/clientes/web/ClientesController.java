@@ -6,6 +6,7 @@ import com.restaurante.clientes.DireccionClienteSPI;
 import com.restaurante.clientes.MetodoPagoClienteSPI;
 import com.restaurante.clientes.PedidoClienteSPI;
 import com.restaurante.clientes.PedidoMostradorSPI;
+import com.restaurante.clientes.PinEntregaSPI;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -88,9 +89,25 @@ public class ClientesController {
         return clientes.entregarEnMostrador(codigo);
     }
 
-    /** Mostrador: pedidos de la app por estado y forma de entrega (p. ej. LISTO + RETIRAR). */
+    /** Cocina o mesero envían para entrega un domicilio que ya está listo; el repartidor podrá tomarlo. */
+    @PostMapping("/pedidos/{codigo}/despachar")
+    @PreAuthorize("hasAuthority('pedidos:despachar')")
+    @Operation(summary = "Envía para entrega un pedido a domicilio que está listo (idempotente)")
+    public PedidoClienteSPI despachar(@PathVariable String codigo) {
+        return clientes.despachar(codigo);
+    }
+
+    /** El cliente consulta el PIN que le dirá al repartidor. Solo el dueño del pedido y solo a domicilio en curso. */
+    @GetMapping("/pedidos/{codigo}/pin-entrega")
+    @PreAuthorize("hasAuthority('clientes:historial-ver')")
+    @Operation(summary = "PIN de entrega de un pedido a domicilio propio")
+    public PinEntregaSPI pinEntrega(@PathVariable String codigo) {
+        return clientes.pinEntrega(clienteIdActual(), codigo);
+    }
+
+    /** Mostrador: pedidos de la app por estado y forma de entrega (p. ej. LISTO + RETIRAR o LISTO + DOMICILIO). */
     @GetMapping("/operacion/pedidos")
-    @PreAuthorize("hasAuthority('pedidos:retiro-mostrador')")
+    @PreAuthorize("hasAnyAuthority('pedidos:retiro-mostrador', 'pedidos:despachar')")
     @Operation(summary = "Pedidos de la app para el mostrador, filtrados por estado y entrega")
     public List<PedidoMostradorSPI> pedidosParaMostrador(@RequestParam String estado, @RequestParam String entrega) {
         return clientes.pedidosParaMostrador(estado, entrega);

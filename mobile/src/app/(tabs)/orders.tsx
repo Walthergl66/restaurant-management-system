@@ -26,18 +26,16 @@ import {
   pedidosService,
   suscribirEstadoPedido,
   useAlertaLlegada,
+  esEstadoActivo,
 } from '@/features/pedidos';
 import { useAuth } from '@/features/auth';
 import { authStorage } from '@/shared/storage/authStorage';
 import { OrderCard } from '@/components/OrderCard';
 import { Header } from '@/components/Header';
 
-/** Estados de preparación que aún pueden cambiar (pedido en curso). */
-const ESTADOS_ACTIVOS = ['BORRADOR', 'CONFIRMADO', 'EN_PREPARACION', 'LISTO'];
-
 /** Un pedido es "activo" mientras no esté cerrado (ENTREGADO/ANULADO). */
 function esActivo(p: PedidoCliente): boolean {
-  return ESTADOS_ACTIVOS.includes(p.estado);
+  return esEstadoActivo(p.estado);
 }
 
 export default function OrdersScreen() {

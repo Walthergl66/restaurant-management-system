@@ -31,9 +31,11 @@ import java.util.List;
 public class PagoController {
 
     private final PagoService pagoService;
+    private final com.restaurante.shared.pagos.MetodosPagoHabilitados metodosPago;
 
-    public PagoController(PagoService pagoService) {
+    public PagoController(PagoService pagoService, com.restaurante.shared.pagos.MetodosPagoHabilitados metodosPago) {
         this.pagoService = pagoService;
+        this.metodosPago = metodosPago;
     }
 
     @PostMapping("/cuentas/{cuentaId}/cobros")
@@ -43,6 +45,17 @@ public class PagoController {
     public CobroResponse cobrar(@PathVariable Long cuentaId,
                                 @Valid @RequestBody CobroRequest request) {
         return pagoService.cobrar(cuentaId, request.pagos(), request.documento());
+    }
+
+    /** Métodos de pago habilitados hoy (para que la pantalla de caja no ofrezca los demás). */
+    @GetMapping("/pagos/metodos")
+    @PreAuthorize("hasAuthority('" + PermisoCodigo.PAGOS_COBRAR + "')")
+    public MetodosHabilitadosResponse metodos() {
+        return new MetodosHabilitadosResponse(metodosPago.nombres());
+    }
+
+    /** Métodos de pago habilitados, en el orden configurado. */
+    public record MetodosHabilitadosResponse(java.util.List<String> habilitados) {
     }
 
     @GetMapping("/pagos")

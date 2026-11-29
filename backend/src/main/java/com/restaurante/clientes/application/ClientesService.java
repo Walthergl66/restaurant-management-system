@@ -6,12 +6,17 @@ import com.restaurante.catalogo.ProductoParaPedido;
 import com.restaurante.clientes.CarritoClienteSPI;
 import com.restaurante.clientes.ClientePerfilSPI;
 import com.restaurante.clientes.Clientes;
+import com.restaurante.clientes.EstadoCobroPedido;
+import com.restaurante.clientes.PedidoCobroSPI;
+import com.restaurante.clientes.CoberturaDomicilio;
 import com.restaurante.clientes.DireccionClienteSPI;
 import com.restaurante.clientes.MetodoPagoClienteSPI;
 import com.restaurante.clientes.PedidoClienteConfirmado;
 import com.restaurante.clientes.PedidoClienteEventos;
 import com.restaurante.clientes.PedidoClienteSPI;
 import com.restaurante.clientes.PedidoMostradorSPI;
+import com.restaurante.clientes.PinEntregaSPI;
+import com.restaurante.clientes.VerificacionPin;
 import com.restaurante.clientes.domain.Cliente;
 import com.restaurante.clientes.domain.DireccionCliente;
 import com.restaurante.clientes.domain.EstadoPedidoCliente;
@@ -29,6 +34,7 @@ import com.restaurante.clientes.web.ConfirmarPedidoClienteRequest;
 import com.restaurante.clientes.web.CrearPedidoClienteRequest;
 import com.restaurante.clientes.web.NuevaDireccionClienteRequest;
 import com.restaurante.shared.domain.Money;
+import com.restaurante.shared.pagos.MetodosPagoHabilitados;
 import com.restaurante.shared.domain.exception.BusinessRuleException;
 import com.restaurante.shared.domain.exception.ConflictException;
 import com.restaurante.shared.domain.exception.NotFoundException;
@@ -59,6 +65,10 @@ public class ClientesService implements Clientes {
     private final ApplicationEventPublisher eventPublisher;
     private final OutboxRepository outboxRepository;
     private final ClientesDeliveryProperties deliveryProperties;
+    private final RegistroIntentosPin registroIntentosPin;
+    private final CoberturaDomicilio coberturaDomicilio;
+    private final MetodosPagoHabilitados metodosPagoPedido;
+    private final EstadoCobroPedido estadoCobro;
 
     public ClientesService(PedidoClienteRepository pedidoRepository,
                            ClienteRepository clienteRepository,
@@ -68,7 +78,12 @@ public class ClientesService implements Clientes {
                            Catalogo catalogo,
                            ApplicationEventPublisher eventPublisher,
                            OutboxRepository outboxRepository,
-                           ClientesDeliveryProperties deliveryProperties) {
+                           ClientesDeliveryProperties deliveryProperties,
+                           RegistroIntentosPin registroIntentosPin,
+                           CoberturaDomicilio coberturaDomicilio,
+                           MetodosPagoHabilitados metodosPagoPedido,
+                           // @Lazy: el módulo de cobros implementa esta interfaz y a su vez consulta a clientes.
+                           @org.springframework.context.annotation.Lazy EstadoCobroPedido estadoCobro) {
         this.pedidoRepository = pedidoRepository;
         this.clienteRepository = clienteRepository;
         this.direccionRepository = direccionRepository;
@@ -78,6 +93,25 @@ public class ClientesService implements Clientes {
         this.eventPublisher = eventPublisher;
         this.outboxRepository = outboxRepository;
         this.deliveryProperties = deliveryProperties;
+        this.registroIntentosPin = registroIntentosPin;
+        this.coberturaDomicilio = coberturaDomicilio;
+        this.metodosPagoPedido = metodosPagoPedido;
+        this.estadoCobro = estadoCobro;
+    }
+
+    /**
+     * Un domicilio solo se atiende dentro de la zona que define el administrador. Sin radio configurado no hay
+     * límite; con radio, el cliente debe haber marcado su ubicación en el mapa y estar dentro.
+     */
+    private void validarCobertura(BigDecimal lat, BigDecimal lng) {
+        CoberturaDomicilio.EvaluacionCobertura evaluacion = coberturaDomicilio.evaluar(lat, lng);
+        if (evaluacion.sinPunto()) {
+            throw new BusinessRuleException("Marca tu ubicación en el mapa para verificar la zona de entrega");
+        }
+        if (!evaluacion.dentro()) {
+            throw new BusinessRuleException("Tu dirección está fuera de la zona de entrega (máximo "
+                    + evaluacion.radioKm().stripTrailingZeros().toPlainString() + " km)");
+        }
     }
 
     /** Recargo de domicilio configurado (app.delivery.recargo-domicilio). */
@@ -135,6 +169,10 @@ public class ClientesService implements Clientes {
         String metodoEntrega = validarMetodoEntrega(request.metodoEntrega());
 
         if ("DOMICILIO".equals(metodoEntrega)) {
+            // El repartidor solo cobra efectivo y la transferencia la verifica el cajero: otro método no lo cobraría nadie.
+            if (!Set.of("EFECTIVO", "TRANSFERENCIA").contains(metodoPago)) {
+                throw new BusinessRuleException("Un domicilio solo se puede pagar en efectivo o con transferencia");
+            }
             if (request.direccionId() == null) {
                 throw new BusinessRuleException("La dirección es obligatoria para domicilio");
             }
@@ -143,6 +181,7 @@ public class ClientesService implements Clientes {
             if (!dir.getClienteId().equals(clienteId)) {
                 throw new BusinessRuleException("La dirección no pertenece al cliente");
             }
+            validarCobertura(dir.getLat(), dir.getLng());
         }
 
         if (request.items() == null || request.items().isEmpty()) {
@@ -218,6 +257,10 @@ public class ClientesService implements Clientes {
             throw new ConflictException("La clave de confirmación no coincide con la del pedido (RF-41)");
         }
 
+        if ("DOMICILIO".equals(pedido.getMetodoEntrega())) {
+            // La zona pudo cambiar desde que se creó el borrador.
+            validarCobertura(pedido.getLat(), pedido.getLng());
+        }
         pedido.confirmar(clave, recargoDomicilio());
         pedidoRepository.save(pedido);
         publicarConfirmado(pedido);
@@ -241,10 +284,12 @@ public class ClientesService implements Clientes {
         // Si el pedido ya está CONFIRMADO o más, confirmamos el tablet
         if (pedido.getEstado() != EstadoPedidoCliente.BORRADOR) {
             try { tablet.confirmar(pedido.getIdempotencyKey()); } catch (Exception ignored) {}
-            if (pedido.getEstado() == EstadoPedidoCliente.EN_PREPARACION || pedido.getEstado() == EstadoPedidoCliente.LISTO || pedido.getEstado() == EstadoPedidoCliente.ENTREGADO) {
+            if (pedido.getEstado() == EstadoPedidoCliente.EN_PREPARACION || pedido.getEstado() == EstadoPedidoCliente.LISTO
+                    || pedido.getEstado() == EstadoPedidoCliente.ENVIADO || pedido.getEstado() == EstadoPedidoCliente.ENTREGADO) {
                 try { tablet.marcarEnPreparacion(); } catch (Exception ignored) {}
             }
-            if (pedido.getEstado() == EstadoPedidoCliente.LISTO || pedido.getEstado() == EstadoPedidoCliente.ENTREGADO) {
+            if (pedido.getEstado() == EstadoPedidoCliente.LISTO || pedido.getEstado() == EstadoPedidoCliente.ENVIADO
+                    || pedido.getEstado() == EstadoPedidoCliente.ENTREGADO) {
                 try { tablet.marcarListo(); } catch (Exception ignored) {}
             }
         }
@@ -458,8 +503,19 @@ public class ClientesService implements Clientes {
     @Override
     @Transactional(readOnly = true)
     public List<com.restaurante.clientes.PedidoDomicilioSPI> pedidosDomicilioListos() {
+        List<PedidoCliente> asignables = new java.util.ArrayList<>(pedidoRepository
+                .findByMetodoEntregaAndEstadoOrderByIdAsc("DOMICILIO", EstadoPedidoCliente.LISTO));
+        asignables.addAll(pedidoRepository
+                .findByMetodoEntregaAndEstadoOrderByIdAsc("DOMICILIO", EstadoPedidoCliente.ENVIADO));
+        asignables.sort(java.util.Comparator.comparing(PedidoCliente::getId));
+        return asignables.stream().map(this::toDomicilioSPI).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<com.restaurante.clientes.PedidoDomicilioSPI> pedidosDomicilioEnviados() {
         return pedidoRepository
-                .findByMetodoEntregaAndEstadoOrderByIdAsc("DOMICILIO", EstadoPedidoCliente.LISTO)
+                .findByMetodoEntregaAndEstadoOrderByIdAsc("DOMICILIO", EstadoPedidoCliente.ENVIADO)
                 .stream()
                 .map(this::toDomicilioSPI)
                 .toList();
@@ -479,12 +535,106 @@ public class ClientesService implements Clientes {
         PedidoCliente pedido = pedidoRepository.findByCodigoWithLineas(codigo)
                 .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + codigo));
         boolean yaEntregado = pedido.getEstado() == EstadoPedidoCliente.ENTREGADO;
+        if (!yaEntregado && "RETIRAR".equals(pedido.getMetodoEntrega()) && !estadoCobro.estaPagado(pedido.getId())) {
+            throw new BusinessRuleException("El pedido aún no está pagado: cóbralo en caja antes de entregarlo");
+        }
         pedido.entregarEnMostrador();
         pedidoRepository.save(pedido);
         if (!yaEntregado) {
             notificarEstado(pedido);
         }
         return toSPI(pedido);
+    }
+
+    @Override
+    public PedidoClienteSPI despachar(String codigo) {
+        PedidoCliente pedido = pedidoRepository.findByCodigoWithLineas(codigo)
+                .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + codigo));
+        boolean yaEnviado = pedido.getEstado() == EstadoPedidoCliente.ENVIADO;
+        if (!yaEnviado && "DOMICILIO".equals(pedido.getMetodoEntrega())
+                && "TRANSFERENCIA".equals(pedido.getMetodoPago()) && !estadoCobro.estaPagado(pedido.getId())) {
+            throw new BusinessRuleException(
+                    "La transferencia aún no está verificada en caja: el cajero debe cobrarla antes de enviar el pedido");
+        }
+        pedido.despachar();
+        pedidoRepository.save(pedido);
+        if (!yaEnviado) {
+            notificarEstado(pedido);
+        }
+        return toSPI(pedido);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<PedidoCobroSPI> datosCobro(String codigo) {
+        return pedidoRepository.findByCodigoWithLineas(codigo).map(this::aCobro);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<PedidoCobroSPI> datosCobroPorId(Long pedidoClienteId) {
+        return pedidoClienteId == null ? java.util.Optional.empty() : pedidoRepository.findById(pedidoClienteId).map(this::aCobro);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PedidoCobroSPI> pedidosPorCobrar() {
+        return pedidoRepository.findPorCobrar(List.of(EstadoPedidoCliente.CONFIRMADO, EstadoPedidoCliente.EN_PREPARACION,
+                        EstadoPedidoCliente.LISTO, EstadoPedidoCliente.ENVIADO))
+                .stream().map(this::aCobro).toList();
+    }
+
+    private PedidoCobroSPI aCobro(PedidoCliente p) {
+        String nombre = clienteRepository.findById(p.getClienteId()).map(Cliente::getNombre).orElse(null);
+        return new PedidoCobroSPI(p.getId(), p.getCodigo(), p.getEstado().name(), p.getMetodoEntrega(), p.getMetodoPago(),
+                toSPI(p).total(), nombre);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PinEntregaSPI pinEntrega(Long clienteId, String codigo) {
+        PedidoCliente pedido = pedidoRepository.findByCodigo(codigo)
+                .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + codigo));
+        protegerPedidoDe(clienteId, pedido);
+        boolean enCurso = pedido.getEstado() == EstadoPedidoCliente.CONFIRMADO
+                || pedido.getEstado() == EstadoPedidoCliente.EN_PREPARACION
+                || pedido.getEstado() == EstadoPedidoCliente.LISTO
+                || pedido.getEstado() == EstadoPedidoCliente.ENVIADO;
+        if (!"DOMICILIO".equals(pedido.getMetodoEntrega()) || pedido.getPinEntrega() == null || !enCurso) {
+            throw new NotFoundException("El pedido no tiene un PIN de entrega vigente");
+        }
+        return new PinEntregaSPI(pedido.getPinEntrega(), pedido.pinBloqueado());
+    }
+
+    /**
+     * SUPPORTS: no abre una transacción solo para delegar. La comprobación abre la suya (REQUIRES_NEW) en
+     * {@link RegistroIntentosPin}; así una llamada directa usa una sola conexión del pool.
+     */
+    @Override
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.SUPPORTS)
+    public VerificacionPin verificarPin(Long pedidoClienteId, String pin) {
+        return registroIntentosPin.verificar(pedidoClienteId, pin);
+    }
+
+    @Override
+    public void entregarPorRepartidor(Long pedidoClienteId) {
+        PedidoCliente pedido = pedidoRepository.findById(pedidoClienteId)
+                .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + pedidoClienteId));
+        boolean yaEntregado = pedido.getEstado() == EstadoPedidoCliente.ENTREGADO;
+        pedido.entregarPorRepartidor();
+        pedidoRepository.save(pedido);
+        if (!yaEntregado) {
+            notificarEstado(pedido);
+        }
+    }
+
+    @Override
+    public void restablecerPin(Long pedidoClienteId) {
+        PedidoCliente pedido = pedidoRepository.findById(pedidoClienteId)
+                .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + pedidoClienteId));
+        pedido.restablecerPin();
+        pedidoRepository.save(pedido);
+        notificarEstado(pedido);
     }
 
     @Override
@@ -503,6 +653,7 @@ public class ClientesService implements Clientes {
                         pedido.getEstado().name(),
                         pedido.getMetodoEntrega(),
                         clienteRepository.findById(pedido.getClienteId()).map(Cliente::getNombre).orElse(null),
+                        estadoCobro.estaPagado(pedido.getId()),
                         pedido.getLineas().stream()
                                 .map(l -> new PedidoMostradorSPI.LineaMostrador(l.getNombre(), l.getCantidad()))
                                 .toList()))
@@ -726,6 +877,10 @@ public class ClientesService implements Clientes {
         String up = mp.trim().toUpperCase();
         if (!Set.of("EFECTIVO", "TARJETA", "TRANSFERENCIA").contains(up)) {
             throw new BusinessRuleException("Método de pago no soportado: " + mp);
+        }
+        if (!metodosPagoPedido.estaHabilitado(up)) {
+            throw new BusinessRuleException("El método de pago " + up + " aún no está disponible. Elige: "
+                    + String.join(", ", metodosPagoPedido.nombres()));
         }
         return up;
     }

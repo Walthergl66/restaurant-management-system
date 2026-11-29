@@ -1,8 +1,9 @@
 'use client'
 import { useEffect, useMemo, useRef } from 'react'
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
+import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { radioEnMetros } from '../cobertura'
 
 // Iconos por defecto de Leaflet: con bundlers los assets no resuelven solos.
 const icono = L.icon({
@@ -19,6 +20,25 @@ interface Props {
   pos: { lat: number; lng: number } | null
   centroDefecto: { lat: number; lng: number }
   onSeleccionar: (lat: number, lng: number) => void
+  /** Radio máximo de entrega en km: si viene, se dibuja el círculo de la zona alrededor del marcador. */
+  radioKm?: number | null
+}
+
+/** Círculo de la zona de entrega; al cambiar el radio el mapa se ajusta para mostrarlo completo. */
+function ZonaDeEntrega({ lat, lng, radioKm }: { lat: number; lng: number; radioKm: number }) {
+  const map = useMap()
+  const circulo = useRef<L.Circle | null>(null)
+  useEffect(() => {
+    if (circulo.current) map.fitBounds(circulo.current.getBounds(), { padding: [24, 24] })
+  }, [lat, lng, radioKm, map])
+  return (
+    <Circle
+      ref={circulo}
+      center={[lat, lng]}
+      radius={radioEnMetros(radioKm)}
+      pathOptions={{ color: '#e91e8c', weight: 2, fillColor: '#e91e8c', fillOpacity: 0.12 }}
+    />
+  )
 }
 
 function CapturadorClick({ onSeleccionar }: { onSeleccionar: (lat: number, lng: number) => void }) {
@@ -43,7 +63,7 @@ function CentrarEn({ lat, lng }: { lat: number; lng: number }) {
   return null
 }
 
-export default function MapaSelectorUbicacion({ pos, centroDefecto, onSeleccionar }: Props) {
+export default function MapaSelectorUbicacion({ pos, centroDefecto, onSeleccionar, radioKm }: Props) {
   const centro = useMemo(() => pos ?? centroDefecto, [pos, centroDefecto])
 
   return (
@@ -61,7 +81,11 @@ export default function MapaSelectorUbicacion({ pos, centroDefecto, onSelecciona
         <CapturadorClick onSeleccionar={onSeleccionar} />
         {pos && (
           <>
-            <CentrarEn lat={pos.lat} lng={pos.lng} />
+            {radioKm != null ? (
+              <ZonaDeEntrega lat={pos.lat} lng={pos.lng} radioKm={radioKm} />
+            ) : (
+              <CentrarEn lat={pos.lat} lng={pos.lng} />
+            )}
             <Marker
               position={[pos.lat, pos.lng]}
               icon={icono}

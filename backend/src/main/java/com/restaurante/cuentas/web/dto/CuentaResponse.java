@@ -25,7 +25,9 @@ public record CuentaResponse(
         List<PedidoEnCuenta> pedidos,
         List<AnulacionEnCuenta> anulaciones,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        /** Usuario que abrió la cuenta: el mesero que tomó el primer pedido de la mesa. */
+        String atendidoPor) {
 
     public record PedidoEnCuenta(
             String codigo,
@@ -98,6 +100,7 @@ public record CuentaResponse(
                 pedidos.stream().map(PedidoEnCuenta::from).toList(),
                 anulaciones.stream().map(AnulacionEnCuenta::from).toList(),
                 cuenta.getCreatedAt(),
-                cuenta.getUpdatedAt());
+                cuenta.getUpdatedAt(),
+                cuenta.getCreatedBy());
     }
 }

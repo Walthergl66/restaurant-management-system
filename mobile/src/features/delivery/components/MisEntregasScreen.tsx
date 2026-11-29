@@ -1,7 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   ActivityIndicator,
-  Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -11,13 +10,16 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useFonts } from 'expo-font';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useAuth } from '@/features/auth';
+import { mostrarDialogo } from '@/components/ui/dialogo';
+import { deliveryService } from '../api';
 import { colors } from '@/theme/colors';
 import { useMisEntregas } from '../useMisEntregas';
 import { estiloEstadoRecorrido } from '../estados';
+import { dinero, totalPorRendir } from '../efectivo';
+import { useMiEfectivo } from '../useEfectivo';
 import EntregaCard from './EntregaCard';
+import EncabezadoRepartidor from './EncabezadoRepartidor';
 import EstadoBadge from './EstadoBadge';
 
 /**
@@ -29,61 +31,29 @@ import EstadoBadge from './EstadoBadge';
 export default function MisEntregasScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { logout } = useAuth();
   const { datos, loading, refreshing, error, noHabilitado, refrescar } = useMisEntregas();
-  const [cerrandoSesion, setCerrandoSesion] = useState(false);
-  const [fontsLoaded] = useFonts({
-    KaushanScript: require('../../../../assets/KaushanScript-Regular.ttf'),
-  });
+  const { datos: efectivo } = useMiEfectivo();
+  const porRendir = totalPorRendir(efectivo);
 
-  const handleLogout = async () => {
-    if (cerrandoSesion) return;
-    setCerrandoSesion(true);
-    try {
-      await logout();
-    } finally {
-      // Limpia el historial protegido y vuelve al Login.
-      router.replace('/login');
-      setCerrandoSesion(false);
-    }
-  };
+  const soltar = (pedidoClienteId: number, codigo: string) =>
+    mostrarDialogo('Soltar pedido', `¿Quieres soltar el pedido ${codigo}? Volverá a estar disponible para otros repartidores.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Soltar',
+        style: 'destructive',
+        onPress: () => {
+          deliveryService
+            .soltar(pedidoClienteId)
+            .catch(e => mostrarDialogo('No se pudo soltar el pedido', e instanceof Error ? e.message : 'Inténtalo nuevamente'))
+            .finally(() => void refrescar());
+        },
+      },
+    ]);
 
   const asignaciones = useMemo(() => datos?.asignaciones ?? [], [datos]);
   const recorridos = useMemo(() => datos?.recorridos ?? [], [datos]);
 
-  const header = (
-    <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-      <View style={styles.headerLeft}>
-        <Image
-          source={require('../../../../public/Estacion-Burger-Logo.png')}
-          style={styles.logo}
-          resizeMode="contain"
-          accessibilityLabel="Estación Burger"
-        />
-        <View style={styles.headerTitles}>
-          <Text style={[styles.title, fontsLoaded && styles.titleFont]}>Mis entregas</Text>
-          <Text style={styles.subtitle}>Pedidos asignados y recorridos</Text>
-        </View>
-      </View>
-      <TouchableOpacity
-        onPress={() => void handleLogout()}
-        disabled={cerrandoSesion}
-        accessibilityRole="button"
-        accessibilityLabel="Cerrar sesión"
-        hitSlop={10}
-        style={styles.logoutButton}
-      >
-        {cerrandoSesion ? (
-          <ActivityIndicator color={colors.neonPink} size="small" />
-        ) : (
-          <>
-            <Ionicons name="log-out-outline" size={18} color={colors.neonPink} />
-            <Text style={styles.logoutText}>Salir</Text>
-          </>
-        )}
-      </TouchableOpacity>
-    </View>
-  );
+  const header = <EncabezadoRepartidor titulo="Mis entregas" subtitulo="Pedidos asignados y recorridos" />;
 
   if (loading) {
     return (
@@ -125,6 +95,15 @@ export default function MisEntregasScreen() {
             <TouchableOpacity onPress={() => void refrescar()} style={styles.retry}>
               <Text style={styles.retryText}>Reintentar</Text>
             </TouchableOpacity>
+          </View>
+        )}
+
+        {!noHabilitado && porRendir > 0 && (
+          <View style={styles.efectivo} accessibilityLiveRegion="polite">
+            <Ionicons name="cash-outline" size={20} color={colors.neonOrange} />
+            <Text style={styles.efectivoTexto}>
+              Debes {dinero(porRendir)} al cajero ({efectivo?.cobros.length ?? 0} cobro{(efectivo?.cobros.length ?? 0) === 1 ? '' : 's'} en efectivo). Entrégalo en caja al terminar.
+            </Text>
           </View>
         )}
 
@@ -188,7 +167,7 @@ export default function MisEntregasScreen() {
                 <Ionicons name="cube-outline" size={30} color={colors.textMuted} />
                 <Text style={styles.stateTitle}>Sin entregas asignadas</Text>
                 <Text style={styles.stateText}>
-                  Cuando un administrador te asigne pedidos, aparecerán aquí.
+                  Toma un pedido desde la pestaña Disponibles o espera a que un administrador te asigne uno.
                 </Text>
               </View>
             ) : (
@@ -197,6 +176,11 @@ export default function MisEntregasScreen() {
                   key={entrega.asignacionId}
                   entrega={entrega}
                   onPress={() => router.push(`/(delivery)/entrega/${entrega.asignacionId}`)}
+                  onSoltar={
+                    entrega.estadoAsignacion === 'ASIGNADA' && entrega.recorridoId == null
+                      ? () => soltar(entrega.pedidoClienteId, entrega.codigo)
+                      : undefined
+                  }
                 />
               ))
             )}
@@ -209,24 +193,6 @@ export default function MisEntregasScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surfaceBorder,
-    backgroundColor: colors.background,
-  },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 },
-  logo: { width: 38, height: 38 },
-  headerTitles: { flex: 1, minWidth: 0 },
-  title: { fontSize: 22, fontWeight: '800', color: colors.textPrimary },
-  titleFont: { fontFamily: 'KaushanScript' },
-  subtitle: { color: colors.textSecondary, fontSize: 12, marginTop: 2 },
-  logoutButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 8 },
-  logoutText: { color: colors.neonPink, fontWeight: '700', fontSize: 12 },
   content: { paddingHorizontal: 16, gap: 14, paddingTop: 12 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   section: { gap: 12, marginTop: 10 },
@@ -259,6 +225,17 @@ const styles = StyleSheet.create({
     borderColor: colors.neonOrange,
   },
   multiBotonText: { flex: 1, color: colors.textOnSurface, fontWeight: '800', fontSize: 15 },
+  efectivo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.neonOrange,
+  },
+  efectivoTexto: { flex: 1, color: colors.textOnSurface, fontSize: 13, fontWeight: '700' },
   stateBox: {
     alignItems: 'center',
     gap: 8,

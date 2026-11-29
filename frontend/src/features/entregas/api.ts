@@ -74,6 +74,14 @@ export async function reasignar(
   return data
 }
 
+/**
+ * Restablece el PIN de entrega de un pedido (nuevo PIN, intentos en cero). No devuelve el PIN: solo lo ve el
+ * cliente en su app.
+ */
+export async function restablecerPin(pedidoClienteId: number): Promise<void> {
+  await api.post(`/delivery/asignaciones/${pedidoClienteId}/restablecer-pin`)
+}
+
 // ---- Ubicación del restaurante (delivery:config-gestionar) ----
 
 export async function getConfigRestaurante(): Promise<ConfigRestauranteResumen> {
@@ -93,6 +101,12 @@ export async function fijarCoordenadasRestaurante(
   lng: number,
 ): Promise<ConfigRestauranteResumen> {
   const { data } = await api.put('/delivery/config-restaurante/coordenadas', { lat, lng })
+  return data
+}
+
+/** Fija el radio máximo de entrega en km, o lo quita con `null` (sin límite). Exige la ubicación ya guardada. */
+export async function fijarRadioRestaurante(radioKm: number | null): Promise<ConfigRestauranteResumen> {
+  const { data } = await api.put('/delivery/config-restaurante/cobertura', { radioKm })
   return data
 }
 

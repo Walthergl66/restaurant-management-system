@@ -36,6 +36,8 @@ public class ConfigRestaurante extends AuditableEntity {
     /** Rango válido de longitud en grados decimales. */
     private static final BigDecimal LNG_MIN = BigDecimal.valueOf(-180);
     private static final BigDecimal LNG_MAX = BigDecimal.valueOf(180);
+    /** Tope del radio de entrega (km); el mismo límite que la restricción de la base de datos. */
+    private static final BigDecimal RADIO_MAX_PERMITIDO_KM = BigDecimal.valueOf(500);
 
     @Version
     @Column(nullable = false)
@@ -56,6 +58,10 @@ public class ConfigRestaurante extends AuditableEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "origen_coords", length = 20)
     private OrigenCoords origenCoords;
+
+    /** Radio máximo de entrega a domicilio en km, en línea recta desde el restaurante. Nulo = sin límite. */
+    @Column(name = "radio_max_km", precision = 6, scale = 2)
+    private BigDecimal radioMaxKm;
 
     @Column(name = "fila_unica", nullable = false)
     private boolean filaUnica = true;
@@ -91,6 +97,27 @@ public class ConfigRestaurante extends AuditableEntity {
     /** Fija las coordenadas que el administrador marcó en el mapa. */
     public void fijarCoordenadasManual(BigDecimal lat, BigDecimal lng) {
         fijarCoordenadas(lat, lng, OrigenCoords.MANUAL);
+    }
+
+    /**
+     * Fija el radio máximo de entrega (km) o lo quita con {@code null}. Exige que la ubicación del restaurante
+     * ya esté marcada, porque el radio se mide desde ese punto; el máximo es 500 km.
+     */
+    public void fijarRadio(BigDecimal radioKm) {
+        if (radioKm == null) {
+            this.radioMaxKm = null;
+            return;
+        }
+        if (!tieneCoordenadas()) {
+            throw new BusinessRuleException("Primero marca la ubicación del restaurante en el mapa");
+        }
+        if (radioKm.signum() <= 0) {
+            throw new BusinessRuleException("El radio de entrega debe ser mayor que cero");
+        }
+        if (radioKm.compareTo(RADIO_MAX_PERMITIDO_KM) > 0) {
+            throw new BusinessRuleException("El radio de entrega no puede superar 500 km");
+        }
+        this.radioMaxKm = radioKm.setScale(2, java.math.RoundingMode.HALF_UP);
     }
 
     public boolean tieneCoordenadas() {
@@ -138,6 +165,10 @@ public class ConfigRestaurante extends AuditableEntity {
 
     public BigDecimal getLng() {
         return lng;
+    }
+
+    public BigDecimal getRadioMaxKm() {
+        return radioMaxKm;
     }
 
     public Instant getGeocodificadoAt() {

@@ -49,6 +49,12 @@ class DeliveryDobleConfirmacionIntegrationTest extends AbstractIntegracionApi {
     private com.restaurante.clientes.infrastructure.PedidoClienteRepository pedidoClienteRepository;
 
     @Autowired
+    private com.restaurante.delivery.infrastructure.ParadaRepository paradaRepository;
+
+    @Autowired
+    private com.restaurante.delivery.infrastructure.AsignacionRepository asignacionRepository;
+
+    @Autowired
     private com.restaurante.delivery.application.ConfigRestauranteService configRestaurante;
 
     @BeforeEach
@@ -97,8 +103,10 @@ class DeliveryDobleConfirmacionIntegrationTest extends AbstractIntegracionApi {
                 .andReturn();
         Assertions.assertNotNull(seg);
 
-        // El estado de PREPARACIÓN del pedido NO cambió por la confirmación.
-        Assertions.assertEquals(estadoPrepAntes, estadoPedido(p.id));
+        // El repartidor entregó con el PIN correcto: el pedido del cliente queda ENTREGADO. La verificación
+        // (doble confirmación) sigue pendiente del cliente: son conceptos distintos.
+        Assertions.assertNotEquals("ENTREGADO", estadoPrepAntes);
+        Assertions.assertEquals("ENTREGADO", estadoPedido(p.id));
     }
 
     @Test
@@ -330,10 +338,24 @@ class DeliveryDobleConfirmacionIntegrationTest extends AbstractIntegracionApi {
                 .andExpect(status().isOk());
     }
 
+    /** Entrega con el PIN real del pedido de esa parada (lo que el cliente le diría al repartidor). */
     private ResultActions entregar(String token, long paradaId, String key) throws Exception {
+        return entregarConPin(token, paradaId, key, pinDeParada(paradaId));
+    }
+
+    private ResultActions entregarConPin(String token, long paradaId, String key, String pin) throws Exception {
         return mockMvc.perform(post("/api/v1/delivery/paradas/{id}/entregada", paradaId)
                 .header("Authorization", "Bearer " + token)
-                .header("Idempotency-Key", key));
+                .header("Idempotency-Key", key)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pin\":\"" + pin + "\"}"));
+    }
+
+    private String pinDeParada(long paradaId) {
+        com.restaurante.delivery.domain.Parada parada = paradaRepository.findById(paradaId).orElseThrow();
+        com.restaurante.delivery.domain.Asignacion asignacion =
+                asignacionRepository.findById(parada.getAsignacionId()).orElseThrow();
+        return pedidoClienteRepository.findById(asignacion.getPedidoClienteId()).orElseThrow().getPinEntrega();
     }
 
     private ResultActions confirmarRecepcion(String token, String codigo, String key) throws Exception {

@@ -27,7 +27,9 @@ Rate limit: `POST /login` → 5/min por IP (429 `urn:problem:restaurante:rate-li
 | mesas | `/api/v1/mesas`, `/api/v1/mesas/zonas` | `mesas:ver/gestionar` |
 | pedidos | `/api/v1/pedidos` | `pedidos:ver/crear/editar/confirmar`, `pedidos:entregar` (`pedidos:estado-preparacion` y `pedidos:estado-listo` se usan en comandas; `pedidos:retiro-mostrador` en el retiro de la app) |
 | comandas | `/api/v1/comandas`, `/api/v1/comandas/impresion/pendientes` | `comandas:ver/reenviar`, `pedidos:estado-preparacion`, `pedidos:estado-listo` |
-| clientes | `/api/v1/clientes` (carrito, pedidos, historial, direcciones; `/operacion/pedidos` y `/pedidos/{codigo}/entregar` para el mostrador) | `pedidos:retiro-mostrador` (mostrador), `clientes:menu-ver`, `clientes:carrito-gestionar`, `clientes:pedido-crear/confirmar`, `clientes:historial-ver`, `clientes:cuenta-nueva` |
+| clientes | `/api/v1/clientes` (carrito, pedidos, historial, direcciones; `/operacion/pedidos`, `/pedidos/{codigo}/entregar` y `/despachar` para el mostrador; `/pedidos/{codigo}/pin-entrega`) | `pedidos:retiro-mostrador` (mostrador), `pedidos:despachar`, `clientes:menu-ver`, `clientes:carrito-gestionar`, `clientes:pedido-crear/confirmar`, `clientes:historial-ver`, `clientes:cuenta-nueva` |
+| delivery | `/api/v1/delivery` (repartidores, asignaciones, recorridos, rutas, confirmaciones, ubicación del restaurante) y `/api/v1/clientes/pedidos/{codigo}/confirmar-recepcion` y `/seguimiento` | `delivery:mis-entregas`, `delivery:recorrido-operar`, `delivery:repartidores-gestionar`, `delivery:asignaciones-gestionar`, `delivery:confirmacion-resolver`, `delivery:config-gestionar` |
+| cobros | `/api/v1/cobros/pedidos-app` (por cobrar y cobrar en caja los pedidos de la app) | `pagos:cobrar` |
 | cuentas | `/api/v1/cuentas` | `cuentas:ver/gestionar` |
 | pagos/facturación/caja | `/api/v1/cuentas/{id}/cobros`, `/api/v1/cajas` | `pagos:cobrar`, `facturacion:emitir`, `caja:apertura/movimientos/cierre` |
 | finanzas/reportes/auditoria | `/api/v1/finanzas`, `/api/v1/reportes`, `/api/v1/auditoria` | `finanzas:ver`, `reportes:ver`, `auditoria:ver` |
@@ -105,6 +107,31 @@ Mesas (`/api/v1/mesas`):
   enterada pasando directamente de `PENDIENTE` a `LISTO`. El pedido avanza cuando todas sus áreas llegan
   al estado. Ambas llamadas son idempotentes.
 
+### Cobro de los pedidos de la app en caja
+
+El **retiro se paga en caja** antes de entregarlo en el mostrador, y la **transferencia** de un domicilio la **verifica
+el cajero** antes de enviarlo. El **efectivo de un domicilio** no se cobra aquí: lo cobra el repartidor contra entrega
+(ver más abajo). Cada cobro queda como **ingreso en la caja abierta** y se audita. Un pedido se cobra **una sola vez**.
+
+| Operación | Endpoint | Permiso |
+|---|---|---|
+| Pedidos de la app por cobrar (retiros y domicilios con transferencia sin verificar) | `GET /api/v1/cobros/pedidos-app/por-cobrar` → `[{pedidoClienteId, codigo, estado, metodoEntrega, metodoPago, total, clienteNombre}]` | `pagos:cobrar` |
+| Cobrar un pedido | `POST /api/v1/cobros/pedidos-app/{codigo}/cobrar` `{metodo, referencia}` → `{cobroId, codigo, metodo, monto, estado, referencia}` | `pagos:cobrar` |
+
+Reglas:
+
+- El **importe sale del pedido** (subtotal más costo de entrega), nunca de la petición.
+- `metodo` debe estar habilitado (hoy `EFECTIVO` o `TRANSFERENCIA`; la tarjeta responde **422**). Una `TRANSFERENCIA`
+  exige `referencia` (hasta 80 caracteres); en efectivo se ignora.
+- **422** si el pedido está sin confirmar o anulado, si es un **domicilio en efectivo** ("lo cobra el repartidor
+  contra entrega") o si **no hay caja abierta** ("abra caja antes de cobrar").
+- Es **idempotente**: cobrar un pedido ya pagado devuelve ese mismo cobro sin repetir el ingreso en la caja.
+- **Entrega en el mostrador:** `POST /clientes/pedidos/{codigo}/entregar` de un retiro responde **422** ("El pedido
+  aún no está pagado: cóbralo en caja antes de entregarlo") mientras no esté `PAGADO`.
+- **Envío para entrega:** `POST /clientes/pedidos/{codigo}/despachar` de un domicilio pagado por **transferencia**
+  responde **422** ("La transferencia aún no está verificada en caja…") hasta que el cajero la cobre. Un domicilio
+  en efectivo se envía sin cobro previo.
+
 ### Pedidos de la app en el mostrador (retiro)
 
 Mesero o cocina entregan al cliente su pedido de retiro, **sin PIN** (el cliente está presente):
@@ -115,10 +142,244 @@ Mesero o cocina entregan al cliente su pedido de retiro, **sin PIN** (el cliente
   está listo.
 - `GET /api/v1/clientes/operacion/pedidos?estado=LISTO&entrega=RETIRAR` (`pedidos:retiro-mostrador`; ambos
   parámetros son obligatorios): lista, del más antiguo al más reciente, `{codigo, estado, entrega,
-  clienteNombre, lineas:[{nombreProducto, cantidad}]}`. No incluye datos de pago ni de entrega. Un estado
-  o una forma de entrega no válidos responden **422**.
-- Pendiente de decisión: la entrega de los pedidos **a domicilio** (la hace el repartidor) y el cobro de
-  los pedidos de la app.
+  clienteNombre, pagado, lineas:[{nombreProducto, cantidad}]}`. `pagado` indica si el pedido ya está cobrado (en caja,
+  o efectivo contra entrega ya rendido) y es lo que habilita la entrega de un retiro; no incluye más datos de pago ni de
+  entrega. Un estado o una forma de entrega no válidos responden **422**.
+- Los pedidos **a domicilio** los entrega el repartidor (ver [Delivery](#delivery-reparto-a-domicilio)); su efectivo se
+  cobra contra entrega y se rinde al cajero (ver más arriba).
+
+### Métodos de pago habilitados
+
+Hoy se cobra en **efectivo** o **transferencia**. La **tarjeta** queda pendiente de la pasarela de pagos (Datafast
+u otra): al tenerla se habilita añadiéndola a `app.pagos.metodos-habilitados` (variable `PAGOS_METODOS_HABILITADOS`,
+por defecto `EFECTIVO,TRANSFERENCIA`), sin tocar código. Un nombre desconocido o una lista vacía detienen el
+arranque.
+
+| Operación | Endpoint | Permiso |
+|---|---|---|
+| Métodos habilitados (para la pantalla de caja) | `GET /api/v1/pagos/metodos` → `{habilitados: ["EFECTIVO","TRANSFERENCIA"]}` | `pagos:cobrar` |
+
+- **Cuenta** (`GET /cuentas`, `GET /cuentas/{id}`): incluye `atendidoPor`, el usuario que abrió la cuenta (el mesero que
+  atendió la mesa); la web lo muestra como "Atendió".
+- **Cobro de una cuenta en caja** (`POST /cuentas/{id}/cobros`): un método no habilitado responde **422** ("El
+  método de pago TARJETA aún no está disponible…"), antes de consultar la cuenta.
+- **Pedidos de la app** (`POST /clientes/pedidos`): `metodoPago` debe ser uno de los habilitados; si no, **422**. La
+  lista también llega a la app en `GET /clientes/entrega/condiciones` (`metodosPagoHabilitados`), que muestra la
+  tarjeta como "Próximamente".
+- Los pagos y pedidos **anteriores** con tarjeta siguen siendo válidos en el historial y los reportes.
+- **Domicilio:** solo se paga en **efectivo o transferencia** aunque la tarjeta se habilite algún día (el repartidor solo
+  cobra efectivo y la transferencia la verifica el cajero): otro método responde **422**. El retiro sí podrá pagarse con tarjeta.
+- **Reportes y finanzas** (`GET /reportes/ventas`, `GET /finanzas/resumen`): además de los pagos de las cuentas de
+  mesa suman lo **cobrado de los pedidos de la app** que ya está pagado (cobrado en caja, o efectivo de un domicilio ya
+  recibido por el cajero, por el monto realmente recibido y en la fecha en que se pagó). El efectivo aún por rendir no
+  cuenta, ni tampoco un efectivo recibido en 0 (dinero perdido). En el reporte de ventas cada pedido de la app cobrado cuenta como una venta, y entra en el total, el desglose
+  por método y el desglose por día. El desglose **por producto** todavía no incluye los pedidos de la app (pendiente).
+
+### Domicilio en efectivo: cobro contra entrega y rendición al cajero
+
+Un domicilio pagado en **efectivo** lo cobra el **repartidor en la puerta** y debe **rendirlo al cajero**. Al entregar con
+el PIN correcto, el sistema registra lo cobrado como **efectivo por rendir** (`POR_RENDIR`) a nombre del repartidor, en la
+misma transacción. El cajero lo marca **pagado** solo cuando **recibe el dinero**, y entonces entra como ingreso en la caja
+abierta. Mientras esté por rendir, **el cajero no puede darlo por pagado de otra manera** (cobrarlo en caja responde 422).
+
+| Operación | Endpoint | Permiso |
+|---|---|---|
+| Efectivo por rendir de todos los repartidores, agrupado y con total | `GET /api/v1/cobros/rendiciones/pendientes` → `[{cobradoPor, total, cobros:[{cobroId, pedidoClienteId, codigo, monto, cobradoAt}]}]` | `pagos:rendiciones-ver` (cajero, administrador y **mesero**, este último solo lectura) |
+| El cajero recibe el efectivo de un cobro | `POST /api/v1/cobros/rendiciones/{cobroId}/recibir` `{montoRecibido, motivo}` | `pagos:rendiciones` (cajero y administrador) |
+| Lo que el repartidor debe entregar (el suyo) | `GET /api/v1/delivery/mi-efectivo` → `{cobradoPor, total, cobros[]}` | `delivery:mis-entregas` |
+
+Reglas:
+
+- `recibir` exige una **caja abierta** (422 "abra caja antes de recibir efectivo"). `montoRecibido` es opcional y por defecto
+  es lo cobrado; si **difiere**, `motivo` es obligatorio (422) y queda auditado a nombre del repartidor. Recibir un cobro ya
+  recibido responde **422**.
+- Cada recepción deja un ingreso `EFECTIVO` en la caja y un registro de auditoría (`RENDICION_RECIBIDA`).
+- En `GET /delivery/mis-entregas`, cada entrega trae `montoACobrar`: el efectivo que el repartidor debe cobrar en la puerta
+  (ausente si el pedido ya está pagado, por ejemplo una transferencia verificada).
+- Una **transferencia sin verificar** en caja no se asigna (`POST /delivery/asignaciones` responde 422) ni se entrega: la
+  validación ocurre **antes** de comprobar el PIN, así que no gasta intentos del cliente.
+- Permisos nuevos (migración `V28`): `pagos:rendiciones` a `ADMIN` y `CAJERO`; `pagos:rendiciones-ver` a `ADMIN`, `CAJERO` y
+  `MESERO`. A los usuarios con permisos explícitos se los asigna el administrador.
+
+### Domicilio: envío para entrega y PIN de entrega
+
+Cuando cocina deja un pedido a domicilio `LISTO`, cocina o mesero lo **envían para entrega** y pasa a
+`ENVIADO`. Cada domicilio tiene un **PIN de 4 dígitos** que solo conoce el cliente: se genera al confirmar
+el pedido y el cliente se lo dirá al repartidor al recibirlo.
+
+| Operación | Endpoint | Permiso |
+|---|---|---|
+| Enviar para entrega (`LISTO` → `ENVIADO`) | `POST /api/v1/clientes/pedidos/{codigo}/despachar` | `pedidos:despachar` |
+| Pedidos para el mostrador, incluidos los domicilios | `GET /api/v1/clientes/operacion/pedidos?estado=&entrega=DOMICILIO` | `pedidos:retiro-mostrador` o `pedidos:despachar` |
+| El cliente consulta su PIN | `GET /api/v1/clientes/pedidos/{codigo}/pin-entrega` | `clientes:historial-ver` |
+
+Reglas:
+
+- `despachar` solo aplica a un pedido de **domicilio** que está `LISTO`; un retiro o un pedido que aún no está
+  listo responde **422**. Es **idempotente** (repetirlo responde 200) y avisa al cliente por su canal en vivo.
+  El permiso `pedidos:despachar` lo tienen `COCINA`, `MESERO` y el administrador (migración `V25`); a los
+  usuarios con permisos explícitos se lo asigna el administrador.
+- `pin-entrega` responde `{pin, bloqueado}` y **solo al dueño** del pedido (otro cliente recibe **404**, sin
+  revelar que el código existe). Solo existe mientras el domicilio está en curso (`CONFIRMADO`,
+  `EN_PREPARACION`, `LISTO` o `ENVIADO`); en un retiro o en un pedido ya entregado responde **404**.
+- El PIN **no aparece** en el resumen del pedido, en el canal en vivo, en el historial, en la lista del
+  mostrador ni en la información que ve el repartidor o el administrador.
+- Máximo **5 intentos** fallidos: al quinto el PIN queda bloqueado y ya no se acepta ni el correcto hasta que el
+  administrador lo restablezca. El intento fallido se cuenta en una transacción propia y con una sola
+  sentencia, de modo que no se puede saltar el límite con peticiones simultáneas ni revirtiendo la operación.
+- El retiro en mostrador **no lleva PIN**.
+
+El repartidor toma el pedido enviado y lo entrega con el PIN (ver [Delivery](#delivery-reparto-a-domicilio));
+el administrador puede restablecer un PIN bloqueado.
+
+### Delivery (reparto a domicilio)
+
+Un pedido a domicilio que cocina dejó `LISTO` y cocina o mesero **enviaron para entrega** (`ENVIADO`) puede
+**tomarlo un repartidor habilitado** por su cuenta; el administrador conserva la **asignación manual** (acepta
+pedidos `LISTO` o `ENVIADO`). El repartidor agrupa sus pedidos en un **recorrido** (individual o de varias
+entregas), lo inicia, entrega con el **PIN** que le dice el cliente y finaliza. Después el **cliente confirma la
+recepción** (doble confirmación). El estado de reparto es **logístico** y distinto del estado del pedido. Las rutas las calcula el backend con OpenRouteService (ORS):
+si el proveedor no está disponible, no hay clave o el restaurante no tiene origen configurado, responde
+**503** (`rutas-no-disponibles`) en lugar de inventar un resultado.
+
+**Repartidores** (`/api/v1/delivery/repartidores`, permiso `delivery:repartidores-gestionar`)
+
+| Operación | Endpoint |
+|---|---|
+| Listar con su estado operativo | `GET /api/v1/delivery/repartidores` |
+| Listar solo los habilitados | `GET /api/v1/delivery/repartidores/habilitados` |
+| Habilitar (solo usuarios con rol `DELIVERY`) | `POST /api/v1/delivery/repartidores/{usuarioId}/habilitar` |
+| Suspender | `POST /api/v1/delivery/repartidores/{usuarioId}/suspender` |
+
+El repartidor se registra con `POST /api/v1/auth/registro-repartidor` y queda `PENDIENTE` hasta que el
+administrador lo habilita. Estados: `PENDIENTE` → `HABILITADO` ⇄ `SUSPENDIDO`. El estado operativo es
+independiente del rol: solo un repartidor `HABILITADO` puede operar.
+
+**Asignaciones** (`/api/v1/delivery/asignaciones`, permiso `delivery:asignaciones-gestionar`)
+
+| Operación | Endpoint |
+|---|---|
+| Pedidos a domicilio `LISTO` o `ENVIADO` sin asignación activa | `GET …/pendientes-de-asignar` |
+| Asignar un pedido | `POST …` `{pedidoClienteId, repartidorId}` |
+| Asignar varios al mismo repartidor | `POST …/lote` `{pedidoClienteIds[], repartidorId}` |
+| Reasignar a otro repartidor | `POST …/{pedidoClienteId}/reasignar` `{repartidorId}` |
+| Estados de reparto (filtros `estado`, `repartidorId`) | `GET …` |
+| Restablecer el PIN de entrega de un pedido (nuevo PIN, intentos en cero) | `POST …/{pedidoClienteId}/restablecer-pin` → 204 |
+
+Reglas: el pedido debe ser de `DOMICILIO` y estar `LISTO` o `ENVIADO`; el repartidor debe estar `HABILITADO`; un pedido
+tiene **una sola asignación activa** (otra simultánea responde **409**); solo se reasigna una asignación
+`ASIGNADA` (si ya salió a ruta o se entregó, **422**); el lote no admite pedidos repetidos. **Restablecer el
+PIN** queda auditado y **no devuelve** el PIN nuevo: solo lo ve el cliente en su app.
+
+**Repartidor** (`/api/v1/delivery`, permisos `delivery:mis-entregas` y `delivery:recorrido-operar`)
+
+| Operación | Endpoint |
+|---|---|
+| Sus asignaciones activas y recorridos abiertos | `GET /mis-entregas` |
+| Domicilios enviados que puede tomar (`delivery:mis-entregas`) | `GET /pedidos-disponibles` |
+| Tomar un pedido enviado | `POST /pedidos/{pedidoClienteId}/tomar` |
+| Soltar un pedido que tomó y aún no sacó a ruta | `POST /pedidos/{pedidoClienteId}/soltar` → 204 |
+| Ruta restaurante → destino de una asignación | `POST /rutas/individual` `{asignacionId}` |
+| Ruta de recogida (su GPS → restaurante) | `POST /rutas/recogida` `{lat, lng}` |
+| Orden propuesto para varias entregas | `POST /rutas/optimizar` `{asignacionIds[], criterio}` |
+| Crear un recorrido | `POST /recorridos` `{tipo, asignacionIds[], criterio}` |
+| Iniciar un recorrido | `POST /recorridos/{id}/iniciar` |
+| Recalcular desde su ubicación actual | `POST /recorridos/{id}/recalcular` `{lat, lng}` |
+| Marcar la parada entregada, con el PIN del cliente | `POST /paradas/{id}/entregada` (alias `/he-llegado`) `{pin}` |
+| Registrar una incidencia | `POST /paradas/{id}/incidencia` `{motivo}` |
+| Finalizar el recorrido | `POST /recorridos/{id}/finalizar` |
+| Historial de recorridos | `GET /recorridos/historial` |
+
+Reglas: todo requiere un repartidor `HABILITADO` (si no, **422**) y solo ve y opera lo **suyo** (**403** si no
+le pertenece). `tipo` es `INDIVIDUAL` (exactamente un pedido) o `MULTIPLE` (al menos dos); `criterio`,
+`DURACION` o `DISTANCIA`. Solo entran a un recorrido asignaciones propias `ASIGNADA` y sin recorrido. Al
+**iniciar**, el recorrido pasa a `EN_CURSO` y sus asignaciones a `EN_RUTA`. **Marcar entregada** exige el `pin` de
+4 dígitos del cliente y deja la parada y la asignación `ENTREGADA`, el **pedido `ENTREGADO`** y avisa al cliente
+por su canal en vivo. Es **idempotente**: si la parada ya está entregada, repetirla (cabecera opcional
+`Idempotency-Key`) devuelve el estado actual **sin pedir el PIN**, por eso la app puede reintentar. Una **incidencia**
+exige motivo y deja la parada y la asignación `FALLIDA`. **Finalizar** solo es posible si ninguna parada sigue
+`PENDIENTE`. Recalcular solo aplica a un recorrido en curso.
+
+Tomar, soltar y el PIN:
+
+- `pedidos-disponibles` lista los domicilios `ENVIADO` sin repartidor con **lo mínimo para decidir**: código,
+  **primer nombre**, dirección y su punto en el mapa. No incluye teléfono, apellidos, referencia ni PIN; esos
+  datos aparecen en *mis entregas* una vez tomado.
+- `tomar` crea la asignación a nombre del repartidor. **422** si el pedido no es un domicilio `ENVIADO` o si ya
+  tiene el **tope de pedidos sin entregar** (asignados o en ruta; 3 por defecto, `DELIVERY_MAX_ASIGNACIONES_ACTIVAS`);
+  **409** si otro repartidor lo tomó antes (solo uno gana).
+- `soltar` libera un pedido propio mientras esté `ASIGNADA` y fuera de un recorrido: la asignación pasa a
+  `REASIGNADA` y el pedido vuelve a estar disponible. De otro repartidor, **403**; en otro estado, **422**.
+- El **PIN** debe tener 4 dígitos. Si falta o está mal formado, **422** sin gastar un intento. Si es incorrecto,
+  **422** ("PIN incorrecto. Te quedan N intentos") y el intento queda contado aunque la petición falle. Al
+  quinto fallo el PIN queda **bloqueado** (**422** incluso con el PIN correcto) hasta que el administrador lo
+  restablezca.
+
+**Confirmaciones**
+
+| Operación | Endpoint | Permiso |
+|---|---|---|
+| El cliente confirma la recepción de su pedido | `POST /api/v1/clientes/pedidos/{codigo}/confirmar-recepcion` | `clientes:pedido-confirmar` |
+| Seguimiento de la entrega (fase logística y confirmación) | `GET /api/v1/clientes/pedidos/{codigo}/seguimiento` | `clientes:historial-ver` |
+| Entregas confirmadas por el repartidor y pendientes del cliente | `GET /api/v1/delivery/confirmaciones/pendientes` | `delivery:confirmacion-resolver` |
+| Resolver una entrega pendiente (con motivo, auditado) | `POST /api/v1/delivery/confirmaciones/{paradaId}/resolver` `{motivo}` | `delivery:confirmacion-resolver` |
+
+El cliente solo puede confirmar cuando el repartidor ya confirmó (si no, **422**) y solo sobre su propio
+pedido. Fases de la confirmación: `SIN_CONFIRMAR`, `PENDIENTE_CONFIRMACION_CLIENTE`, `VERIFICADA` (confirman
+ambos o el administrador la resolvió) y `FALLIDA`. El seguimiento distingue la fase logística (`SIN_ASIGNAR`,
+`ASIGNADO`, `EN_CAMINO`, `ENTREGADO_POR_REPARTIDOR`, `FALLIDA`).
+
+**Ubicación del restaurante y geocodificación** (permiso `delivery:config-gestionar`)
+
+- `GET /api/v1/delivery/config-restaurante`: dirección y coordenadas del restaurante, el **origen** de todas
+  las rutas.
+- `PUT /api/v1/delivery/config-restaurante/direccion` `{direccion}` (hasta 200 caracteres): intenta
+  geocodificarla con ORS; si no la resuelve, queda pendiente de marcarla en el mapa. Cambiar la dirección
+  **invalida** las coordenadas anteriores.
+- `PUT /api/v1/delivery/config-restaurante/coordenadas` `{lat, lng}`: fija el punto marcado por el
+  administrador en el mapa (origen `MANUAL`).
+- `GET /api/v1/clientes/geocodificar?texto=` (`clientes:carrito-gestionar`): candidatos
+  `{descripcion, lat, lng}` para el checkout del cliente.
+
+**Zona de entrega (radio máximo)**
+
+El administrador define **hasta dónde se entrega**: un radio en kilómetros, medido en **línea recta** desde la
+ubicación del restaurante (el mismo círculo que se dibuja en el mapa; no depende de ORS). Se configura una vez y
+se puede editar cuando quiera; **sin radio no hay límite**.
+
+| Operación | Endpoint | Permiso |
+|---|---|---|
+| Fijar o quitar el radio | `PUT /api/v1/delivery/config-restaurante/cobertura` `{radioKm}` (`null` quita el límite) | `delivery:config-gestionar` |
+| Condiciones de entrega para el checkout | `GET /api/v1/clientes/entrega/condiciones` → `{recargoDomicilio, radioKm, origenLat, origenLng, metodosPagoHabilitados}` | `clientes:carrito-gestionar` |
+| ¿Se entrega en este punto del mapa? | `GET /api/v1/clientes/entrega/cobertura?lat=&lng=` → `{dentro, distanciaKm, radioKm}` | `clientes:carrito-gestionar` |
+
+Reglas:
+
+- El radio debe estar entre 0,01 y 500 km, y exige la **ubicación del restaurante ya marcada** en el mapa (si no,
+  **422** "Primero marca la ubicación del restaurante en el mapa"). Cada cambio queda auditado. La respuesta de
+  `GET /config-restaurante` incluye `radioMaxKm`.
+- `condiciones` informa el recargo siempre y el radio y el origen **solo si hay una zona activa**; sin límite van
+  omitidos y la app no dibuja ningún círculo.
+- La zona se aplica **al crear y al confirmar** un pedido a domicilio (el administrador puede cambiarla entre
+  ambos pasos): fuera del radio responde **422** "Tu dirección está fuera de la zona de entrega (máximo N km)", y con
+  la zona activa un domicilio **sin ubicación marcada** responde **422** "Marca tu ubicación en el mapa para
+  verificar la zona de entrega". El retiro no depende de la zona.
+- Si cambia la dirección del restaurante, sus coordenadas se invalidan: mientras no se vuelvan a marcar, el radio
+  no puede medirse y no se aplica límite.
+
+**Estados**
+
+| Concepto | Valores |
+|---|---|
+| Asignación | `ASIGNADA`, `EN_RUTA`, `ENTREGADA`, `FALLIDA`, `REASIGNADA` |
+| Recorrido | `PLANIFICADO`, `EN_CURSO`, `FINALIZADO`, `CANCELADO` |
+| Parada | `PENDIENTE`, `ENTREGADA`, `FALLIDA` |
+| Repartidor | `PENDIENTE`, `HABILITADO`, `SUSPENDIDO` |
+
+Comportamiento actual y límites: al entregar con el PIN correcto, el **pedido** pasa a `ENTREGADO`; la doble
+confirmación (`VERIFICADA`) es un concepto aparte y sigue dependiendo de que el cliente confirme. El recargo de
+domicilio es fijo (`DELIVERY_RECARGO_DOMICILIO`). La cola de entregas sin conexión de la app se retira con el PIN
+(sin conexión no se puede verificar).
 
 ### Imágenes y videos del catálogo
 
@@ -163,6 +424,7 @@ Los roles viven en categorías y lo que el panel puede hacer con cada uno son
     `pedidos:estado-listo` y `pedidos:retiro-mostrador`. No cobra, no ve caja ni reportes y no crea pedidos.
   - `MESERO`: además de los que ya tenía, `pedidos:estado-preparacion`, `pedidos:entregar`,
     `pedidos:retiro-mostrador` y `comandas:reenviar`: puede hacer las mismas acciones que la cocina.
+  - `COCINA` y `MESERO` también reciben `pedidos:despachar` (migración `V25`) para enviar domicilios a entrega.
   - Los usuarios con permisos **explícitos** (p. ej. cocineros que la migración `V10` dejó como `MESERO`) no
     reciben estos permisos solos: el administrador debe marcárselos o reasignarlos a `COCINA`. Los permisos
     de un rol llegan a una sesión abierta cuando renueva su token o vuelve a iniciar sesión.

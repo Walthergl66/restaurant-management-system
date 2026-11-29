@@ -86,6 +86,13 @@ export type FaseLogistica =
   | 'FALLIDA';
 
 /** Fase de la doble confirmación de entrega. */
+/** PIN de entrega de un domicilio (solo para su dueño): `GET /clientes/pedidos/{codigo}/pin-entrega`. */
+export interface PinEntrega {
+  pin: string;
+  /** El repartidor agotó los intentos: el restaurante debe restablecerlo. */
+  bloqueado: boolean;
+}
+
 export type FaseConfirmacion =
   | 'SIN_CONFIRMAR'
   | 'PENDIENTE_CONFIRMACION_CLIENTE'
@@ -132,6 +139,23 @@ export interface DireccionCliente {
   lng: number | null;
   activa: boolean;
   creadoAt: string;
+}
+
+/** Condiciones de entrega a domicilio (`GET /clientes/entrega/condiciones`). Radio y origen ausentes = sin límite. */
+export interface CondicionesEntrega {
+  recargoDomicilio: number;
+  radioKm?: number | null;
+  origenLat?: number | null;
+  origenLng?: number | null;
+  /** Métodos de pago que se aceptan hoy (el backend decide; hoy EFECTIVO y TRANSFERENCIA). */
+  metodosPagoHabilitados?: string[];
+}
+
+/** ¿Se entrega en este punto? (`GET /clientes/entrega/cobertura`). Distancia y radio ausentes = sin límite. */
+export interface CoberturaPunto {
+  dentro: boolean;
+  distanciaKm?: number | null;
+  radioKm?: number | null;
 }
 
 /**

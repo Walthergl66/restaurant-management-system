@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/shared/api/apiError';
 import { deliveryService } from './api';
+import { esRepartidorNoHabilitado } from './acceso';
 import type { MisEntregas } from './types';
 
 export interface EstadoMisEntregas {
@@ -45,7 +46,7 @@ export function useMisEntregas(): EstadoMisEntregas {
       if (e instanceof ApiError) {
         if (e.status === 401) {
           setError('Tu sesión ha expirado. Inicia sesión nuevamente.');
-        } else if (e.status === 403) {
+        } else if (esRepartidorNoHabilitado(e.status, e.message)) {
           setNoHabilitado(true);
         } else if (e.status === 0) {
           setError('Sin conexión. Verifica que el backend esté activo y la URL sea correcta.');

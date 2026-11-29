@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { useAuthStore, hasPermiso } from '@/features/auth'
-import { useAsignaciones, useReasignar, useRepartidoresHabilitados } from '../hooks'
+import { useAsignaciones, useReasignar, useRepartidoresHabilitados, useRestablecerPin } from '../hooks'
 import type { EstadoAsignacion } from '../types'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -18,8 +18,12 @@ const FILTROS: (EstadoAsignacion | 'TODOS')[] = [
   'TODOS', 'ASIGNADA', 'EN_RUTA', 'ENTREGADA', 'FALLIDA', 'REASIGNADA',
 ]
 
-// Reasignar solo tiene sentido mientras no esté finalizada o ya liberada.
-const REASIGNABLE: EstadoAsignacion[] = ['ASIGNADA', 'EN_RUTA', 'FALLIDA']
+// El backend solo reasigna una asignación que aún no salió a ruta (ASIGNADA). Una entrega fallida deja el pedido
+// libre: vuelve a aparecer en "Pedidos listos para asignar".
+const REASIGNABLE: EstadoAsignacion[] = ['ASIGNADA']
+
+// El PIN de entrega importa mientras el pedido no se haya entregado.
+const CON_PIN: EstadoAsignacion[] = ['ASIGNADA', 'EN_RUTA']
 
 export default function EstadosRepartoPanel() {
   const user = useAuthStore(s => s.user)
@@ -31,9 +35,11 @@ export default function EstadosRepartoPanel() {
   )
   const { data: habilitados = [] } = useRepartidoresHabilitados()
   const reasignar = useReasignar()
+  const restablecerPin = useRestablecerPin()
 
   const [reasignando, setReasignando] = useState<number | null>(null)
   const [destino, setDestino] = useState<number | ''>('')
+  const [confirmandoPin, setConfirmandoPin] = useState<number | null>(null)
 
   const confirmarReasignar = (pedidoClienteId: number) => {
     if (destino === '') return
@@ -86,6 +92,8 @@ export default function EstadosRepartoPanel() {
                 {asignaciones.map(a => {
                   const editando = reasignando === a.pedidoClienteId
                   const puedeReasignar = puedeGestionar && REASIGNABLE.includes(a.estado)
+                  const puedeRestablecerPin = puedeGestionar && CON_PIN.includes(a.estado)
+                  const confirmando = confirmandoPin === a.pedidoClienteId
                   return (
                     <tr key={a.asignacionId}>
                       <td style={{ fontWeight: 700, color: 'var(--fuchsia)', fontSize: 12 }}>#{a.codigo ?? a.pedidoClienteId}</td>
@@ -106,6 +114,31 @@ export default function EstadosRepartoPanel() {
                           >
                             Reasignar
                           </button>
+                        )}
+                        {puedeRestablecerPin && !editando && !confirmando && (
+                          <button
+                            className="btn-ghost"
+                            style={{ padding: '6px 12px', marginLeft: puedeReasignar ? 6 : 0 }}
+                            title="Genera un PIN nuevo y reinicia los intentos (úsalo si quedó bloqueado)"
+                            onClick={() => setConfirmandoPin(a.pedidoClienteId)}
+                          >
+                            Restablecer PIN
+                          </button>
+                        )}
+                        {confirmando && (
+                          <div className="inline-control" style={{ flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 12, color: 'var(--muted)' }}>¿Generar un PIN nuevo?</span>
+                            <button
+                              className="btn-fuchsia"
+                              disabled={restablecerPin.isPending}
+                              onClick={() => restablecerPin.mutate(a.pedidoClienteId, { onSettled: () => setConfirmandoPin(null) })}
+                            >
+                              Confirmar
+                            </button>
+                            <button className="btn-ghost" style={{ padding: '6px 10px' }} onClick={() => setConfirmandoPin(null)}>
+                              Cancelar
+                            </button>
+                          </div>
                         )}
                         {editando && (
                           <div className="inline-control" style={{ flexWrap: 'wrap' }}>

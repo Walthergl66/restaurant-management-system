@@ -193,18 +193,108 @@ Pantalla compartida donde se entrega lo que cocina ya dejó listo. Se llama **Li
 
 | Quién | Qué ve |
 |---|---|
-| Mesero | Pedidos de **sus mesas** listos (botón *Entregar a la mesa*) y pedidos de la app para **retirar** listos (*Entregar al cliente*). |
-| Cocina | Solo los pedidos de la app para **retirar** (*Entregar al cliente*). |
+| Mesero | Pedidos de **sus mesas** listos (botón *Entregar a la mesa*), pedidos de la app para **retirar** listos (*Entregar al cliente*) y **domicilios** (*Enviar para entrega*). |
+| Cocina | Pedidos de la app para **retirar** (*Entregar al cliente*) y **domicilios** (*Enviar para entrega*). |
 
-- Cada tarjeta muestra el código, "Mesa N" o "Retiro · nombre del cliente" y las líneas del pedido. Antes de
-  registrar la entrega se pide confirmación.
-- La entrega de retiro **no lleva PIN** (el cliente está presente). Los pedidos **a domicilio** no aparecen
-  aquí: los entrega el repartidor (*pendiente de decisión*).
+- Cada tarjeta muestra el código, "Mesa N", "Retiro · nombre" o "Domicilio · nombre" y las líneas del pedido. Antes
+  de registrar la entrega o el envío se pide confirmación.
+- La entrega de retiro **no lleva PIN** (el cliente está presente), pero **solo se entrega pagado**: mientras no se
+  cobre en caja la tarjeta muestra "Por cobrar en caja" en lugar del botón (`pagado` de `GET /clientes/operacion/pedidos`;
+  el backend responde 422 si se intenta entregar sin pagar).
+- **Domicilios:** los que están `LISTO` muestran *Enviar para entrega*: al confirmarlo pasan a `ENVIADO` y un
+  repartidor puede tomarlos desde su pestaña *Disponibles* (ver *App del repartidor*). Los ya enviados siguen en la
+  lista, al final y marcados "(enviado)", hasta que se entreguen, para no perderlos de vista. Solo se muestran a
+  quien tiene el permiso `pedidos:despachar` (`COCINA` y `MESERO` por defecto; una sesión abierta lo recibe al
+  renovar su token o volver a iniciar sesión).
 - Si una de las dos listas no se puede cargar (por ejemplo, un permiso que falta) se muestra la otra con un
   aviso; si falla una entrega, la tarjeta no cambia.
 - Usa `GET /pedidos?estado=LISTO`, `POST /pedidos/{codigo}/entregar`,
-  `GET /clientes/operacion/pedidos?estado=LISTO&entrega=RETIRAR` y `POST /clientes/pedidos/{codigo}/entregar`.
+  `GET /clientes/operacion/pedidos?estado=LISTO&entrega=RETIRAR` (y `…=DOMICILIO` con `estado=LISTO` o `ENVIADO`),
+  `POST /clientes/pedidos/{codigo}/entregar` y `POST /clientes/pedidos/{codigo}/despachar`.
 
+### Efectivo de los repartidores (mesero, solo lectura)
+
+Con el permiso `pagos:rendiciones-ver` el mesero ve la pestaña **Efectivo**: lo que cada repartidor cobró contra entrega y
+aún no rinde al cajero, con el total (`GET /cobros/rendiciones/pendientes`; se actualiza cada 20 s). Es solo lectura: el cajero
+recibe el dinero desde la web (*Cobros de la app*).
+
+## Pedido a domicilio (cliente)
+
+En el detalle de un pedido (`app/pedido/[codigo]`) y en *Mis pedidos*:
+
+- **Estados:** además de los de preparación, un domicilio pasa por **Enviado para entrega** (cocina o mesero lo
+  enviaron y espera repartidor). La barra de progreso del domicilio tiene 7 etapas: pedido recibido,
+  preparando, listo, **enviado para entrega**, en camino, llegó (pendiente de confirmación) y entrega
+  confirmada. Un pedido enviado sigue contando como **activo**. Los textos de cada estado están en
+  `features/pedidos/estados.ts`, con una prueba que exige que todos tengan etiqueta.
+- **Tu código de entrega:** mientras el domicilio está en curso (confirmado, en preparación, listo o enviado), el
+  detalle muestra una tarjeta con el **PIN de 4 dígitos** que el cliente le dice al repartidor **solo cuando
+  recibe su pedido**. Se consulta aparte con `GET /clientes/pedidos/{codigo}/pin-entrega` (no viaja en el
+  resumen del pedido ni por el canal en vivo), se vuelve a pedir cuando cambia el estado y se descarta si no
+  son exactamente 4 dígitos. Si el repartidor agotó los intentos, la tarjeta avisa que debe comunicarse con
+  el restaurante para que lo restablezca. En un retiro no hay PIN.
+- Al entregar el repartidor con el PIN correcto, el pedido pasa a **Entregado**; la **confirmación de
+  recepción** del cliente sigue disponible desde el detalle (doble confirmación).
+
+### Checkout a domicilio: "¿Dónde te lo llevamos?"
+
+Al elegir *Domicilio* en el checkout (`app/checkout.tsx`) el cliente marca **dónde vive** como en las apps de
+reparto:
+
+1. **Mis direcciones:** si ya tiene direcciones registradas, las ve como fichas; al tocar una se rellena todo
+   (etiqueta, descripción, referencia, teléfono y punto del mapa). Si no la modifica, el pedido **reutiliza esa
+   dirección** en lugar de crear una nueva por pedido; si cambia algo, se registra una dirección nueva.
+2. **Mapa (`SelectorUbicacion`):** busca una dirección (al elegir un resultado se coloca el **marcador** en ese punto),
+   usa *Mi ubicación actual* o hace la **marcación libre** tocando el mapa o arrastrando el marcador. El punto es
+   obligatorio para el domicilio y solo se fija al pulsar *Confirmar ubicación*.
+3. **Zona de entrega:** si el administrador definió un radio, el mapa dibuja el **círculo** de la zona y, al mover el
+   marcador, la app pregunta al backend (`GET /clientes/entrega/cobertura`) y muestra "Entregamos aquí · 2,3 km" o
+   "Fuera de la zona de entrega (máximo 5,0 km)"; fuera de la zona no deja confirmar el punto. La app no mide
+   distancias: presenta lo que responde el backend (`features/ubicacion/cobertura.ts`, con pruebas). El backend
+   vuelve a validar al crear y confirmar el pedido.
+4. **Referencia y teléfono:** en la misma pantalla, debajo del mapa ("Casa blanca, portón negro…").
+5. **Método de pago:** la app ofrece los que el backend tiene habilitados (hoy **efectivo** y **transferencia**) y
+   muestra la **tarjeta como "Próximamente"**, sin poder elegirla, hasta que exista la pasarela de pagos
+   (`features/pedidos/pago.ts`, con pruebas).
+6. **Costo de envío:** el recargo lo informa el backend (`GET /clientes/entrega/condiciones`); la app ya no lo trae
+   escrito. La etiqueta de la dirección viene como "Casa" y se puede cambiar.
+
+## App del repartidor
+
+Entra aquí quien tiene el permiso `delivery:mis-entregas` (rol `DELIVERY`). Todo el código está en
+`src/features/delivery` y las rutas en `src/app/(delivery)`. Tiene dos pestañas, **Mis entregas** y **Disponibles**;
+el detalle, el recorrido y la multientrega ocultan la barra mientras se usan.
+
+| Pantalla | Qué hace |
+|---|---|
+| **Mis entregas** (`index`) | Asignaciones activas y recorridos abiertos (`GET /delivery/mis-entregas`), con *pull to refresh*. Mientras un pedido siga `ASIGNADA` y fuera de un recorrido, *Soltar pedido* lo libera (pide confirmación) y vuelve a estar disponible. |
+| **Mis entregas**, efectivo | Si el repartidor cobró efectivo contra entrega y aún no lo rinde, un aviso arriba indica cuánto **debe al cajero** (`GET /delivery/mi-efectivo`). Una entrega a domicilio en efectivo muestra "Cobra $X en efectivo" en su tarjeta y en el modal del código de entrega; el backend registra el cobro al confirmar el PIN. |
+| **Disponibles** (`disponibles`) | Domicilios que cocina o el mesero enviaron para entrega y aún no tienen repartidor (`GET /delivery/pedidos-disponibles`, se actualiza cada 15 s). Antes de tomar solo se ve el **primer nombre** y la dirección. *Tomar pedido* lo asigna al repartidor; si otro se adelantó (409) o ya tiene el tope de pedidos sin entregar (422), se avisa el motivo. |
+| **Detalle de la entrega** (`entrega/[id]`) | Dirección, referencia, cliente y teléfono; mapa con la ruta, distancia y tiempo estimados. Etapa de **recogida** (su ubicación → restaurante) y de **entrega**. Botones *Iniciar reparto*, *Marcar como entregado* (pide el PIN del cliente) y *Finalizar recorrido*. |
+| **Múltiples entregas** (`multientrega`) | Elige varios pedidos asignados, **optimiza** el orden (por duración o distancia) con ORS y crea el recorrido. |
+| **Recorrido activo** (`recorrido/[id]`) | Paradas en orden con el mapa; marca cada una entregada (con el PIN del cliente) o con **incidencia** (motivo obligatorio), recalcula la ruta desde su ubicación y finaliza cuando no queda ninguna pendiente. |
+
+Detalles de comportamiento:
+
+- **Entregar pide el PIN**: al marcar una entrega se abre un panel donde se escriben los 4 dígitos que el cliente
+  le dice al recibir su pedido (`PinEntregaModal`; solo se envía con exactamente 4 dígitos). El backend lo
+  verifica: si es incorrecto muestra "Te quedan N intentos" y al quinto fallo queda **bloqueado** (el panel
+  sugiere registrar una incidencia; el administrador puede restablecerlo). Cada entrega lleva un
+  `Idempotency-Key`, y si la respuesta se perdió pero la petición llegó, reintentar devuelve éxito sin pedir el PIN.
+- **Sin conexión no se puede entregar**: el PIN se verifica en el servidor, así que la app avisa y se reintenta
+  con señal. La cola offline de entregas que existía antes **se retiró**.
+- Si el servicio de rutas no está disponible (**503**), la pantalla lo indica y no se rompe.
+- La ubicación del repartidor se usa solo en el teléfono para dibujar su posición y recalcular rutas; **no se
+  envía al servidor de forma continua**.
+- Para el mapa se usa `MapaRuta` con la geometría que devuelve el backend; la app nunca llama a ORS ni
+  conoce su clave.
+- **Perfil y cerrar sesión:** el ícono de perfil de la cabecera abre el mismo panel que usan el mesero y la
+  cocina (`PerfilSheet`), con los datos de la cuenta y *Cerrar sesión*.
+- Un repartidor que aún no está `HABILITADO` (pendiente o suspendido) recibe **422** del backend y quien no
+  figura como repartidor recibe **403**: en ambos casos la pantalla muestra el aviso "Aún no estás habilitado"
+  (regla en `features/delivery/acceso.ts`, con prueba).
+- Estado actual y pendientes: el alta del repartidor se hace por API (`POST /auth/registro-repartidor`), la app no
+  tiene pantalla de registro. 
 ## Probar en el navegador
 
 `npx expo start --web` sirve para revisar pantallas rápido, pero no reproduce todo el comportamiento del teléfono:
@@ -226,11 +316,13 @@ Su tabla de mapeo y casos de prueba están documentados en
 | Menú / detalle | `GET /api/v1/menu` | público |
 | Login / refresh / logout / me | `/api/v1/auth/*` | login: no; resto: sí |
 | Historial / carrito / dirección | `/api/v1/clientes/*` | sí |
+| PIN de entrega de un domicilio | `GET /clientes/pedidos/{codigo}/pin-entrega` | sí |
+| Checkout a domicilio: zona y recargo | `GET /clientes/entrega/condiciones`, `GET /clientes/entrega/cobertura?lat=&lng=`, `GET /clientes/direcciones` | sí |
 | Checkout | `POST /clientes/pedidos` → `POST /clientes/pedidos/{codigo}/confirmar` | sí |
 | Mesero: mesas y zonas | `GET /mesas` | sí |
 | Mesero: enviar pedido | `POST /pedidos` → `POST /pedidos/{codigo}/items` → `POST /pedidos/{codigo}/confirmar` (si falla, `DELETE /pedidos/{codigo}`) | sí |
 | Cocina / pestaña Cocina | `GET /comandas?activas=true`, `GET /areas`, `POST /comandas/{id}/en-preparacion`, `POST /comandas/{id}/listo` | sí |
-| Mostrador / pestaña Listos | `GET /pedidos?estado=LISTO`, `POST /pedidos/{codigo}/entregar`, `GET /clientes/operacion/pedidos`, `POST /clientes/pedidos/{codigo}/entregar` | sí |
+| Mostrador / pestaña Listos | `GET /pedidos?estado=LISTO`, `POST /pedidos/{codigo}/entregar`, `GET /clientes/operacion/pedidos`, `POST /clientes/pedidos/{codigo}/entregar`, `POST /clientes/pedidos/{codigo}/despachar` | sí |
 
 Notas de contrato:
 - Dinero: el backend serializa `BigDecimal` como **número** JSON.
@@ -238,9 +330,9 @@ Notas de contrato:
   campo→mensaje; la app los mapea a `ApiError`.
 - Idempotencia (RF-24/25): crear y confirmar usan la misma
   `idempotencyKey`; reintentos no duplican pedidos.
-- Estado en vivo del pedido: el backend empuja vía WebSocket
-  (`/topic/pedido/{codigo}`, RF-43); hoy la app hace sondeo
-  ligero cada 15s mientras hay pedidos activos.
+- Estado en vivo del pedido: el backend empuja los cambios por WebSocket
+  (`/topic/pedido/{codigo}`, RF-43) y la app los recibe en el detalle del pedido y en *Mis pedidos*
+  (domicilios activos); el seguimiento se consulta además por REST como respaldo.
 
 ## Comandos
 
@@ -263,9 +355,8 @@ key no se necesita para abrir el proyecto en Expo Go.
 
 ## Pendientes
 
-- Guardia de auth: sin sesión, las pantallas protegidas muestran
-  el error 401 del backend (el login es un modal). Falta un
-  gate en el layout raíz.
-- WebSocket (RF-43) para estado en vivo real del pedido.
-- `GET /clientes/direcciones` no existe en el backend: en
-  domicilio se registra la dirección en cada checkout.
+- Alta del repartidor desde la app (hoy por API) y su pantalla de espera de habilitación.
+- Domicilio: autocompletar la descripción de la dirección a partir del punto marcado en el mapa (hoy solo se
+  rellena al elegir un resultado de la búsqueda) y gestionar las direcciones guardadas desde el checkout.
+- Cobro de los pedidos de la app (efectivo contra entrega en el domicilio, caja en el retiro). El pago con
+  tarjeta queda pendiente de la pasarela de pagos.

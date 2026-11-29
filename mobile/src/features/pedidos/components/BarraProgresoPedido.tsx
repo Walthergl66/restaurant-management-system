@@ -9,9 +9,10 @@
  *   1 Pedido recibido           = estado CONFIRMADO
  *   2 Preparando                = EN_PREPARACION
  *   3 Listo / empacado          = LISTO
- *   4 En camino                 = faseLogistica == EN_CAMINO
- *   5 Llegó / pend. confirmación = ENTREGADO_POR_REPARTIDOR + PENDIENTE_CONFIRMACION_CLIENTE
- *   6 Entrega confirmada        = entregaVerificada == true
+ *   4 Enviado para entrega      = estado ENVIADO (a la espera de repartidor)
+ *   5 En camino                 = faseLogistica == EN_CAMINO
+ *   6 Llegó / pend. confirmación = ENTREGADO_POR_REPARTIDOR + PENDIENTE_CONFIRMACION_CLIENTE
+ *   7 Entrega confirmada        = entregaVerificada == true
  *
  * Pedidos ANULADOS: no se sigue el progreso, se muestra cancelación.
  * Pedidos sin entrega (RETIRAR o seguimiento.tieneEntrega == false):
@@ -36,6 +37,7 @@ const ETAPAS_ENTREGA: Etapa[] = [
   { clave: 'recibido', label: 'Pedido recibido', icon: 'receipt-outline' },
   { clave: 'preparando', label: 'Preparando', icon: 'restaurant-outline' },
   { clave: 'listo', label: 'Listo / empacado', icon: 'cube-outline' },
+  { clave: 'enviado', label: 'Enviado para entrega', icon: 'paper-plane-outline' },
   { clave: 'en_camino', label: 'En camino', icon: 'bicycle-outline' },
   {
     clave: 'llego',
@@ -75,14 +77,15 @@ function indiceEntrega(
   estado: string,
   seg: SeguimientoEntrega | null
 ): number {
-  if (seg?.entregaVerificada) return 5; // 6 Entrega confirmada
+  if (seg?.entregaVerificada) return 6; // 7 Entrega confirmada
   if (
     seg?.faseLogistica === 'ENTREGADO_POR_REPARTIDOR' &&
     seg?.faseConfirmacion === 'PENDIENTE_CONFIRMACION_CLIENTE'
   ) {
-    return 4; // 5 Llegó / pendiente de confirmación
+    return 5; // 6 Llegó / pendiente de confirmación
   }
-  if (seg?.faseLogistica === 'EN_CAMINO') return 3; // 4 En camino
+  if (seg?.faseLogistica === 'EN_CAMINO') return 4; // 5 En camino
+  if (estado === 'ENVIADO') return 3; // 4 Enviado para entrega
   if (estado === 'LISTO') return 2; // 3 Listo
   if (estado === 'EN_PREPARACION') return 1; // 2 Preparando
   // CONFIRMADO (o estados previos tratados como recibido)

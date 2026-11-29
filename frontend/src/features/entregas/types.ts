@@ -33,6 +33,8 @@ export interface ConfigRestauranteResumen {
   origenCoords: 'GEOCODING' | 'MANUAL' | null
   tieneCoordenadas: boolean
   requiereSeleccionManual: boolean
+  /** Radio máximo de entrega en km (línea recta desde el restaurante); ausente = sin límite. */
+  radioMaxKm?: number | null
 }
 
 /** Espejo de DeliveryConfirmacionesController.ConfirmacionPendienteResponse */

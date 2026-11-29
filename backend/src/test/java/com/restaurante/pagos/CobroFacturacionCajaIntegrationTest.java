@@ -73,6 +73,21 @@ class CobroFacturacionCajaIntegrationTest extends AbstractIntegracionApi {
     }
 
     @Test
+    void laCuentaIndicaQuienLaAbrioElMeseroQueAtendioLaMesa() throws Exception {
+        long mesaId = crearMesa();
+        long productoId = crearProducto("Atendida", "5.00", null);
+        String codigo = crearBorrador(mesaId);
+        postItem(codigo, productoId, 1);
+        confirmar(codigo);
+        long cuentaId = cuentaAbiertaDe(mesaId);
+
+        mockMvc.perform(get("/api/v1/cuentas/" + cuentaId)
+                        .header("Authorization", "Bearer " + administradorToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.atendidoPor").value("mesero_test"));
+    }
+
+    @Test
     void cobrarSinCajaAbiertaSeRechaza() throws Exception {
         long mesaId = crearMesa();
         long productoId = crearProducto("Pollo", "5.00", null);
@@ -105,7 +120,7 @@ class CobroFacturacionCajaIntegrationTest extends AbstractIntegracionApi {
                         .header("Authorization", "Bearer " + gestorToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"pagos":[{"metodo":"EFECTIVO","monto":12.00},{"metodo":"TARJETA","monto":8.00}],
+                                {"pagos":[{"metodo":"EFECTIVO","monto":12.00},{"metodo":"TRANSFERENCIA","monto":8.00}],
                                  "documento":{"tipo":"FACTURA","clienteNombre":"Juan Pérez","clienteIdentificacion":"1722222222"}}
                                 """))
                 .andExpect(status().isCreated())

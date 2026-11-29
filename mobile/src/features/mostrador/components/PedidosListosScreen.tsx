@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { mostrarDialogo } from '@/components/ui/dialogo';
+import { puedeDespachar, useAuth } from '@/features/auth';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -21,6 +22,9 @@ interface PedidosListosScreenProps {
 /** Pedidos que ya están listos: se entregan a la mesa (salón) o al cliente (retiro en el local). */
 export default function PedidosListosScreen({ incluirSalon }: PedidosListosScreenProps) {
   const insets = useSafeAreaInsets();
+  const { usuario } = useAuth();
+  // Cocina y mesero (con el permiso) también ven los domicilios para enviarlos a entrega.
+  const incluirDomicilio = puedeDespachar(usuario);
   const [pedidos, setPedidos] = useState<PedidoMostrador[]>([]);
   const [avisos, setAvisos] = useState<string[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -30,7 +34,7 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
 
   const cargar = useCallback(async () => {
     try {
-      const resultado = await mostradorService.cargar({ incluirSalon });
+      const resultado = await mostradorService.cargar({ incluirSalon, incluirDomicilio });
       setPedidos(resultado.pedidos);
       setAvisos(resultado.avisos);
       setError(null);
@@ -40,9 +44,32 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
       setCargando(false);
       setRefrescando(false);
     }
-  }, [incluirSalon]);
+  }, [incluirSalon, incluirDomicilio]);
 
   useSondeo(cargar, INTERVALO_SONDEO_MS);
+
+  const confirmarDespacho = (pedido: PedidoMostrador) => {
+    mostrarDialogo('Enviar para entrega', `¿Enviar el pedido ${pedido.codigo} para entrega a domicilio? Un repartidor podrá tomarlo.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Sí, enviar', onPress: () => void despachar(pedido) },
+    ]);
+  };
+
+  const despachar = async (pedido: PedidoMostrador) => {
+    setEnCurso(actual => new Set(actual).add(pedido.codigo));
+    try {
+      await mostradorService.despachar(pedido);
+      await cargar();
+    } catch (e) {
+      mostrarDialogo('No se pudo enviar el pedido', e instanceof Error ? e.message : 'Inténtalo nuevamente');
+    } finally {
+      setEnCurso(actual => {
+        const siguiente = new Set(actual);
+        siguiente.delete(pedido.codigo);
+        return siguiente;
+      });
+    }
+  };
 
   const confirmarEntrega = (pedido: PedidoMostrador) => {
     const destino = pedido.origen === 'SALON' ? 'a la mesa' : 'al cliente';
@@ -109,7 +136,10 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
             <Card key={`${pedido.origen}-${pedido.codigo}`} style={styles.tarjeta}>
               <View style={styles.encabezado}>
                 <Text style={styles.codigo}>{pedido.codigo}</Text>
-                <Badge text={etiquetaEntrega(pedido)} variant={pedido.origen === 'SALON' ? 'orange' : 'success'} />
+                <Badge
+                  text={etiquetaEntrega(pedido)}
+                  variant={pedido.origen === 'SALON' ? 'orange' : pedido.origen === 'DOMICILIO' ? 'pink' : 'success'}
+                />
               </View>
               <View style={styles.lineas}>
                 {pedido.lineas.map((linea, i) => (
@@ -118,13 +148,29 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
                   </Text>
                 ))}
               </View>
-              <Button
-                title={pedido.origen === 'SALON' ? 'Entregar a la mesa' : 'Entregar al cliente'}
-                onPress={() => confirmarEntrega(pedido)}
-                disabled={enCurso.has(pedido.codigo)}
-                loading={enCurso.has(pedido.codigo)}
-                size="md"
-              />
+              {pedido.origen === 'DOMICILIO' ? (
+                pedido.enviado ? (
+                  <Text style={styles.enviado}>Enviado para entrega: en espera del repartidor o en camino.</Text>
+                ) : (
+                  <Button
+                    title="Enviar para entrega"
+                    onPress={() => confirmarDespacho(pedido)}
+                    disabled={enCurso.has(pedido.codigo)}
+                    loading={enCurso.has(pedido.codigo)}
+                    size="md"
+                  />
+                )
+              ) : pedido.origen === 'RETIRO' && !pedido.pagado ? (
+                <Text style={styles.porCobrar}>Por cobrar en caja: el cliente debe pagar antes de recibirlo.</Text>
+              ) : (
+                <Button
+                  title={pedido.origen === 'SALON' ? 'Entregar a la mesa' : 'Entregar al cliente'}
+                  onPress={() => confirmarEntrega(pedido)}
+                  disabled={enCurso.has(pedido.codigo)}
+                  loading={enCurso.has(pedido.codigo)}
+                  size="md"
+                />
+              )}
             </Card>
           ))}
         </ScrollView>
@@ -137,6 +183,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   title: { color: colors.textPrimary, fontSize: 20, fontWeight: '800', textAlign: 'center', paddingBottom: 4 },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  enviado: { color: colors.textSecondary, fontSize: 13, fontStyle: 'italic' },
+  porCobrar: { color: colors.neonOrange, fontSize: 13, fontWeight: '800' },
   tarjeta: { padding: 16, marginHorizontal: 16, marginBottom: 12, gap: 10 },
   encabezado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   codigo: { color: colors.textOnSurface, fontSize: 15, fontWeight: '800', flexShrink: 1 },

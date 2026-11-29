@@ -85,8 +85,18 @@ public interface Clientes {
     /** Delivery (Fase 3): pedidos a DOMICILIO en estado LISTO, candidatos a
      *  reparto, con sus datos de entrega. El módulo delivery filtra los que ya
      *  tienen una asignación activa; aquí solo se aporta el criterio de
-     *  preparación ('listo para reparto' = DOMICILIO + LISTO) sin tocarlo. */
+     *  preparación ('listo para reparto' = DOMICILIO + LISTO o ENVIADO, que el administrador puede
+     *  asignar) sin tocarlo. */
     List<PedidoDomicilioSPI> pedidosDomicilioListos();
+    /** Cobros: datos de un pedido de la app (por su código) para cobrarlo en caja. Vacío si no existe. */
+    java.util.Optional<PedidoCobroSPI> datosCobro(String codigo);
+    /** Cobros y reparto: los mismos datos que {@link #datosCobro(String)} pero por el id interno del pedido. */
+    java.util.Optional<PedidoCobroSPI> datosCobroPorId(Long pedidoClienteId);
+    /** Cobros: pedidos de la app que se pagan en caja: los de retiro y los de domicilio con transferencia, en
+     *  curso (confirmados hasta enviados). Quien llama descarta los que ya tienen cobro. */
+    List<PedidoCobroSPI> pedidosPorCobrar();
+    /** Delivery: pedidos a DOMICILIO ya ENVIADOS para entrega, los que un repartidor puede tomar. */
+    List<PedidoDomicilioSPI> pedidosDomicilioEnviados();
 
     /** Delivery (Fase 3): datos de entrega de un pedido por su id interno
      *  (el de {@code comercial.pedidos_clientes}, al que apunta
@@ -118,4 +128,17 @@ public interface Clientes {
     /** Mostrador: pedidos de la app en ese estado y forma de entrega ("RETIRAR" o "DOMICILIO"),
      *  del más antiguo al más reciente. */
     List<PedidoMostradorSPI> pedidosParaMostrador(String estado, String entrega);
+    /** Cocina o mesero envían para entrega un domicilio que está LISTO (LISTO -> ENVIADO). Idempotente; un
+     *  retiro o un pedido que aún no está listo se rechaza. Avisa del cambio al cliente. */
+    PedidoClienteSPI despachar(String codigo);
+    /** El cliente consulta el PIN de entrega de su pedido a domicilio. Solo el dueño (404 si no es suyo) y solo
+     *  mientras el pedido siga en curso. */
+    PinEntregaSPI pinEntrega(Long clienteId, String codigo);
+    /** Delivery: comprueba el PIN que tecleó el repartidor. Cuenta el intento fallido en una transacción propia
+     *  (sobrevive aunque quien llama revierta) y bloquea al agotar los intentos. */
+    VerificacionPin verificarPin(Long pedidoClienteId, String pin);
+    /** Delivery: el repartidor entregó el domicilio (ENVIADO o LISTO -> ENTREGADO). Idempotente. Avisa al cliente. */
+    void entregarPorRepartidor(Long pedidoClienteId);
+    /** Delivery: el administrador restablece el PIN (nuevo PIN, intentos en cero). El PIN nuevo no se devuelve. */
+    void restablecerPin(Long pedidoClienteId);
 }

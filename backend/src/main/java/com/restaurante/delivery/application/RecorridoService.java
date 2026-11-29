@@ -2,6 +2,8 @@ package com.restaurante.delivery.application;
 
 import com.restaurante.auditoria.Auditoria;
 import com.restaurante.clientes.Clientes;
+import com.restaurante.clientes.VerificacionPin;
+import com.restaurante.cobros.CobrosPedidoApp;
 import com.restaurante.clientes.PedidoDomicilioSPI;
 import com.restaurante.delivery.domain.Asignacion;
 import com.restaurante.delivery.domain.Coordenada;
@@ -76,6 +78,7 @@ public class RecorridoService {
     private final RutasService rutas;
     private final ConfigRestauranteService configRestaurante;
     private final Clientes clientes;
+    private final CobrosPedidoApp cobrosPedidoApp;
     private final Auditoria auditoria;
     private final ObjectMapper objectMapper;
 
@@ -83,7 +86,7 @@ public class RecorridoService {
                             AsignacionRepository asignaciones, IncidenciaRepository incidencias,
                             RepartidorService repartidorService, RutasService rutas,
                             ConfigRestauranteService configRestaurante, Clientes clientes,
-                            Auditoria auditoria, ObjectMapper objectMapper) {
+                            CobrosPedidoApp cobrosPedidoApp, Auditoria auditoria, ObjectMapper objectMapper) {
         this.recorridos = recorridos;
         this.paradas = paradas;
         this.asignaciones = asignaciones;
@@ -92,6 +95,7 @@ public class RecorridoService {
         this.rutas = rutas;
         this.configRestaurante = configRestaurante;
         this.clientes = clientes;
+        this.cobrosPedidoApp = cobrosPedidoApp;
         this.auditoria = auditoria;
         this.objectMapper = objectMapper;
     }
@@ -101,6 +105,13 @@ public class RecorridoService {
      * sus asignaciones vigentes y sus recorridos no finalizados, con el estado
      * logístico y los datos de entrega. Solo lo SUYO.
      */
+    /** Efectivo que el repartidor autenticado cobró contra entrega y aún debe entregar al cajero. */
+    @Transactional(readOnly = true)
+    public CobrosPedidoApp.EfectivoPorRendir miEfectivo() {
+        repartidorService.repartidorHabilitadoDelUsuarioActual();
+        return cobrosPedidoApp.efectivoPorRendir(actorActual());
+    }
+
     @Transactional(readOnly = true)
     public MisEntregas misEntregas() {
         Repartidor repartidor = repartidorService.repartidorHabilitadoDelUsuarioActual();
@@ -279,8 +290,8 @@ public class RecorridoService {
      * {@link Parada#marcarEntregada()}). El {@code idempotencyKey} se audita
      * para trazar el reintento.
      */
-    public ParadaResumen marcarParadaEntregada(Long paradaId, String idempotencyKey) {
-        return confirmarLlegadaRepartidor(paradaId, idempotencyKey);
+    public ParadaResumen marcarParadaEntregada(Long paradaId, String pin, String idempotencyKey) {
+        return confirmarLlegadaRepartidor(paradaId, pin, idempotencyKey);
     }
 
     /**
@@ -295,18 +306,25 @@ public class RecorridoService {
      * "tu pedido llegó, confirma la recepción". No bloquea al repartidor: puede
      * seguir con otras paradas aunque el cliente no confirme.
      */
-    public ParadaResumen confirmarLlegadaRepartidor(Long paradaId, String idempotencyKey) {
+    public ParadaResumen confirmarLlegadaRepartidor(Long paradaId, String pin, String idempotencyKey) {
         Repartidor repartidor = repartidorService.repartidorHabilitadoDelUsuarioActual();
         Parada parada = paradaPropia(paradaId, repartidor);
-        // Idempotencia: una parada ya ENTREGADA (confirmada) devuelve su estado.
+        // Idempotencia: una parada ya ENTREGADA (confirmada) devuelve su estado, sin pedir el PIN otra vez.
         if (parada.getEstado() == EstadoParada.ENTREGADA) {
             return paradaResumen(parada);
         }
+        Asignacion asignacion = asignaciones.findById(parada.getAsignacionId()).orElseThrow();
+        // Antes del PIN: así un pedido que no se puede entregar no gasta intentos del cliente.
+        cobrosPedidoApp.validarEntregable(asignacion.getPedidoClienteId());
+        exigirPinCorrecto(asignacion.getPedidoClienteId(), pin);
         parada.confirmarPorRepartidor(actorActual());
         paradas.save(parada);
-        Asignacion asignacion = asignaciones.findById(parada.getAsignacionId()).orElseThrow();
         asignacion.marcarEntregada();
         asignaciones.save(asignacion);
+        // El pedido del cliente pasa a ENTREGADO en la misma transacción que la parada.
+        clientes.entregarPorRepartidor(asignacion.getPedidoClienteId());
+        // Contra entrega: el efectivo que cobra el repartidor queda por rendir al cajero, en la misma transacción.
+        cobrosPedidoApp.registrarCobroContraEntrega(asignacion.getPedidoClienteId(), repartidor.getId(), actorActual());
         auditar("PARADA_CONFIRMADA_REPARTIDOR", parada.getId(), Map.of(
                 "recorridoId", String.valueOf(parada.getRecorridoId()),
                 "asignacionId", String.valueOf(parada.getAsignacionId()),
@@ -314,6 +332,29 @@ public class RecorridoService {
         // Avisa al cliente (reutiliza outbox -> STOMP): "el repartidor llegó".
         clientes.notificarEventoEntrega(asignacion.getPedidoClienteId());
         return paradaResumen(parada);
+    }
+
+    /**
+     * Exige el PIN de entrega que el cliente le dijo al repartidor. Un PIN ausente o mal formado se rechaza sin
+     * gastar un intento; uno incorrecto cuenta como intento (en transacción propia, así sobrevive al 422) y al
+     * quinto fallo el PIN queda bloqueado hasta que el administrador lo restablezca.
+     */
+    private void exigirPinCorrecto(Long pedidoClienteId, String pin) {
+        if (pin == null || pin.isBlank()) {
+            throw new BusinessRuleException("Ingresa el PIN de entrega que te dice el cliente");
+        }
+        if (!pin.matches("\\d{4}")) {
+            throw new BusinessRuleException("El PIN de entrega tiene 4 dígitos");
+        }
+        VerificacionPin verificacion = clientes.verificarPin(pedidoClienteId, pin);
+        switch (verificacion.resultado()) {
+            case CORRECTO -> { }
+            case INCORRECTO -> throw new BusinessRuleException(verificacion.intentosRestantes() > 0
+                    ? "PIN incorrecto. Te quedan " + verificacion.intentosRestantes() + " intentos"
+                    : "PIN bloqueado por demasiados intentos: registra una incidencia o pide al restaurante que lo restablezca");
+            case BLOQUEADO -> throw new BusinessRuleException(
+                    "PIN bloqueado por demasiados intentos: registra una incidencia o pide al restaurante que lo restablezca");
+        }
     }
 
     /**
@@ -554,7 +595,9 @@ public class RecorridoService {
                 datos != null ? datos.clienteNombre() : null,
                 datos != null ? datos.direccion() : null,
                 datos != null ? datos.telefono() : null,
-                datos != null ? datos.referencia() : null);    }
+                datos != null ? datos.referencia() : null,
+                cobrosPedidoApp.montoContraEntrega(a.getPedidoClienteId()).orElse(null));
+    }
 
     private RecorridoResumen recorridoResumen(Recorrido recorrido) {
         List<ParadaResumen> lista = paradas.findByRecorridoIdOrderByOrdenAsc(recorrido.getId()).stream()

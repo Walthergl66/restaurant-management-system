@@ -25,20 +25,14 @@ import {
   BarraProgresoPedido,
   useAlertaLlegada,
   generarIdempotencyKey,
+  TarjetaPinEntrega,
+  usePinEntrega,
+  etiquetaEstado,
 } from '@/features/pedidos';
 import { authStorage } from '@/shared/storage/authStorage';
 import type { PedidoCliente, SeguimientoEntrega } from '@/features/pedidos';
 import { ApiError } from '@/shared/api/apiError';
 import { Button } from '@/components/ui/Button';
-
-const ETIQUETA_ESTADO: Record<string, string> = {
-  BORRADOR: 'Borrador',
-  CONFIRMADO: 'Confirmado',
-  EN_PREPARACION: 'En preparación',
-  LISTO: 'Listo',
-  ENTREGADO: 'Entregado',
-  ANULADO: 'Anulado',
-};
 
 export default function PedidoDetalleScreen() {
   const router = useRouter();
@@ -58,6 +52,8 @@ export default function PedidoDetalleScreen() {
   const [confirmError, setConfirmError] = useState<string | null>(null);
   // Clave de idempotencia por intento de confirmación (reutilizada en reintentos).
   const idempotencyKeyRef = useRef<string | null>(null);
+  // PIN de entrega: solo se pide para un domicilio en curso (no viaja en el resumen del pedido).
+  const pinEntrega = usePinEntrega(codigo, pedido?.estado, pedido?.metodoEntrega);
 
   const refrescarSeguimiento = useCallback(async () => {
     if (!codigo) return;
@@ -164,6 +160,7 @@ export default function PedidoDetalleScreen() {
   }
 
   const anulado = pedido.estado === 'ANULADO';
+
   const pendienteConfirmacion =
     seguimiento?.faseConfirmacion === 'PENDIENTE_CONFIRMACION_CLIENTE';
   const verificada = seguimiento?.entregaVerificada === true;
@@ -188,7 +185,7 @@ export default function PedidoDetalleScreen() {
             <View>
               <Text style={styles.estadoLabel}>Estado</Text>
               <Text style={styles.estadoValor}>
-                {ETIQUETA_ESTADO[pedido.estado] || pedido.estado}
+                {etiquetaEstado(pedido.estado)}
               </Text>
             </View>
             <View style={[styles.liveBadge, enVivo && styles.liveBadgeOn]}>
@@ -223,6 +220,11 @@ export default function PedidoDetalleScreen() {
             </View>
           )}
         </View>
+
+        {/* PIN de entrega (solo domicilio en curso): se lo dice al repartidor al recibir */}
+        {!anulado && pinEntrega.pin && (
+          <TarjetaPinEntrega pin={pinEntrega.pin} bloqueado={pinEntrega.bloqueado} />
+        )}
 
         {/* Alerta in-app: el repartidor llegó */}
         {!anulado && alertaVisible && pendienteConfirmacion && (

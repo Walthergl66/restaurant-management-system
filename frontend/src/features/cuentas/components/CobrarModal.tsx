@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { fmt, METODOS_PAGO } from '@/shared/lib/utils'
 import { mesaCode } from '@/shared/lib/mesaCode'
-import { useCobrar } from '../hooks'
+import { useCobrar, useMetodosPago } from '../hooks'
 import type { CuentaResponse } from '../types'
 
 export default function CobrarModal({ cuenta, onClose }: { cuenta: CuentaResponse; onClose: () => void }) {
@@ -11,6 +11,8 @@ export default function CobrarModal({ cuenta, onClose }: { cuenta: CuentaRespons
   const [monto,  setMonto]  = useState(cuenta.total?.toString() ?? '')
 
   const m = useCobrar({ onCobrado: onClose })
+  const { data: habilitados = ['EFECTIVO'] } = useMetodosPago()
+  const opciones = METODOS_PAGO.filter(x => habilitados.includes(x.value))
 
   return (
     <div className="overlay">
@@ -24,7 +26,7 @@ export default function CobrarModal({ cuenta, onClose }: { cuenta: CuentaRespons
           <div>
             <label style={{ fontSize:11, fontWeight:700, color:'var(--muted)', letterSpacing:1, textTransform:'uppercase', display:'block', marginBottom:6 }}>MÉTODO DE PAGO</label>
             <select value={metodo} onChange={e => setMetodo(e.target.value)} className="input">
-              {METODOS_PAGO.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
+              {opciones.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
             </select>
           </div>
           <div>

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, ShoppingBag, Package, Table2, DollarSign,
-  Users, XCircle, ClipboardList, BarChart3, ChefHat, Receipt, Truck,
+  Users, XCircle, ClipboardList, BarChart3, ChefHat, Receipt, Truck, HandCoins,
 } from 'lucide-react'
 import { useAuthStore } from '@/features/auth'
 import { hasPermiso } from '@/shared/lib/permissions'
@@ -15,6 +15,7 @@ const NAV: { href: string; label: string; icon: typeof LayoutDashboard; group: '
   { href: '/mesas', group: 'Operación',       label: 'Mesas',      icon: Table2,       permisos: ['mesas:gestionar'] },
   { href: '/productos', group: 'Administración',   label: 'Productos',  icon: Package,      permisos: ['catalogo:ver'] },
   { href: '/cuentas', group: 'Operación',     label: 'Cuentas',    icon: Receipt,      permisos: ['cuentas:ver'] },
+  { href: '/cobros', group: 'Operación',      label: 'Cobros app', icon: HandCoins,    permisos: ['pagos:cobrar', 'pagos:rendiciones-ver'] },
   { href: '/caja', group: 'Operación',        label: 'Caja',       icon: DollarSign,   permisos: ['caja:movimientos'] },
   { href: '/reportes', group: 'Control',    label: 'Reportes',   icon: BarChart3,    permisos: ['reportes:ver'] },
   { href: '/usuarios', group: 'Administración',    label: 'Usuarios',   icon: Users,        permisos: ['usuarios:ver'] },

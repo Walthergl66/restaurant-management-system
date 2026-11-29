@@ -14,5 +14,6 @@ public record EntregaResumen(
         String clienteNombre,
         String direccion,
         String telefono,
-        String referencia) {
+        String referencia,
+        java.math.BigDecimal montoACobrar) {
 }

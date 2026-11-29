@@ -9,7 +9,9 @@
 import { apiClient } from '@/shared/api/apiClient';
 import type {
   CriterioOptimizacion,
+  EfectivoPorRendir,
   MisEntregas,
+  PedidoDisponible,
   ParadaResponse,
   PropuestaMultientrega,
   RecorridoResumen,
@@ -75,11 +77,40 @@ export const deliveryService = {
     return apiClient.post<RecorridoResumen>(`/delivery/recorridos/${recorridoId}/finalizar`);
   },
 
-  /** Marcar una parada entregada (idempotente por Idempotency-Key). */
-  marcarEntregada(paradaId: number, idempotencyKey: string): Promise<ParadaResponse> {
+  /** Domicilios enviados para entrega y sin repartidor (sin teléfono ni apellidos). */
+  listarDisponibles(): Promise<PedidoDisponible[]> {
+    return apiClient.get<PedidoDisponible[]>('/delivery/pedidos-disponibles');
+  },
+
+  /** Tomar un pedido enviado (409 si otro repartidor lo tomó antes; 422 si ya tiene el tope sin entregar). */
+  tomar(pedidoClienteId: number): Promise<{ asignacionId: number; pedidoClienteId: number; estado: string }> {
+    return apiClient.post(`/delivery/pedidos/${pedidoClienteId}/tomar`);
+  },
+
+  /** Efectivo que el repartidor cobró contra entrega y aún no rinde al cajero. */
+  miEfectivo(): Promise<EfectivoPorRendir> {
+    return apiClient.get<EfectivoPorRendir>('/delivery/mi-efectivo');
+  },
+
+  /** Efectivo por rendir de todos los repartidores (cajero y mesero, solo lectura). */
+  efectivoDeRepartidores(): Promise<EfectivoPorRendir[]> {
+    return apiClient.get<EfectivoPorRendir[]>('/cobros/rendiciones/pendientes');
+  },
+
+  /** Soltar un pedido tomado que aún no salió a ruta; vuelve a estar disponible. */
+  soltar(pedidoClienteId: number): Promise<void> {
+    return apiClient.post<void>(`/delivery/pedidos/${pedidoClienteId}/soltar`);
+  },
+
+  /**
+   * Marcar una parada entregada con el PIN de 4 dígitos que le dice el cliente (idempotente por Idempotency-Key).
+   * El backend cuenta los intentos fallidos y bloquea el PIN al quinto.
+   */
+  marcarEntregada(paradaId: number, pin: string, idempotencyKey: string): Promise<ParadaResponse> {
     return apiClient.request<ParadaResponse>(`/delivery/paradas/${paradaId}/entregada`, {
       method: 'POST',
       headers: { 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify({ pin }),
     });
   },
 

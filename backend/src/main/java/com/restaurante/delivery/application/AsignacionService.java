@@ -3,6 +3,7 @@ package com.restaurante.delivery.application;
 import com.restaurante.auditoria.Auditoria;
 import com.restaurante.clientes.Clientes;
 import com.restaurante.clientes.PedidoDomicilioSPI;
+import com.restaurante.cobros.CobrosPedidoApp;
 import com.restaurante.delivery.domain.Asignacion;
 import com.restaurante.delivery.domain.EstadoAsignacion;
 import com.restaurante.delivery.domain.EstadoRepartidor;
@@ -11,6 +12,10 @@ import com.restaurante.delivery.infrastructure.AsignacionRepository;
 import com.restaurante.delivery.infrastructure.RepartidorRepository;
 import com.restaurante.shared.domain.exception.BusinessRuleException;
 import com.restaurante.shared.domain.exception.ConflictException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
@@ -42,9 +47,17 @@ public class AsignacionService {
     private final Clientes clientes;
     private final Auditoria auditoria;
     private final ObjectMapper objectMapper;
+    private final RepartidorService repartidorService;
+    private final CobrosPedidoApp cobrosPedidoApp;
+    private final int maxAsignacionesActivas;
 
     public AsignacionService(AsignacionRepository asignaciones, RepartidorRepository repartidores,
-                             Clientes clientes, Auditoria auditoria, ObjectMapper objectMapper) {
+                             Clientes clientes, Auditoria auditoria, ObjectMapper objectMapper,
+                             RepartidorService repartidorService, CobrosPedidoApp cobrosPedidoApp,
+                             @Value("${app.delivery.max-asignaciones-activas:3}") int maxAsignacionesActivas) {
+        this.repartidorService = repartidorService;
+        this.cobrosPedidoApp = cobrosPedidoApp;
+        this.maxAsignacionesActivas = maxAsignacionesActivas;
         this.asignaciones = asignaciones;
         this.repartidores = repartidores;
         this.clientes = clientes;
@@ -167,6 +180,85 @@ public class AsignacionService {
 
     // ---- internos ----
 
+    /**
+     * Pedidos a domicilio ENVIADOS para entrega y sin asignación activa: lo que un repartidor puede tomar.
+     * Solo lleva lo necesario para decidir: el primer nombre, la dirección y su punto en el mapa. El teléfono, los
+     * apellidos y la referencia se conocen después de tomarlo (el PIN nunca se incluye).
+     */
+    @Transactional(readOnly = true)
+    public List<PedidoDisponible> disponiblesParaTomar() {
+        repartidorService.repartidorHabilitadoDelUsuarioActual();
+        return clientes.pedidosDomicilioEnviados().stream()
+                .filter(p -> asignaciones.findActivaByPedidoClienteId(p.pedidoClienteId()).isEmpty())
+                .map(PedidoDisponible::de)
+                .toList();
+    }
+
+    /**
+     * El repartidor habilitado toma un pedido ENVIADO: crea la asignación a su nombre. 422 si el pedido no es de
+     * domicilio ni está ENVIADO o si ya tiene {@code app.delivery.max-asignaciones-activas} pedidos sin entregar;
+     * 409 si otro repartidor lo tomó antes (índice único de asignación activa).
+     */
+    public AsignacionResumen tomar(Long pedidoClienteId) {
+        Repartidor repartidor = repartidorService.repartidorHabilitadoDelUsuarioActual();
+        PedidoDomicilioSPI pedido = clientes.datosEntrega(pedidoClienteId)
+                .orElseThrow(() -> new BusinessRuleException("El pedido no existe"));
+        if (!"DOMICILIO".equals(pedido.metodoEntrega())) {
+            throw new BusinessRuleException("El pedido no es para reparto a domicilio");
+        }
+        if (!"ENVIADO".equals(pedido.estado())) {
+            throw new BusinessRuleException(
+                    "El pedido no está disponible para tomar (estado: " + pedido.estado() + ")");
+        }
+        long activas = asignaciones.countByRepartidorIdAndEstadoIn(
+                repartidor.getId(), List.of(EstadoAsignacion.ASIGNADA, EstadoAsignacion.EN_RUTA));
+        if (activas >= maxAsignacionesActivas) {
+            throw new BusinessRuleException("Ya tienes " + activas + " pedidos sin entregar: entrega alguno antes de tomar otro");
+        }
+        Asignacion nueva = crearAsignacion(pedidoClienteId, repartidor.getId(), actorActual());
+        auditarAsignacion("ASIGNACION_TOMADA", nueva);
+        return resumen(nueva);
+    }
+
+    /**
+     * El repartidor libera un pedido que tomó y aún no sacó a ruta (ni metió en un recorrido): la asignación pasa
+     * a REASIGNADA y el pedido vuelve a estar disponible. Solo la suya (403); 422 en otro estado.
+     */
+    public void soltar(Long pedidoClienteId) {
+        Repartidor repartidor = repartidorService.repartidorHabilitadoDelUsuarioActual();
+        Asignacion vigente = asignaciones.findActivaByPedidoClienteId(pedidoClienteId)
+                .orElseThrow(() -> new BusinessRuleException("El pedido no tiene una asignación activa"));
+        if (!vigente.getRepartidorId().equals(repartidor.getId())) {
+            throw new AccessDeniedException("La asignación no pertenece al repartidor");
+        }
+        if (vigente.getEstado() != EstadoAsignacion.ASIGNADA) {
+            throw new BusinessRuleException(
+                    "Solo puedes soltar un pedido que aún no sacaste a ruta (estado: " + vigente.getEstado() + ")");
+        }
+        if (vigente.getRecorridoId() != null) {
+            throw new BusinessRuleException("El pedido ya está en un recorrido: no puede soltarse");
+        }
+        vigente.reasignar();
+        asignaciones.save(vigente);
+        auditarAsignacion("ASIGNACION_SOLTADA", vigente);
+    }
+
+    /**
+     * El administrador restablece el PIN de entrega (nuevo PIN, intentos en cero), por ejemplo cuando quedó
+     * bloqueado. El PIN nuevo no se devuelve ni se audita: solo lo ve el cliente en su app.
+     */
+    public void restablecerPin(Long pedidoClienteId, String actorAdmin) {
+        clientes.restablecerPin(pedidoClienteId);
+        auditoria.registrar("PIN_ENTREGA_RESTABLECIDO", "PEDIDO_CLIENTE", String.valueOf(pedidoClienteId),
+                json(Map.of("pedidoClienteId", String.valueOf(pedidoClienteId), "actor", actorAdmin)),
+                CATEGORIA_AUDITORIA);
+    }
+
+    private String actorActual() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getName() != null ? auth.getName() : "sistema";
+    }
+
     private Asignacion crearAsignacion(Long pedidoClienteId, Long repartidorId, String actorAdmin) {
         try {
             return asignaciones.saveAndFlush(
@@ -191,10 +283,12 @@ public class AsignacionService {
         if (!"DOMICILIO".equals(pedido.metodoEntrega())) {
             throw new BusinessRuleException("El pedido no es para reparto a domicilio");
         }
-        if (!"LISTO".equals(pedido.estado())) {
+        if (!"LISTO".equals(pedido.estado()) && !"ENVIADO".equals(pedido.estado())) {
             throw new BusinessRuleException(
                     "El pedido no está listo para reparto (estado: " + pedido.estado() + ")");
         }
+        // Una transferencia sin verificar en caja no se reparte.
+        cobrosPedidoApp.validarEntregable(pedidoClienteId);
     }
 
     private void auditarAsignacion(String tipo, Asignacion asignacion) {

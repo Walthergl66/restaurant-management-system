@@ -7,6 +7,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -32,6 +33,24 @@ public interface PedidoClienteRepository extends JpaRepository<PedidoCliente, Lo
     List<PedidoCliente> findByClienteId(Long clienteId);
 
     List<PedidoCliente> findByClienteIdAndEstado(Long clienteId, EstadoPedidoCliente estado);
+
+    /**
+     * Cuenta un intento fallido de PIN en UNA sola sentencia: así dos intentos simultáneos no se saltan el
+     * límite. Solo suma si el PIN no coincide y aún hay margen; devuelve las filas afectadas (1 = incorrecto).
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE PedidoCliente p SET p.intentosPin = p.intentosPin + 1 "
+            + "WHERE p.id = :id AND p.intentosPin < :max AND (p.pinEntrega IS NULL OR p.pinEntrega <> :pin)")
+    int registrarIntentoFallido(@Param("id") Long id, @Param("pin") String pin, @Param("max") int max);
+
+    /** Cobros: pedidos que se pagan en caja (retiro, o domicilio pagado por transferencia) en esos estados. */
+    @EntityGraph(attributePaths = {"lineas", "lineas.extras"})
+    @Query("SELECT DISTINCT p FROM PedidoCliente p WHERE p.estado IN :estados "
+            + "AND (p.metodoEntrega = 'RETIRAR' OR p.metodoPago = 'TRANSFERENCIA') ORDER BY p.id")
+    List<PedidoCliente> findPorCobrar(@Param("estados") Collection<EstadoPedidoCliente> estados);
+
+    @Query("SELECT p.intentosPin FROM PedidoCliente p WHERE p.id = :id")
+    Optional<Integer> intentosPin(@Param("id") Long id);
 
     /** Delivery (Fase 3): pedidos a domicilio listos para reparto. */
     List<PedidoCliente> findByMetodoEntregaAndEstadoOrderByIdAsc(String metodoEntrega, EstadoPedidoCliente estado);

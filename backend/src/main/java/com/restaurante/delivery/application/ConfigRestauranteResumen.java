@@ -18,7 +18,8 @@ public record ConfigRestauranteResumen(
         BigDecimal lng,
         String origenCoords,
         boolean tieneCoordenadas,
-        boolean requiereSeleccionManual) {
+        boolean requiereSeleccionManual,
+        BigDecimal radioMaxKm) {
 
     public static ConfigRestauranteResumen de(ConfigRestaurante config) {
         return new ConfigRestauranteResumen(
@@ -27,6 +28,7 @@ public record ConfigRestauranteResumen(
                 config.getLng(),
                 config.getOrigenCoords() != null ? config.getOrigenCoords().name() : null,
                 config.tieneCoordenadas(),
-                !config.tieneCoordenadas());
+                !config.tieneCoordenadas(),
+                config.getRadioMaxKm());
     }
 }

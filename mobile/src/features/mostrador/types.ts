@@ -15,10 +15,12 @@ export interface PedidoRetiroApi {
   estado: string;
   entrega: 'RETIRAR' | 'DOMICILIO';
   clienteNombre?: string;
+  /** Ya cobrado en caja (o efectivo ya rendido). El retiro solo se entrega pagado. */
+  pagado?: boolean;
   lineas: { nombreProducto: string; cantidad: number }[];
 }
 
-export type OrigenMostrador = 'SALON' | 'RETIRO';
+export type OrigenMostrador = 'SALON' | 'RETIRO' | 'DOMICILIO';
 
 /** Pedido listo para entregar, ya sea servido en una mesa o recogido por el cliente. */
 export interface PedidoMostrador {
@@ -26,8 +28,12 @@ export interface PedidoMostrador {
   origen: OrigenMostrador;
   /** Número de la mesa (solo salón). */
   mesaNumero?: number;
-  /** Nombre del cliente (solo retiro). */
+  /** Nombre del cliente (retiro y domicilio). */
   clienteNombre?: string;
+  /** Solo retiro: ya está pagado en caja. */
+  pagado?: boolean;
+  /** Solo domicilio: ya se envió para entrega (cocina o mesero lo despacharon). */
+  enviado?: boolean;
   creadoAt?: string;
   lineas: { nombreProducto: string; cantidad: number }[];
 }

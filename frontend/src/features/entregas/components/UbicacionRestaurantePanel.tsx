@@ -3,7 +3,8 @@ import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import { MapPin, Save } from 'lucide-react'
 import { useAuthStore, hasPermiso } from '@/features/auth'
-import { useActualizarDireccion, useConfigRestaurante, useFijarCoordenadas } from '../hooks'
+import { useActualizarDireccion, useConfigRestaurante, useFijarCoordenadas, useFijarRadio } from '../hooks'
+import { etiquetaRadio, interpretarRadio } from '../cobertura'
 
 // Centro por defecto: Manabí, Ecuador (sin coordenadas confirmadas del local).
 const CENTRO_DEFECTO = { lat: -0.95, lng: -80.58 }
@@ -42,12 +43,26 @@ export default function UbicacionRestaurantePanel() {
 function FormularioUbicacion({ config }: { config: NonNullable<ReturnType<typeof useConfigRestaurante>['data']> }) {
   const actualizarDireccion = useActualizarDireccion()
   const fijarCoordenadas = useFijarCoordenadas()
+  const fijarRadio = useFijarRadio()
   const coordsGuardadas = config.lat != null && config.lng != null
     ? { lat: config.lat, lng: config.lng }
     : null
   const [direccion, setDireccion] = useState(config.direccion ?? '')
   // Posición marcada en el mapa (puede diferir de la guardada hasta pulsar "Guardar ubicación").
   const [marcador, setMarcador] = useState<{ lat: number; lng: number } | null>(coordsGuardadas)
+
+  // Zona de entrega: el texto del campo (km); vacío = sin límite.
+  const radioGuardado = config.radioMaxKm ?? null
+  const [radioTexto, setRadioTexto] = useState(radioGuardado != null ? String(radioGuardado) : '')
+  const radio = interpretarRadio(radioTexto)
+  const radioCambiado = radio.ok && radio.km !== radioGuardado
+  // El círculo muestra lo que se escribe (vista previa) y, si no es válido, lo guardado.
+  const radioParaMapa = radio.ok ? radio.km : radioGuardado
+
+  const guardarRadio = () => {
+    if (!radio.ok || fijarRadio.isPending) return
+    fijarRadio.mutate(radio.km)
+  }
 
   const direccionCambiada = direccion.trim() !== (config.direccion ?? '').trim()
   const marcadorCambiado =
@@ -137,6 +152,7 @@ function FormularioUbicacion({ config }: { config: NonNullable<ReturnType<typeof
               pos={marcador}
               centroDefecto={CENTRO_DEFECTO}
               onSeleccionar={(lat, lng) => setMarcador({ lat, lng })}
+              radioKm={coordsGuardadas ? radioParaMapa : null}
             />
             <div className="inline-control" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
               <button
@@ -153,6 +169,42 @@ function FormularioUbicacion({ config }: { config: NonNullable<ReturnType<typeof
                 </span>
               )}
             </div>
+          </div>
+
+          {/* Zona de entrega */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
+              Radio máximo de entrega a domicilio (km)
+            </label>
+            <div className="inline-control" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+              <input
+                className="input"
+                style={{ maxWidth: 160 }}
+                inputMode="decimal"
+                value={radioTexto}
+                onChange={e => setRadioTexto(e.target.value)}
+                placeholder="Sin límite"
+                disabled={!coordsGuardadas}
+                aria-invalid={!radio.ok}
+              />
+              <button
+                className="btn-fuchsia"
+                onClick={guardarRadio}
+                disabled={!coordsGuardadas || !radioCambiado || fijarRadio.isPending}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              >
+                <Save size={14} /> Guardar zona
+              </button>
+              <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+                Zona actual: <strong style={{ color: 'var(--text)' }}>{etiquetaRadio(radioGuardado)}</strong>
+              </span>
+            </div>
+            {!radio.ok && <span role="alert" style={{ fontSize: 12, color: 'var(--error)' }}>{radio.error}</span>}
+            <span style={{ fontSize: 12, color: 'var(--dim)' }}>
+              {coordsGuardadas
+                ? 'Los clientes solo podrán pedir a domicilio dentro de este radio, medido en línea recta desde el restaurante. El círculo del mapa muestra la zona; déjalo vacío para no poner límite.'
+                : 'Primero guarda la ubicación del restaurante en el mapa: el radio se mide desde ese punto.'}
+            </span>
           </div>
         </div>
     </section>

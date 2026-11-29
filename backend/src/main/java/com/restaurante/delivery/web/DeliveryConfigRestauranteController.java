@@ -64,6 +64,13 @@ public class DeliveryConfigRestauranteController {
         return config.fijarCoordenadasManual(request.lat(), request.lng(), actorActual());
     }
 
+    @PutMapping("/cobertura")
+    @PreAuthorize("hasAuthority('delivery:config-gestionar')")
+    @Operation(summary = "Fijar el radio máximo de entrega en km (null = sin límite)")
+    public ConfigRestauranteResumen fijarCobertura(@Valid @RequestBody CoberturaRequest request) {
+        return config.fijarRadio(request.radioKm(), actorActual());
+    }
+
     private String actorActual() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return auth != null ? auth.getName() : "sistema";
@@ -72,6 +79,12 @@ public class DeliveryConfigRestauranteController {
     /** Cuerpo de actualización de la dirección del establecimiento. */
     public record DireccionRequest(
             @NotBlank @Size(max = 200) String direccion) {
+    }
+
+    /** Radio máximo de entrega en km; nulo quita el límite. */
+    public record CoberturaRequest(
+            @DecimalMin(value = "0.01", message = "El radio debe ser mayor que cero")
+            @DecimalMax(value = "500", message = "El radio no puede superar 500 km") BigDecimal radioKm) {
     }
 
     /** Cuerpo con las coordenadas que el administrador marcó en el mapa. */

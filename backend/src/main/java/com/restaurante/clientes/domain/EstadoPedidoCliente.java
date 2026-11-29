@@ -6,6 +6,8 @@ public enum EstadoPedidoCliente {
     CONFIRMADO,
     EN_PREPARACION,
     LISTO,
+    /** Solo domicilio: cocina o mesero lo enviaron para entrega; el repartidor puede tomarlo. */
+    ENVIADO,
     ENTREGADO,
     ANULADO
 }

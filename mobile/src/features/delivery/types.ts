@@ -17,6 +17,36 @@ export interface EntregaResumen {
   direccion: string;
   telefono: string | null;
   referencia: string | null;
+  /** Efectivo que debe cobrar al cliente al entregar (domicilio en efectivo aún sin cobrar); null si ya está pagado. */
+  montoACobrar: number | null;
+}
+
+/** Efectivo cobrado contra entrega que el repartidor aún no rinde al cajero (`GET /delivery/mi-efectivo`). */
+export interface CobroPorRendir {
+  cobroId: number;
+  pedidoClienteId: number;
+  codigo: string | null;
+  monto: number;
+  cobradoAt: string;
+}
+
+export interface EfectivoPorRendir {
+  cobradoPor: string;
+  total: number;
+  cobros: CobroPorRendir[];
+}
+
+/**
+ * PedidoDisponible — domicilio enviado para entrega que el repartidor puede tomar. Solo trae lo necesario para
+ * decidir: el primer nombre y la dirección. El teléfono y el resto de los datos llegan al tomarlo; el PIN nunca.
+ */
+export interface PedidoDisponible {
+  pedidoClienteId: number;
+  codigo: string;
+  clienteNombre: string | null;
+  direccion: string;
+  lat: number | null;
+  lng: number | null;
 }
 
 /** Fase de la doble confirmación de una parada (espejo de FaseConfirmacion). */

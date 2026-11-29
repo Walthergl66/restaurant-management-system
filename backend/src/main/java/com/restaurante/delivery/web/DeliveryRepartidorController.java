@@ -59,6 +59,14 @@ public class DeliveryRepartidorController {
         return recorridos.misEntregas();
     }
 
+    /** El efectivo que el repartidor cobró contra entrega y aún no entregó al cajero (con su total). */
+    @GetMapping("/mi-efectivo")
+    @PreAuthorize("hasAuthority('delivery:mis-entregas')")
+    @Operation(summary = "Efectivo cobrado contra entrega pendiente de rendir al cajero")
+    public com.restaurante.cobros.CobrosPedidoApp.EfectivoPorRendir miEfectivo() {
+        return recorridos.miEfectivo();
+    }
+
     @PostMapping("/rutas/individual")
     @PreAuthorize("hasAuthority('delivery:mis-entregas')")
     @Operation(summary = "Ruta individual (restaurante -> destino) para una asignación propia")
@@ -106,16 +114,18 @@ public class DeliveryRepartidorController {
     @PreAuthorize("hasAuthority('delivery:recorrido-operar')")
     @Operation(summary = "Confirmación del repartidor: marca la parada entregada (idempotente por Idempotency-Key)")
     public ParadaResponse entregada(@PathVariable Long id,
-                                    @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
-        return ParadaResponse.de(recorridos.confirmarLlegadaRepartidor(id, idempotencyKey));
+                                    @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+                                    @RequestBody(required = false) EntregadaRequest request) {
+        return ParadaResponse.de(recorridos.confirmarLlegadaRepartidor(id, pinDe(request), idempotencyKey));
     }
 
     @PostMapping("/paradas/{id}/he-llegado")
     @PreAuthorize("hasAuthority('delivery:recorrido-operar')")
     @Operation(summary = "Alias de la confirmación del repartidor (he llegado / entrega realizada)")
     public ParadaResponse heLlegado(@PathVariable Long id,
-                                    @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
-        return ParadaResponse.de(recorridos.confirmarLlegadaRepartidor(id, idempotencyKey));
+                                    @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+                                    @RequestBody(required = false) EntregadaRequest request) {
+        return ParadaResponse.de(recorridos.confirmarLlegadaRepartidor(id, pinDe(request), idempotencyKey));
     }
 
     @PostMapping("/paradas/{id}/incidencia")
@@ -139,7 +149,15 @@ public class DeliveryRepartidorController {
         return recorridos.historial();
     }
 
+    private static String pinDe(EntregadaRequest request) {
+        return request != null ? request.pin() : null;
+    }
+
     // ---- DTOs de request ----
+
+    /** PIN de 4 dígitos que el cliente le dice al repartidor. Opcional solo en el reintento de una entrega ya hecha. */
+    public record EntregadaRequest(String pin) {
+    }
 
     /** Ruta individual para una asignación propia. */
     public record RutaIndividualRequest(@NotNull Long asignacionId) {

@@ -16,6 +16,8 @@ export interface CuentaResponse {
   id: number; mesaId: number; numeroMesa: number; estado: EstadoCuenta; version?: number | null
   total: number; pedidos: CuentaPedido[]; anulaciones: CuentaAnulacion[]
   createdAt: string; updatedAt: string
+  /** Usuario que abrió la cuenta (el mesero que atendió la mesa). */
+  atendidoPor?: string | null
 }
 
 export interface PagoPayload {

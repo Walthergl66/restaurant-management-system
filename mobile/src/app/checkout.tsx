@@ -2,7 +2,7 @@
  * Estación Burger — Checkout
  *
  * Flujo RF-41 (idempotente, RF-24/25):
- *   1. (DOMICILIO) POST /clientes/direcciones → direccionId
+ *   1. (DOMICILIO) usa una dirección guardada sin cambios o POST /clientes/direcciones → direccionId
  *   2. POST /clientes/pedidos → pedido en BORRADOR
  *   3. POST /clientes/pedidos/{codigo}/confirmar (MISMA idempotencyKey)
  *
@@ -11,7 +11,7 @@
  * pedido en lugar de duplicarlo.
  */
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -28,25 +28,25 @@ import { colors } from '@/theme/colors';
 import { useCart, claveLinea } from '@/features/carrito';
 import { pedidosService } from '@/features/pedidos';
 import {
+  coordDesdeDireccion,
+  direccionSinCambios,
+  formDesdeDireccion,
   generarCodigoPedido,
   generarIdempotencyKey,
+  opcionesDePago,
 } from '@/features/pedidos';
+import type { CondicionesEntrega, DireccionCliente, MetodoPago } from '@/features/pedidos';
 import { CartItemRow } from '@/components/CartItemRow';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Header } from '@/components/Header';
 import { SelectorUbicacion, type Coordenada } from '@/features/ubicacion';
 
-const METODOS_PAGO = ['EFECTIVO', 'TARJETA'] as const;
 const METODOS_ENTREGA = ['RETIRAR', 'DOMICILIO'] as const;
-
-/** Recargo fijo de domicilio (debe coincidir con app.delivery.recargo-domicilio). */
-const RECARGO_DOMICILIO = 1.5;
 
 /** Teléfono de contacto opcional: 7-15 dígitos (admite espacios/guiones/+). */
 const TELEFONO_REGEX = /^\+?[\d\s-]{7,15}$/;
 
-type MetodoPago = (typeof METODOS_PAGO)[number];
 type MetodoEntrega = (typeof METODOS_ENTREGA)[number];
 
 export default function CheckoutScreen() {
@@ -58,12 +58,16 @@ export default function CheckoutScreen() {
   const [metodoEntrega, setMetodoEntrega] =
     useState<MetodoEntrega>('RETIRAR');
   const [direccion, setDireccion] = useState({
-    etiqueta: '',
+    etiqueta: 'Casa',
     direccion: '',
     telefono: '',
     referencia: '',
   });
   const [ubicacion, setUbicacion] = useState<Coordenada | null>(null);
+  // Condiciones de entrega (recargo y zona) que define el backend; direcciones ya registradas del cliente.
+  const [condiciones, setCondiciones] = useState<CondicionesEntrega | null>(null);
+  const [guardadas, setGuardadas] = useState<DireccionCliente[]>([]);
+  const [guardadaId, setGuardadaId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,6 +76,28 @@ export default function CheckoutScreen() {
   const codigoPedido = useRef(generarCodigoPedido());
 
   const esDomicilio = metodoEntrega === 'DOMICILIO';
+  // Los métodos de pago los decide el backend: la app muestra los habilitados y la tarjeta como "Próximamente".
+  const opcionesPago = opcionesDePago(condiciones?.metodosPagoHabilitados);
+
+  useEffect(() => {
+    pedidosService.getCondicionesEntrega().then(setCondiciones).catch(() => setCondiciones(null));
+  }, []);
+
+  useEffect(() => {
+    if (!esDomicilio) return;
+    pedidosService.getDirecciones().then(setGuardadas).catch(() => setGuardadas([]));
+  }, [esDomicilio]);
+
+  const zona =
+    condiciones?.radioKm != null && condiciones.origenLat != null && condiciones.origenLng != null
+      ? { radioKm: condiciones.radioKm, origen: { latitude: condiciones.origenLat, longitude: condiciones.origenLng } }
+      : null;
+
+  const elegirGuardada = (d: DireccionCliente) => {
+    setGuardadaId(d.id);
+    setDireccion(formDesdeDireccion(d));
+    setUbicacion(coordDesdeDireccion(d));
+  };
   const telefonoValido =
     direccion.telefono.trim().length === 0 ||
     TELEFONO_REGEX.test(direccion.telefono.trim());
@@ -81,12 +107,11 @@ export default function CheckoutScreen() {
     ubicacion != null &&
     telefonoValido;
 
-  // Desglose proyectado para el checkout (antes de confirmar). El backend
-  // congela el costo definitivo al confirmar DOMICILIO; aquí se refleja el
-  // mismo recargo fijo para mostrar subtotal + entrega + total sin duplicarlo.
+  // Desglose proyectado para el checkout (antes de confirmar). El recargo lo informa el backend (que también
+  // lo congela al confirmar DOMICILIO): la app no lo conoce de antemano ni lo duplica.
   const subtotal = totalPrice;
-  const costoEntrega = esDomicilio ? RECARGO_DOMICILIO : 0;
-  const totalConEntrega = subtotal + costoEntrega;
+  const costoEntrega = esDomicilio ? (condiciones?.recargoDomicilio ?? null) : 0;
+  const totalConEntrega = subtotal + (costoEntrega ?? 0);
 
   const handleConfirmar = async () => {
     if (items.length === 0) {
@@ -103,7 +128,7 @@ export default function CheckoutScreen() {
         return;
       }
       if (!ubicacion) {
-        setError('Selecciona tu ubicación en el mapa para la entrega');
+        setError('Marca tu ubicación en el mapa para la entrega');
         return;
       }
       if (!telefonoValido) {
@@ -116,7 +141,11 @@ export default function CheckoutScreen() {
     setLoading(true);
     try {
       let direccionId: number | null = null;
-      if (esDomicilio) {
+      const guardada = guardadas.find(g => g.id === guardadaId);
+      if (esDomicilio && guardada && direccionSinCambios(guardada, direccion, ubicacion)) {
+        // Dirección ya registrada y sin cambios: se reutiliza en lugar de crear otra por pedido.
+        direccionId = guardada.id;
+      } else if (esDomicilio) {
         const nueva = await pedidosService.agregarDireccion({
           etiqueta: direccion.etiqueta.trim(),
           direccion: direccion.direccion.trim(),
@@ -219,15 +248,21 @@ export default function CheckoutScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Método de pago</Text>
             <View style={styles.opcionesRow}>
-              {METODOS_PAGO.map(opcion => (
+              {opcionesPago.map(opcion => (
                 <Opcion
-                  key={opcion}
-                  label={opcion}
+                  key={opcion.metodo}
+                  label={opcion.label}
                   icon={
-                    opcion === 'EFECTIVO' ? 'cash-outline' : 'card-outline'
+                    opcion.metodo === 'EFECTIVO'
+                      ? 'cash-outline'
+                      : opcion.metodo === 'TRANSFERENCIA'
+                        ? 'swap-horizontal-outline'
+                        : 'card-outline'
                   }
-                  seleccionado={metodoPago === opcion}
-                  onPress={() => setMetodoPago(opcion)}
+                  seleccionado={metodoPago === opcion.metodo}
+                  deshabilitado={!opcion.habilitado}
+                  nota={opcion.nota}
+                  onPress={() => setMetodoPago(opcion.metodo)}
                 />
               ))}
             </View>
@@ -256,7 +291,27 @@ export default function CheckoutScreen() {
           {/* Dirección y ubicación (solo domicilio) */}
           {esDomicilio && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Dirección de entrega</Text>
+              <Text style={styles.sectionTitle}>¿Dónde te lo llevamos?</Text>
+              {guardadas.length > 0 && (
+                <View style={styles.guardadas}>
+                  <Text style={styles.subLabel}>MIS DIRECCIONES</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.guardadasFila}>
+                    {guardadas.map(g => (
+                      <TouchableOpacity
+                        key={g.id}
+                        onPress={() => elegirGuardada(g)}
+                        style={[styles.guardada, guardadaId === g.id && styles.guardadaActiva]}
+                        accessibilityLabel={`Usar la dirección ${g.etiqueta}`}
+                      >
+                        <Ionicons name="location" size={14} color={guardadaId === g.id ? colors.background : colors.neonOrange} />
+                        <Text style={[styles.guardadaTexto, guardadaId === g.id && styles.guardadaTextoActiva]} numberOfLines={1}>
+                          {g.etiqueta}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
               <Input
                 label="ETIQUETA"
                 placeholder="Casa, oficina..."
@@ -272,6 +327,7 @@ export default function CheckoutScreen() {
               <Text style={styles.subLabel}>UBICACIÓN EN EL MAPA</Text>
               <SelectorUbicacion
                 valor={ubicacion}
+                zona={zona}
                 onCambio={setUbicacion}
                 onDescripcion={desc =>
                   setDireccion(prev =>
@@ -343,7 +399,7 @@ export default function CheckoutScreen() {
           <View style={styles.desgloseRow}>
             <Text style={styles.desgloseLabel}>Costo de entrega</Text>
             <Text style={styles.desgloseValue}>
-              {esDomicilio ? `$${costoEntrega.toFixed(2)}` : 'Gratis'}
+              {!esDomicilio ? 'Gratis' : costoEntrega != null ? `$${costoEntrega.toFixed(2)}` : 'Se calcula al confirmar'}
             </Text>
           </View>
           <View style={styles.totalRow}>
@@ -383,17 +439,24 @@ function Opcion({
   icon,
   seleccionado,
   onPress,
+  deshabilitado = false,
+  nota,
 }: {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   seleccionado: boolean;
   onPress: () => void;
+  /** Opción no disponible: no se puede elegir (por ejemplo la tarjeta, hasta que haya pasarela de pago). */
+  deshabilitado?: boolean;
+  nota?: string;
 }) {
   return (
     <TouchableOpacity
       onPress={onPress}
-      style={[styles.opcion, seleccionado && styles.opcionSeleccionada]}
+      disabled={deshabilitado}
+      style={[styles.opcion, seleccionado && styles.opcionSeleccionada, deshabilitado && styles.opcionDeshabilitada]}
       activeOpacity={0.8}
+      accessibilityState={{ disabled: deshabilitado, selected: seleccionado }}
     >
       <Ionicons
         name={icon}
@@ -408,6 +471,7 @@ function Opcion({
       >
         {label}
       </Text>
+      {!!nota && <Text style={styles.opcionNota}>{nota}</Text>}
       {seleccionado && (
         <Ionicons
           name="checkmark-circle"
@@ -448,6 +512,24 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
+  opcionDeshabilitada: { opacity: 0.45 },
+  opcionNota: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
+  guardadas: { marginBottom: 12 },
+  guardadasFila: { gap: 8 },
+  guardada: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.neonOrange,
+    backgroundColor: colors.surface,
+  },
+  guardadaActiva: { backgroundColor: colors.neonOrange },
+  guardadaTexto: { color: colors.textOnSurface, fontSize: 13, fontWeight: '700', maxWidth: 140 },
+  guardadaTextoActiva: { color: colors.background },
   opcionesRow: {
     flexDirection: 'row',
     gap: 10,

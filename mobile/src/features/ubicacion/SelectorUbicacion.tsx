@@ -19,18 +19,21 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/theme/colors';
 import { Input } from '@/components/ui/Input';
 import { pedidosService } from '@/features/pedidos';
-import type { CandidatoDireccion } from '@/features/pedidos';
+import type { CandidatoDireccion, CoberturaPunto } from '@/features/pedidos';
+import { mensajeCobertura, puedeConfirmarPunto } from './cobertura';
 import { useUbicacionActual, type Coordenada } from './useUbicacionActual';
 
 interface SelectorUbicacionProps {
   valor: Coordenada | null;
   onCambio: (coord: Coordenada) => void;
   onDescripcion?: (descripcion: string) => void;
+  /** Zona de entrega que definió el administrador: se dibuja como un círculo y se valida cada punto. */
+  zona?: { radioKm: number; origen: Coordenada } | null;
 }
 
 const CENTRO_INICIAL: Coordenada = { latitude: -0.9580285, longitude: -80.6384797 };
 
-export function SelectorUbicacion({ valor, onCambio, onDescripcion }: SelectorUbicacionProps) {
+export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null }: SelectorUbicacionProps) {
   const webViewRef = useRef<WebView<{}>>(null);
   const { estado: estadoGps, error: errorGps, solicitar } = useUbicacionActual();
   const [texto, setTexto] = useState('');
@@ -39,6 +42,7 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion }: SelectorUb
   const [errorBusqueda, setErrorBusqueda] = useState<string | null>(null);
   const [pendiente, setPendiente] = useState<Coordenada | null>(valor);
   const [cargado, setCargado] = useState(false);
+  const [cobertura, setCobertura] = useState<CoberturaPunto | null>(null);
 
   useEffect(() => {
     setPendiente(valor);
@@ -95,9 +99,36 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion }: SelectorUb
     [fijarPendiente, centrar, onDescripcion]
   );
 
+  // Con zona activa, cada vez que se mueve el marcador se pregunta al backend si ese punto se atiende.
+  useEffect(() => {
+    if (!zona || !pendiente) {
+      setCobertura(null);
+      return;
+    }
+    let cancelado = false;
+    const timer = setTimeout(() => {
+      pedidosService
+        .evaluarCobertura(pendiente.latitude, pendiente.longitude)
+        .then(c => {
+          if (!cancelado) setCobertura(c);
+        })
+        .catch(() => {
+          // Sin respuesta no se bloquea: el backend vuelve a validar al confirmar el pedido.
+          if (!cancelado) setCobertura(null);
+        });
+    }, 250);
+    return () => {
+      cancelado = true;
+      clearTimeout(timer);
+    };
+  }, [zona, pendiente]);
+
+  const mensaje = mensajeCobertura(cobertura);
+  const puedeConfirmar = !!pendiente && puedeConfirmarPunto(cobertura);
+
   const confirmar = useCallback(() => {
-    if (pendiente) onCambio(pendiente);
-  }, [pendiente, onCambio]);
+    if (pendiente && puedeConfirmarPunto(cobertura)) onCambio(pendiente);
+  }, [pendiente, cobertura, onCambio]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -128,6 +159,8 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion }: SelectorUb
     <script>
       const token = ${JSON.stringify(token)};
       const initial = ${JSON.stringify(valor ?? CENTRO_INICIAL)};
+      const zona = ${JSON.stringify(zona ? { lat: zona.origen.latitude, lng: zona.origen.longitude, radio: zona.radioKm * 1000 } : null)};
+      const tieneValor = ${JSON.stringify(valor != null)};
       const map = L.map('map', { dragging: true, touchZoom: true, scrollWheelZoom: true, doubleClickZoom: true, zoomControl: true });
       if (!token) {
         const note = document.createElement('div');
@@ -163,7 +196,16 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion }: SelectorUb
           window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'select', lat: pos.lat, lng: pos.lng }));
         }
       });
-      map.setView([initial.latitude, initial.longitude], 15);
+      if (zona) {
+        const circulo = L.circle([zona.lat, zona.lng], { radius: zona.radio, color: '#e91e8c', weight: 2, fillColor: '#e91e8c', fillOpacity: 0.12 }).addTo(map);
+        if (!tieneValor) {
+          map.fitBounds(circulo.getBounds(), { padding: [16, 16] });
+        } else {
+          map.setView([initial.latitude, initial.longitude], 15);
+        }
+      } else {
+        map.setView([initial.latitude, initial.longitude], 15);
+      }
     </script>
   </body>
 </html>`;
@@ -264,6 +306,15 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion }: SelectorUb
         </Text>
       )}
 
+      {mensaje && (
+        <Text
+          style={[styles.cobertura, mensaje.tipo === 'fuera' && styles.coberturaFuera]}
+          accessibilityLiveRegion="polite"
+        >
+          {mensaje.texto}
+        </Text>
+      )}
+
       {pendiente && (
         <Text style={styles.coords}>
           Punto fijado: {pendiente.latitude.toFixed(5)}, {pendiente.longitude.toFixed(5)}
@@ -271,9 +322,9 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion }: SelectorUb
       )}
 
       <TouchableOpacity
-        style={[styles.confirmarBtn, !pendiente && styles.confirmarBtnDisabled]}
+        style={[styles.confirmarBtn, !puedeConfirmar && styles.confirmarBtnDisabled]}
         onPress={confirmar}
-        disabled={!pendiente}
+        disabled={!puedeConfirmar}
         accessibilityLabel="Confirmar ubicación"
       >
         <Text style={styles.confirmarText}>Confirmar ubicación</Text>
@@ -336,6 +387,8 @@ const styles = StyleSheet.create({
   gpsText: { color: colors.neonOrange, fontSize: 14, fontWeight: '700' },
   aviso: { color: colors.textSecondary, fontSize: 12, marginTop: 8 },
   coords: { color: colors.textMuted, fontSize: 12, marginTop: 8 },
+  cobertura: { color: colors.success, fontSize: 13, fontWeight: '700', marginTop: 8 },
+  coberturaFuera: { color: colors.error },
   confirmarBtn: {
     marginTop: 8,
     paddingVertical: 12,
