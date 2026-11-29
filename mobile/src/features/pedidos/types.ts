@@ -141,6 +141,21 @@ export interface DireccionCliente {
   creadoAt: string;
 }
 
+/** Condiciones de entrega a domicilio (`GET /clientes/entrega/condiciones`). Radio y origen ausentes = sin límite. */
+export interface CondicionesEntrega {
+  recargoDomicilio: number;
+  radioKm?: number | null;
+  origenLat?: number | null;
+  origenLng?: number | null;
+}
+
+/** ¿Se entrega en este punto? (`GET /clientes/entrega/cobertura`). Distancia y radio ausentes = sin límite. */
+export interface CoberturaPunto {
+  dentro: boolean;
+  distanciaKm?: number | null;
+  radioKm?: number | null;
+}
+
 /**
  * Candidato de geocoding para el mapa del checkout (descripción + coords).
  * Contrato: GET /api/v1/clientes/geocodificar?texto=... del backend, que

@@ -7,6 +7,8 @@ import { apiClient } from '@/shared/api/apiClient';
 import type {
   CandidatoDireccion,
   CarritoCliente,
+  CoberturaPunto,
+  CondicionesEntrega,
   ConfirmarPedidoRequest,
   CrearPedidoRequest,
   DireccionCliente,
@@ -32,6 +34,8 @@ const ENDPOINTS = {
   historial: '/clientes/historial',
   direcciones: '/clientes/direcciones',
   geocodificar: '/clientes/geocodificar',
+  condicionesEntrega: '/clientes/entrega/condiciones',
+  cobertura: (lat: number, lng: number) => `/clientes/entrega/cobertura?lat=${lat}&lng=${lng}`,
   metodosPago: '/clientes/metodos-pago',
   metodoPago: (id: number) => `/clientes/metodos-pago/${id}`,
 } as const;
@@ -138,6 +142,16 @@ export const pedidosService = {
     return apiClient.get<CandidatoDireccion[]>(
       `${ENDPOINTS.geocodificar}?texto=${encodeURIComponent(t)}`
     );
+  },
+
+  /** Recargo de domicilio y, si el administrador definió una zona, su radio y el punto desde el que se mide. */
+  async getCondicionesEntrega(): Promise<CondicionesEntrega> {
+    return apiClient.get<CondicionesEntrega>(ENDPOINTS.condicionesEntrega);
+  },
+
+  /** ¿Se entrega en este punto del mapa? El backend decide; la app solo lo presenta. */
+  async evaluarCobertura(lat: number, lng: number): Promise<CoberturaPunto> {
+    return apiClient.get<CoberturaPunto>(ENDPOINTS.cobertura(lat, lng));
   },
 
   /** Métodos de pago guardados del cliente (RF-45). */

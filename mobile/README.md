@@ -228,6 +228,26 @@ En el detalle de un pedido (`app/pedido/[codigo]`) y en *Mis pedidos*:
 - Al entregar el repartidor con el PIN correcto, el pedido pasa a **Entregado**; la **confirmación de
   recepción** del cliente sigue disponible desde el detalle (doble confirmación).
 
+### Checkout a domicilio: "¿Dónde te lo llevamos?"
+
+Al elegir *Domicilio* en el checkout (`app/checkout.tsx`) el cliente marca **dónde vive** como en las apps de
+reparto:
+
+1. **Mis direcciones:** si ya tiene direcciones registradas, las ve como fichas; al tocar una se rellena todo
+   (etiqueta, descripción, referencia, teléfono y punto del mapa). Si no la modifica, el pedido **reutiliza esa
+   dirección** en lugar de crear una nueva por pedido; si cambia algo, se registra una dirección nueva.
+2. **Mapa (`SelectorUbicacion`):** busca una dirección (al elegir un resultado se coloca el **marcador** en ese punto),
+   usa *Mi ubicación actual* o hace la **marcación libre** tocando el mapa o arrastrando el marcador. El punto es
+   obligatorio para el domicilio y solo se fija al pulsar *Confirmar ubicación*.
+3. **Zona de entrega:** si el administrador definió un radio, el mapa dibuja el **círculo** de la zona y, al mover el
+   marcador, la app pregunta al backend (`GET /clientes/entrega/cobertura`) y muestra "Entregamos aquí · 2,3 km" o
+   "Fuera de la zona de entrega (máximo 5,0 km)"; fuera de la zona no deja confirmar el punto. La app no mide
+   distancias: presenta lo que responde el backend (`features/ubicacion/cobertura.ts`, con pruebas). El backend
+   vuelve a validar al crear y confirmar el pedido.
+4. **Referencia y teléfono:** en la misma pantalla, debajo del mapa ("Casa blanca, portón negro…").
+5. **Costo de envío:** el recargo lo informa el backend (`GET /clientes/entrega/condiciones`); la app ya no lo trae
+   escrito. La etiqueta de la dirección viene como "Casa" y se puede cambiar.
+
 ## App del repartidor
 
 Entra aquí quien tiene el permiso `delivery:mis-entregas` (rol `DELIVERY`). Todo el código está en
@@ -285,6 +305,7 @@ Su tabla de mapeo y casos de prueba están documentados en
 | Login / refresh / logout / me | `/api/v1/auth/*` | login: no; resto: sí |
 | Historial / carrito / dirección | `/api/v1/clientes/*` | sí |
 | PIN de entrega de un domicilio | `GET /clientes/pedidos/{codigo}/pin-entrega` | sí |
+| Checkout a domicilio: zona y recargo | `GET /clientes/entrega/condiciones`, `GET /clientes/entrega/cobertura?lat=&lng=`, `GET /clientes/direcciones` | sí |
 | Checkout | `POST /clientes/pedidos` → `POST /clientes/pedidos/{codigo}/confirmar` | sí |
 | Mesero: mesas y zonas | `GET /mesas` | sí |
 | Mesero: enviar pedido | `POST /pedidos` → `POST /pedidos/{codigo}/items` → `POST /pedidos/{codigo}/confirmar` (si falla, `DELETE /pedidos/{codigo}`) | sí |
@@ -323,7 +344,7 @@ key no se necesita para abrir el proyecto en Expo Go.
 ## Pendientes
 
 - Alta del repartidor desde la app (hoy por API) y su pantalla de espera de habilitación.
-- Domicilio: marcar la ubicación en el mapa como en Uber o inDrive, con el radio máximo de entrega que defina
-  el administrador, y reutilizar las direcciones guardadas en lugar de registrar una por pedido.
+- Domicilio: autocompletar la descripción de la dirección a partir del punto marcado en el mapa (hoy solo se
+  rellena al elegir un resultado de la búsqueda) y gestionar las direcciones guardadas desde el checkout.
 - Cobro de los pedidos de la app (efectivo contra entrega en el domicilio, caja en el retiro). El pago con
   tarjeta queda pendiente de la pasarela de pagos.
