@@ -560,7 +560,7 @@ Contrato de respuesta `PedidoClienteResponse` (ejemplo con 5+ campos):
 | Campo | Tipo | ¿Obligatorio? | Significado |
 |-------|------|---------------|-------------|
 | `codigo` | `string` | Sí | Código del pedido. |
-| `estado` | `string` | Sí | Estado del pedido (`BORRADOR`, `CONFIRMADO`, `EN_PREPARACION`, `LISTO`, `ENTREGADO`, `ANULADO`). |
+| `estado` | `string` | Sí | Estado del pedido (`BORRADOR`, `CONFIRMADO`, `EN_PREPARACION`, `LISTO`, `ENVIADO`, `ENTREGADO`, `ANULADO`). `ENVIADO` existe solo para pedidos a domicilio: lo marcan cocina o mesero cuando lo envían para entrega. |
 | `total` | `number (decimal)` | Sí | Total del pedido incluyendo costo de entrega. |
 | `costoEntrega` | `number (decimal)` | Sí | Recargo de entrega congelado al confirmar. |
 | `creadoAt` | `string (ISO-8601)` | Sí | Fecha y hora de creación del pedido. |

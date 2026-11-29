@@ -241,10 +241,12 @@ public class ClientesService implements Clientes {
         // Si el pedido ya está CONFIRMADO o más, confirmamos el tablet
         if (pedido.getEstado() != EstadoPedidoCliente.BORRADOR) {
             try { tablet.confirmar(pedido.getIdempotencyKey()); } catch (Exception ignored) {}
-            if (pedido.getEstado() == EstadoPedidoCliente.EN_PREPARACION || pedido.getEstado() == EstadoPedidoCliente.LISTO || pedido.getEstado() == EstadoPedidoCliente.ENTREGADO) {
+            if (pedido.getEstado() == EstadoPedidoCliente.EN_PREPARACION || pedido.getEstado() == EstadoPedidoCliente.LISTO
+                    || pedido.getEstado() == EstadoPedidoCliente.ENVIADO || pedido.getEstado() == EstadoPedidoCliente.ENTREGADO) {
                 try { tablet.marcarEnPreparacion(); } catch (Exception ignored) {}
             }
-            if (pedido.getEstado() == EstadoPedidoCliente.LISTO || pedido.getEstado() == EstadoPedidoCliente.ENTREGADO) {
+            if (pedido.getEstado() == EstadoPedidoCliente.LISTO || pedido.getEstado() == EstadoPedidoCliente.ENVIADO
+                    || pedido.getEstado() == EstadoPedidoCliente.ENTREGADO) {
                 try { tablet.marcarListo(); } catch (Exception ignored) {}
             }
         }

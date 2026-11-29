@@ -19,17 +19,24 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
  * Pedido del cliente. RF-40..45: BORRADOR -> CONFIRMADO -> EN_PREPARACION -> LISTO -> ENTREGADO.
+ * El domicilio añade ENVIADO entre LISTO y ENTREGADO y un PIN de 4 dígitos que solo conoce el cliente.
  * Transiciones en UNA sola clase (misma regla que Pedido). Idempotencia RF-41: UNIQUE(cliente_id, idempotency_key).
  */
 @Entity
 @Table(name = "pedidos_clientes", schema = "comercial")
 public class PedidoCliente extends BaseEntity {
+
+    /** Intentos fallidos de PIN que se toleran antes de bloquear la entrega. */
+    public static final int MAX_INTENTOS_PIN = 5;
+
+    private static final SecureRandom ALEATORIO = new SecureRandom();
 
     @Column(nullable = false, unique = true, length = 40)
     private String codigo;
@@ -72,6 +79,13 @@ public class PedidoCliente extends BaseEntity {
     @Convert(converter = MoneyConverter.class)
     @Column(name = "costo_entrega", nullable = false)
     private Money costoEntrega = Money.ZERO;
+
+    /** PIN de entrega (solo DOMICILIO): lo ve únicamente el cliente y se lo dice al repartidor. */
+    @Column(name = "pin_entrega", length = 4)
+    private String pinEntrega;
+
+    @Column(name = "intentos_pin", nullable = false)
+    private int intentosPin = 0;
 
     @Version
     @Column(nullable = false)
@@ -138,6 +152,10 @@ public class PedidoCliente extends BaseEntity {
         this.costoEntrega = "DOMICILIO".equals(metodoEntrega) ? recargoDomicilio : Money.ZERO;
         this.estado = EstadoPedidoCliente.CONFIRMADO;
         this.confirmadoAt = Instant.now();
+        if ("DOMICILIO".equals(metodoEntrega)) {
+            this.pinEntrega = nuevoPin();
+            this.intentosPin = 0;
+        }
     }
 
     /**
@@ -150,7 +168,8 @@ public class PedidoCliente extends BaseEntity {
     public void marcarEnPreparacion() {
         if (estado != EstadoPedidoCliente.CONFIRMADO
                 && estado != EstadoPedidoCliente.EN_PREPARACION
-                && estado != EstadoPedidoCliente.LISTO) {
+                && estado != EstadoPedidoCliente.LISTO
+                && estado != EstadoPedidoCliente.ENVIADO) {
             throw new BusinessRuleException("Solo un pedido confirmado puede pasar a preparación (estado actual: " + estado + ")");
         }
         if (estado == EstadoPedidoCliente.CONFIRMADO) {
@@ -159,7 +178,8 @@ public class PedidoCliente extends BaseEntity {
     }
 
     public void marcarListo() {
-        if (estado != EstadoPedidoCliente.EN_PREPARACION && estado != EstadoPedidoCliente.LISTO) {
+        if (estado != EstadoPedidoCliente.EN_PREPARACION && estado != EstadoPedidoCliente.LISTO
+                && estado != EstadoPedidoCliente.ENVIADO) {
             throw new BusinessRuleException("Solo un pedido en preparación puede marcarse como listo (estado actual: " + estado + ")");
         }
         if (estado == EstadoPedidoCliente.EN_PREPARACION) {
@@ -186,6 +206,57 @@ public class PedidoCliente extends BaseEntity {
             return;
         }
         entregar();
+    }
+
+    /**
+     * Cocina o mesero envían el domicilio para entrega: LISTO -> ENVIADO. Solo DOMICILIO. Idempotente sobre
+     * ENVIADO, por si se repite el toque sin red.
+     */
+    public void despachar() {
+        if (!"DOMICILIO".equals(metodoEntrega)) {
+            throw new BusinessRuleException("Solo un pedido a domicilio se envía para entrega");
+        }
+        if (estado == EstadoPedidoCliente.ENVIADO) {
+            return;
+        }
+        if (estado != EstadoPedidoCliente.LISTO) {
+            throw new BusinessRuleException("Solo un pedido listo puede enviarse para entrega (estado actual: " + estado + ")");
+        }
+        this.estado = EstadoPedidoCliente.ENVIADO;
+    }
+
+    /**
+     * El repartidor entregó el domicilio (con el PIN correcto): ENVIADO o LISTO -> ENTREGADO. LISTO se admite
+     * porque el administrador puede asignar un pedido sin despacharlo. Idempotente sobre ENTREGADO.
+     */
+    public void entregarPorRepartidor() {
+        if (!"DOMICILIO".equals(metodoEntrega)) {
+            throw new BusinessRuleException("Solo el domicilio lo entrega el repartidor");
+        }
+        if (estado == EstadoPedidoCliente.ENTREGADO) {
+            return;
+        }
+        if (estado != EstadoPedidoCliente.ENVIADO && estado != EstadoPedidoCliente.LISTO) {
+            throw new BusinessRuleException("El pedido aún no está listo para entregarse (estado actual: " + estado + ")");
+        }
+        this.estado = EstadoPedidoCliente.ENTREGADO;
+    }
+
+    /** Genera un PIN nuevo y reinicia los intentos (lo usa el administrador cuando el PIN quedó bloqueado). */
+    public void restablecerPin() {
+        if (!"DOMICILIO".equals(metodoEntrega)) {
+            throw new BusinessRuleException("Solo un pedido a domicilio tiene PIN de entrega");
+        }
+        this.pinEntrega = nuevoPin();
+        this.intentosPin = 0;
+    }
+
+    public boolean pinBloqueado() {
+        return intentosPin >= MAX_INTENTOS_PIN;
+    }
+
+    private static String nuevoPin() {
+        return String.format("%04d", ALEATORIO.nextInt(10_000));
     }
 
     public void anular() {
@@ -224,6 +295,8 @@ public class PedidoCliente extends BaseEntity {
         this.lng = lng;
     }
     public EstadoPedidoCliente getEstado() { return estado; }
+    public String getPinEntrega() { return pinEntrega; }
+    public int getIntentosPin() { return intentosPin; }
     public String getIdempotencyKey() { return idempotencyKey; }
     public Money getCostoEntrega() { return costoEntrega == null ? Money.ZERO : costoEntrega; }
     public Long getVersion() { return version; }
