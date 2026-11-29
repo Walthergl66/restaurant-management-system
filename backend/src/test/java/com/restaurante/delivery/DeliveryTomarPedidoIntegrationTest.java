@@ -265,10 +265,15 @@ class DeliveryTomarPedidoIntegrationTest extends AbstractIntegracionApi {
         long paradaId = paradaListaParaEntregar(r, p);
         String correcto = pinDe(p.id);
 
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 4; i++) {
             entregarConPin(r.token, paradaId, "k-" + i, otroPin(correcto))
-                    .andExpect(status().isUnprocessableEntity());
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Te quedan " + (4 - i) + " intentos")));
         }
+        // El quinto fallo ya avisa que quedó bloqueado (no "te quedan 0 intentos").
+        entregarConPin(r.token, paradaId, "k-4", otroPin(correcto))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("bloqueado")));
         // Bloqueado: ni siquiera el PIN correcto entrega.
         entregarConPin(r.token, paradaId, "k-ok", correcto)
                 .andExpect(status().isUnprocessableEntity())

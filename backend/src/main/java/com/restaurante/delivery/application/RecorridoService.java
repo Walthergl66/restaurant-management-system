@@ -349,8 +349,9 @@ public class RecorridoService {
         VerificacionPin verificacion = clientes.verificarPin(pedidoClienteId, pin);
         switch (verificacion.resultado()) {
             case CORRECTO -> { }
-            case INCORRECTO -> throw new BusinessRuleException("PIN incorrecto. Te quedan "
-                    + verificacion.intentosRestantes() + " intentos");
+            case INCORRECTO -> throw new BusinessRuleException(verificacion.intentosRestantes() > 0
+                    ? "PIN incorrecto. Te quedan " + verificacion.intentosRestantes() + " intentos"
+                    : "PIN bloqueado por demasiados intentos: registra una incidencia o pide al restaurante que lo restablezca");
             case BLOQUEADO -> throw new BusinessRuleException(
                     "PIN bloqueado por demasiados intentos: registra una incidencia o pide al restaurante que lo restablezca");
         }

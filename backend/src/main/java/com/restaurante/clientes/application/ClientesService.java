@@ -169,6 +169,10 @@ public class ClientesService implements Clientes {
         String metodoEntrega = validarMetodoEntrega(request.metodoEntrega());
 
         if ("DOMICILIO".equals(metodoEntrega)) {
+            // El repartidor solo cobra efectivo y la transferencia la verifica el cajero: otro método no lo cobraría nadie.
+            if (!Set.of("EFECTIVO", "TRANSFERENCIA").contains(metodoPago)) {
+                throw new BusinessRuleException("Un domicilio solo se puede pagar en efectivo o con transferencia");
+            }
             if (request.direccionId() == null) {
                 throw new BusinessRuleException("La dirección es obligatoria para domicilio");
             }

@@ -210,6 +210,28 @@ class RendicionEfectivoIntegrationTest extends AbstractIntegracionApi {
     }
 
     @Test
+    void unEfectivoRecibidoEnCeroNoCuentaComoVentaEnLosReportes() throws Exception {
+        Repartidor r = repartidorConToken();
+        Pedido p = pedidoEnviado("EFECTIVO", "5.00");
+        entregar(r.token, paradaParaEntregar(r, p), pinDe(p.id)).andExpect(status().isOk());
+        long cobroId = cobroPorRendirDe(r.correo);
+        abrirCaja();
+        String consulta = "?desde=" + Instant.now().minus(1, ChronoUnit.MINUTES) + "&hasta=" + Instant.now().plus(1, ChronoUnit.HOURS);
+        int ventasAntes = objectMapper.readTree(mockMvc.perform(get("/api/v1/reportes/ventas" + consulta)
+                .header("Authorization", "Bearer " + adminToken)).andReturn().getResponse().getContentAsString()).path("numeroVentas").asInt();
+
+        mockMvc.perform(post("/api/v1/cobros/rendiciones/" + cobroId + "/recibir")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"montoRecibido\":0,\"motivo\":\"El repartidor perdió el dinero\"}"))
+                .andExpect(status().isOk());
+
+        int ventasDespues = objectMapper.readTree(mockMvc.perform(get("/api/v1/reportes/ventas" + consulta)
+                .header("Authorization", "Bearer " + adminToken)).andReturn().getResponse().getContentAsString()).path("numeroVentas").asInt();
+        Assertions.assertEquals(ventasAntes, ventasDespues, "sin dinero recibido no hay venta que contar");
+    }
+
+    @Test
     void elCajeroNoPuedeSaltarseLaRendicionCobrandoElPedidoEnCaja() throws Exception {
         Repartidor r = repartidorConToken();
         Pedido p = pedidoEnviado("EFECTIVO", "7.00");

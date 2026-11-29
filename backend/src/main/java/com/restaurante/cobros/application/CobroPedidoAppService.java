@@ -63,6 +63,8 @@ public class CobroPedidoAppService implements EstadoCobroPedido, CobrosPedidoApp
     @Transactional(readOnly = true)
     public List<CobrosPedidoApp.CobroPagado> cobrosPagadosEnPeriodo(java.time.Instant desde, java.time.Instant hasta) {
         return cobros.findByEstadoAndPagadoAtBetweenOrderByPagadoAtAsc(EstadoCobro.PAGADO, desde, hasta).stream()
+                // Un efectivo recibido en 0 (dinero perdido) no es una venta: no entró dinero a la caja.
+                .filter(c -> c.getMontoRecibido().getAmount().signum() > 0)
                 .map(c -> new CobrosPedidoApp.CobroPagado(c.getPedidoClienteId(), c.getMetodo(),
                         c.getMontoRecibido().getAmount(), c.getPagadoAt()))
                 .toList();
