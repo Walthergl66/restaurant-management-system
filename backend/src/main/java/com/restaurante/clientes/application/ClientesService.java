@@ -6,6 +6,7 @@ import com.restaurante.catalogo.ProductoParaPedido;
 import com.restaurante.clientes.CarritoClienteSPI;
 import com.restaurante.clientes.ClientePerfilSPI;
 import com.restaurante.clientes.Clientes;
+import com.restaurante.clientes.CoberturaDomicilio;
 import com.restaurante.clientes.DireccionClienteSPI;
 import com.restaurante.clientes.MetodoPagoClienteSPI;
 import com.restaurante.clientes.PedidoClienteConfirmado;
@@ -62,6 +63,7 @@ public class ClientesService implements Clientes {
     private final OutboxRepository outboxRepository;
     private final ClientesDeliveryProperties deliveryProperties;
     private final RegistroIntentosPin registroIntentosPin;
+    private final CoberturaDomicilio coberturaDomicilio;
 
     public ClientesService(PedidoClienteRepository pedidoRepository,
                            ClienteRepository clienteRepository,
@@ -72,7 +74,8 @@ public class ClientesService implements Clientes {
                            ApplicationEventPublisher eventPublisher,
                            OutboxRepository outboxRepository,
                            ClientesDeliveryProperties deliveryProperties,
-                           RegistroIntentosPin registroIntentosPin) {
+                           RegistroIntentosPin registroIntentosPin,
+                           CoberturaDomicilio coberturaDomicilio) {
         this.pedidoRepository = pedidoRepository;
         this.clienteRepository = clienteRepository;
         this.direccionRepository = direccionRepository;
@@ -83,6 +86,22 @@ public class ClientesService implements Clientes {
         this.outboxRepository = outboxRepository;
         this.deliveryProperties = deliveryProperties;
         this.registroIntentosPin = registroIntentosPin;
+        this.coberturaDomicilio = coberturaDomicilio;
+    }
+
+    /**
+     * Un domicilio solo se atiende dentro de la zona que define el administrador. Sin radio configurado no hay
+     * límite; con radio, el cliente debe haber marcado su ubicación en el mapa y estar dentro.
+     */
+    private void validarCobertura(BigDecimal lat, BigDecimal lng) {
+        CoberturaDomicilio.EvaluacionCobertura evaluacion = coberturaDomicilio.evaluar(lat, lng);
+        if (evaluacion.sinPunto()) {
+            throw new BusinessRuleException("Marca tu ubicación en el mapa para verificar la zona de entrega");
+        }
+        if (!evaluacion.dentro()) {
+            throw new BusinessRuleException("Tu dirección está fuera de la zona de entrega (máximo "
+                    + evaluacion.radioKm().stripTrailingZeros().toPlainString() + " km)");
+        }
     }
 
     /** Recargo de domicilio configurado (app.delivery.recargo-domicilio). */
@@ -148,6 +167,7 @@ public class ClientesService implements Clientes {
             if (!dir.getClienteId().equals(clienteId)) {
                 throw new BusinessRuleException("La dirección no pertenece al cliente");
             }
+            validarCobertura(dir.getLat(), dir.getLng());
         }
 
         if (request.items() == null || request.items().isEmpty()) {
@@ -223,6 +243,10 @@ public class ClientesService implements Clientes {
             throw new ConflictException("La clave de confirmación no coincide con la del pedido (RF-41)");
         }
 
+        if ("DOMICILIO".equals(pedido.getMetodoEntrega())) {
+            // La zona pudo cambiar desde que se creó el borrador.
+            validarCobertura(pedido.getLat(), pedido.getLng());
+        }
         pedido.confirmar(clave, recargoDomicilio());
         pedidoRepository.save(pedido);
         publicarConfirmado(pedido);

@@ -99,6 +99,20 @@ public class ConfigRestauranteService {
     }
 
     /**
+     * Fija el radio máximo de entrega a domicilio (km, en línea recta desde el restaurante) o lo quita con null.
+     * Exige la ubicación del restaurante ya marcada. Queda auditado.
+     */
+    public ConfigRestauranteResumen fijarRadio(BigDecimal radioKm, String actor) {
+        ConfigRestaurante config = exigirConfig();
+        config.fijarRadio(radioKm);
+        configs.save(config);
+        auditar("CONFIG_RESTAURANTE_RADIO", Map.of(
+                "radioKm", config.getRadioMaxKm() != null ? config.getRadioMaxKm().toPlainString() : "sin límite",
+                "actor", actor != null ? actor : "sistema"));
+        return ConfigRestauranteResumen.de(config);
+    }
+
+    /**
      * Origen de las rutas de reparto: la coordenada configurada del restaurante.
      * Fail-closed si no hay coordenadas (igual que antes con env vars): no se
      * inventa una ubicación. Reemplaza a {@code DeliveryOrigenProperties.comoCoordenada()}.

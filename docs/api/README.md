@@ -261,6 +261,32 @@ ambos o el administrador la resolvió) y `FALLIDA`. El seguimiento distingue la 
 - `GET /api/v1/clientes/geocodificar?texto=` (`clientes:carrito-gestionar`): candidatos
   `{descripcion, lat, lng}` para el checkout del cliente.
 
+**Zona de entrega (radio máximo)**
+
+El administrador define **hasta dónde se entrega**: un radio en kilómetros, medido en **línea recta** desde la
+ubicación del restaurante (el mismo círculo que se dibuja en el mapa; no depende de ORS). Se configura una vez y
+se puede editar cuando quiera; **sin radio no hay límite**.
+
+| Operación | Endpoint | Permiso |
+|---|---|---|
+| Fijar o quitar el radio | `PUT /api/v1/delivery/config-restaurante/cobertura` `{radioKm}` (`null` quita el límite) | `delivery:config-gestionar` |
+| Condiciones de entrega para el checkout | `GET /api/v1/clientes/entrega/condiciones` → `{recargoDomicilio, radioKm, origenLat, origenLng}` | `clientes:carrito-gestionar` |
+| ¿Se entrega en este punto del mapa? | `GET /api/v1/clientes/entrega/cobertura?lat=&lng=` → `{dentro, distanciaKm, radioKm}` | `clientes:carrito-gestionar` |
+
+Reglas:
+
+- El radio debe estar entre 0,01 y 500 km, y exige la **ubicación del restaurante ya marcada** en el mapa (si no,
+  **422** "Primero marca la ubicación del restaurante en el mapa"). Cada cambio queda auditado. La respuesta de
+  `GET /config-restaurante` incluye `radioMaxKm`.
+- `condiciones` informa el recargo siempre y el radio y el origen **solo si hay una zona activa**; sin límite van
+  omitidos y la app no dibuja ningún círculo.
+- La zona se aplica **al crear y al confirmar** un pedido a domicilio (el administrador puede cambiarla entre
+  ambos pasos): fuera del radio responde **422** "Tu dirección está fuera de la zona de entrega (máximo N km)", y con
+  la zona activa un domicilio **sin ubicación marcada** responde **422** "Marca tu ubicación en el mapa para
+  verificar la zona de entrega". El retiro no depende de la zona.
+- Si cambia la dirección del restaurante, sus coordenadas se invalidan: mientras no se vuelvan a marcar, el radio
+  no puede medirse y no se aplica límite.
+
 **Estados**
 
 | Concepto | Valores |
@@ -273,8 +299,7 @@ ambos o el administrador la resolvió) y `FALLIDA`. El seguimiento distingue la 
 Comportamiento actual y límites: al entregar con el PIN correcto, el **pedido** pasa a `ENTREGADO`; la doble
 confirmación (`VERIFICADA`) es un concepto aparte y sigue dependiendo de que el cliente confirme. El recargo de
 domicilio es fijo (`DELIVERY_RECARGO_DOMICILIO`). La cola de entregas sin conexión de la app se retira con el PIN
-(sin conexión no se puede verificar). Siguen **pendientes**: el radio máximo de entrega y el cobro de los
-pedidos de la app.
+(sin conexión no se puede verificar). Sigue **pendiente**: el cobro de los pedidos de la app.
 
 ### Imágenes y videos del catálogo
 

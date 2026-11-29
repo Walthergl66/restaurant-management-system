@@ -34,7 +34,8 @@ contenedor backend; la URL pública también debe ser alcanzable por el navegado
 El módulo de **delivery** calcula rutas con OpenRouteService desde el backend (`ORS_API_KEY`, `ORS_BASE_URL`,
 `ORS_TIMEOUT_MS` en `backend/.env`); la clave no se expone a la web ni a la app. Sin clave, o sin la ubicación del
 restaurante configurada en el panel *Entregas*, los endpoints de rutas responden **503**. El recargo de
-domicilio es fijo y se configura con `DELIVERY_RECARGO_DOMICILIO` (por defecto 1,50). Cuántos pedidos puede
+domicilio es fijo y se configura con `DELIVERY_RECARGO_DOMICILIO` (por defecto 1,50). El **radio máximo de
+entrega** lo define el administrador en el panel *Entregas* (no es una variable de entorno). Cuántos pedidos puede
 tener un repartidor sin entregar antes de tomar otro se configura con `DELIVERY_MAX_ASIGNACIONES_ACTIVAS` (por
 defecto 3).
 
@@ -51,6 +52,7 @@ respaldo (`database/backup.sh`) y, si puedes, pruébalas primero en una copia
 | `V23__mesas_ocupadas_backfill.sql` | Marca `OCUPADA` las mesas que ya tenían una cuenta abierta. |
 | `V24__pedido_cliente_enviado_y_pin.sql` | Añade el estado `ENVIADO` y las columnas `pin_entrega` e `intentos_pin` a `comercial.pedidos_clientes`; pasa a `ENTREGADO` los domicilios que el repartidor ya entregó (seguían en `LISTO`) y genera un PIN a los domicilios en curso. Idempotente. |
 | `V25__permiso_despachar.sql` | Crea el permiso `pedidos:despachar` y lo concede a `ADMIN`, `COCINA` y `MESERO`. |
+| `V26__radio_cobertura.sql` | Añade `delivery.config_restaurante.radio_max_km` (nulo = sin límite, máximo 500). |
 
 Una migración ya aplicada no se edita: si hay que corregirla, se restaura la base desde el respaldo o se
 crea una versión nueva.
