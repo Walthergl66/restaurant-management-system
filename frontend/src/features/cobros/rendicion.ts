@@ -33,3 +33,13 @@ export function totalDeRendiciones(grupos: { total: number }[]): number {
 export function etiquetaEntrega(entrega: string): string {
   return entrega === 'DOMICILIO' ? 'Domicilio' : 'Retiro en el local'
 }
+
+/** Métodos con los que el cajero puede cobrar en caja: los habilitados, menos el efectivo de un domicilio (lo cobra el repartidor). */
+export function metodosParaCobrar(entrega: string, habilitados: string[]): string[] {
+  return ['EFECTIVO', 'TRANSFERENCIA'].filter(m => habilitados.includes(m) && !(entrega === 'DOMICILIO' && m === 'EFECTIVO'))
+}
+
+/** Método que se propone al cobrar: el que eligió el cliente si se puede usar; si no, el primero disponible ('' si no hay). */
+export function metodoInicial(elegidoPorCliente: string, disponibles: string[]): string {
+  return disponibles.includes(elegidoPorCliente) ? elegidoPorCliente : (disponibles[0] ?? '')
+}

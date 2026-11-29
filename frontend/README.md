@@ -197,7 +197,7 @@ decisión: bloqueo por canal en el backend)*.
   Cada cuenta indica **quién la atendió** (el mesero que la abrió; campo `atendidoPor`).
 - **Cobros de la app** (`/cobros`, permisos `pagos:cobrar` y `pagos:rendiciones-ver`): el cajero ve los pedidos de la
   app por cobrar en caja (retiros y domicilios con transferencia sin verificar) y los cobra eligiendo el método
-  (la transferencia pide referencia); el importe sale del pedido. Debajo, el **efectivo por rendir** de cada repartidor
+  (la transferencia pide referencia; el efectivo de un domicilio no se ofrece porque lo cobra el repartidor); el importe sale del pedido. Debajo, el **efectivo por rendir** de cada repartidor
   (lo que cobró contra entrega): el cajero lo marca recibido con `pagos:rendiciones` (si el monto difiere, indica el
   motivo) y entra a la caja abierta. El mesero lo ve en solo lectura.
 - **Mesas:** además de las zonas, cada mesa muestra su estado de servicio (Libre u Ocupada).

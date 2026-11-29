@@ -6,7 +6,7 @@ import ts from 'typescript'
 const { outputText } = ts.transpileModule(readFileSync(new URL('./rendicion.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 })
-const { interpretarRecepcion, totalDeRendiciones, etiquetaEntrega } =
+const { interpretarRecepcion, totalDeRendiciones, etiquetaEntrega, metodosParaCobrar, metodoInicial } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
 
 test('un monto vacío significa "recibí lo cobrado" y no pide motivo', () => {
@@ -37,6 +37,18 @@ test('rechaza montos que no son números o son negativos', () => {
 test('el total de las rendiciones suma lo que debe cada repartidor', () => {
   assert.equal(totalDeRendiciones([]), 0)
   assert.equal(totalDeRendiciones([{ total: 10.5 }, { total: 4.25 }]), 14.75)
+})
+
+test('en caja se cobra con los métodos habilitados; el efectivo de un domicilio lo cobra el repartidor', () => {
+  assert.deepEqual(metodosParaCobrar('RETIRAR', ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA']), ['EFECTIVO', 'TRANSFERENCIA'])
+  assert.deepEqual(metodosParaCobrar('DOMICILIO', ['EFECTIVO', 'TRANSFERENCIA']), ['TRANSFERENCIA'])
+  assert.deepEqual(metodosParaCobrar('RETIRAR', []), [])
+})
+
+test('el método inicial es el que eligió el cliente si se puede usar; si no, el primero disponible', () => {
+  assert.equal(metodoInicial('TRANSFERENCIA', ['EFECTIVO', 'TRANSFERENCIA']), 'TRANSFERENCIA')
+  assert.equal(metodoInicial('EFECTIVO', ['TRANSFERENCIA']), 'TRANSFERENCIA')
+  assert.equal(metodoInicial('EFECTIVO', []), '')
 })
 
 test('etiquetas de entrega y de cómo pagó el cliente', () => {

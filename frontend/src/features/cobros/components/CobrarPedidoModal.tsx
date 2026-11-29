@@ -4,7 +4,7 @@ import { Check, X } from 'lucide-react'
 import { fmt } from '@/shared/lib/utils'
 import { useMetodosPago } from '@/features/cuentas'
 import { useCobrarPedido } from '../hooks'
-import { etiquetaEntrega } from '../rendicion'
+import { etiquetaEntrega, metodoInicial, metodosParaCobrar } from '../rendicion'
 import type { PedidoPorCobrar } from '../types'
 
 const ETIQUETA_METODO: Record<string, string> = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia' }
@@ -14,14 +14,16 @@ const ETIQUETA_METODO: Record<string, string> = { EFECTIVO: 'Efectivo', TRANSFER
  * cliente y, si es transferencia, anota la referencia. Los métodos son los que el backend tiene habilitados.
  */
 export default function CobrarPedidoModal({ pedido, onClose }: { pedido: PedidoPorCobrar; onClose: () => void }) {
-  const { data: habilitados = ['EFECTIVO'] } = useMetodosPago()
-  const opciones = Object.keys(ETIQUETA_METODO).filter(m => habilitados.includes(m))
-  const [metodo, setMetodo] = useState(opciones.includes(pedido.metodoPago) ? pedido.metodoPago : opciones[0] ?? 'EFECTIVO')
+  // Hasta que el backend informe los métodos habilitados no se propone ninguno (evita cobrar con uno equivocado).
+  const { data: habilitados, isLoading } = useMetodosPago()
+  const opciones = metodosParaCobrar(pedido.metodoEntrega, habilitados ?? [])
+  const [elegido, setElegido] = useState<string | null>(null)
+  const metodo = elegido && opciones.includes(elegido) ? elegido : metodoInicial(pedido.metodoPago, opciones)
   const [referencia, setReferencia] = useState('')
   const cobrar = useCobrarPedido({ onCobrado: onClose })
 
   const necesitaReferencia = metodo === 'TRANSFERENCIA'
-  const puedeConfirmar = !cobrar.isPending && (!necesitaReferencia || referencia.trim() !== '')
+  const puedeConfirmar = !cobrar.isPending && metodo !== '' && (!necesitaReferencia || referencia.trim() !== '')
 
   return (
     <div className="overlay">
@@ -36,7 +38,9 @@ export default function CobrarPedidoModal({ pedido, onClose }: { pedido: PedidoP
         <p style={{ fontSize: 32, fontWeight: 900, color: 'var(--yellow)', marginBottom: 16 }}>{fmt(pedido.total)}</p>
 
         <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)', letterSpacing: 1, textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Método de pago</label>
-        <select value={metodo} onChange={e => setMetodo(e.target.value)} className="input" style={{ marginBottom: 12 }}>
+        <select value={metodo} onChange={e => setElegido(e.target.value)} className="input" style={{ marginBottom: 12 }} disabled={isLoading || opciones.length === 0}>
+          {isLoading && <option value="">Cargando métodos…</option>}
+          {!isLoading && opciones.length === 0 && <option value="">Sin métodos disponibles</option>}
           {opciones.map(m => <option key={m} value={m}>{ETIQUETA_METODO[m]}</option>)}
         </select>
 
