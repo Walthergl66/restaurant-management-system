@@ -255,6 +255,96 @@ class ComandasIntegrationTest extends AbstractIntegracionApi {
         assertTrue(comanda.path("entrega").isMissingNode(), "un pedido de salón no tiene forma de entrega");
     }
 
+    @Test
+    void ordenDeImpresionIncluyeLineasMesaYCanal() throws Exception {
+        long area = crearArea("Ticket " + System.nanoTime() % 100000);
+        long productoA = crearProductoConArea("Plato Ticket", "9.00", area);
+        long productoB = crearProductoConArea("Bebida Ticket", "2.00", area);
+        long extra = crearExtra("queso ticket", "1.00");
+        long mesaId = crearMesa();
+        String codigo = "TICKET-" + System.nanoTime();
+        crearBorrador(mesaId, codigo);
+        postItem(codigo, productoA, 2, extra, null, "bien cocido");
+        postItem(codigo, productoB, 1, null, null, null);
+        confirmar(codigo, "key-ticket-" + System.nanoTime());
+
+        int numeroMesa = objectMapper.readTree(mockMvc.perform(get("/api/v1/mesas/" + mesaId)
+                        .header("Authorization", "Bearer " + administradorToken))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("numero").asInt();
+
+        JsonNode orden = buscarPendientes(codigo).get(0);
+        assertEquals("ORDEN", orden.path("tipo").asText());
+        assertEquals("SALON", orden.path("canal").asText());
+        assertEquals(numeroMesa, orden.path("mesaNumero").asInt());
+        assertTrue(orden.path("entrega").isMissingNode());
+        assertEquals(false, orden.path("reimpresion").asBoolean(true));
+        JsonNode lineas = orden.path("lineas");
+        assertEquals(2, lineas.size());
+        JsonNode conExtra = lineas.get(0).path("nombreProducto").asText().startsWith("Plato Ticket")
+                ? lineas.get(0) : lineas.get(1);
+        assertEquals(2, conExtra.path("cantidad").asInt());
+        assertTrue(conExtra.path("extras").asText().contains("Queso ticket"));
+        assertEquals("bien cocido", conExtra.path("observaciones").asText());
+    }
+
+    @Test
+    void laOrdenDeUnaCancelacionIndicaElTipo() throws Exception {
+        long area = crearArea("Ticket cancel " + System.nanoTime() % 100000);
+        long producto = crearProductoConArea("Plato Ticket Cancel", "10.00", area);
+        long mesaId = crearMesa();
+        String codigo = "TKT-CAN-" + System.nanoTime();
+        crearBorrador(mesaId, codigo);
+        long lineaId = itemId(postItemConRespuesta(codigo, producto, 2));
+        confirmar(codigo, "key-tkt-can-" + System.nanoTime());
+        solicitarAnulacion(codigo, lineaId, 1, "cambio de opinión");
+        aprobarAnulacionDesdeMesa(codigo, lineaId);
+
+        long cancelacion = comandaDe(codigo, "CANCELACION");
+        int numero = objectMapper.readTree(mockMvc.perform(get("/api/v1/comandas/" + cancelacion)
+                        .header("Authorization", "Bearer " + cocineroToken))
+                .andReturn().getResponse().getContentAsString()).path("numeroComanda").asInt();
+        JsonNode orden = null;
+        for (JsonNode o : buscarPendientes(codigo)) {
+            if (o.path("numeroComanda").asInt() == numero) {
+                orden = o;
+            }
+        }
+        assertTrue(orden != null, "la cancelación genera su orden de impresión");
+        assertEquals("CANCELACION", orden.path("tipo").asText());
+        assertEquals(1, orden.path("lineas").size());
+    }
+
+    @Test
+    void reimprimirMarcaLaOrdenComoReimpresion() throws Exception {
+        long area = crearArea("Ticket reimp " + System.nanoTime() % 100000);
+        long producto = crearProductoConArea("Plato Reimp", "7.00", area);
+        long mesaId = crearMesa();
+        String codigo = "TKT-REIMP-" + System.nanoTime();
+        crearBorrador(mesaId, codigo);
+        postItem(codigo, producto, 1, null, null, null);
+        confirmar(codigo, "key-tkt-reimp-" + System.nanoTime());
+        long comandaId = buscar(codigo, null).path(0).path("id").asLong();
+
+        mockMvc.perform(post("/api/v1/comandas/" + comandaId + "/reimprimir")
+                        .header("Authorization", "Bearer " + cocineroToken))
+                .andExpect(status().isOk());
+
+        JsonNode pendientes = buscarPendientes(codigo);
+        assertEquals(2, pendientes.size());
+        long originales = 0;
+        long reimpresas = 0;
+        for (JsonNode o : pendientes) {
+            if (o.path("reimpresion").asBoolean()) {
+                reimpresas++;
+            } else {
+                originales++;
+            }
+            assertEquals(1, o.path("lineas").size());
+        }
+        assertEquals(1, originales);
+        assertEquals(1, reimpresas);
+    }
+
     /** "Listo" en una comanda de cancelación significa "enterado": no exige pasar por preparación. */
     @Test
     void laCancelacionSePuedeDarPorEnteradaSinPasarPorPreparacion() throws Exception {

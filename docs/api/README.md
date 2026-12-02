@@ -101,6 +101,13 @@ Mesas (`/api/v1/mesas`):
 - Cada comanda incluye, además de sus líneas: `mesaNumero` (solo en pedidos de salón), `canal`
   (`SALON` o `APP`) y `entrega` (`RETIRAR` o `DOMICILIO`, solo en pedidos de la app). Los campos nulos se
   omiten del JSON.
+- `GET /api/v1/comandas/impresion/pendientes` (`comandas:ver`): órdenes de impresión para el agente local. Además de
+  `{id, pedidoCodigo, numeroComanda, areaId, areaNombre, evento, intentos, creadaAt}`, cada orden trae el contenido del
+  ticket: `tipo` (`ORDEN` o `CANCELACION`), `canal` (`SALON` o `APP`), `mesaNumero` (solo salón), `entrega` (`RETIRAR` o
+  `DOMICILIO`, solo app), `reimpresion` (`true` si la orden nació de `POST /comandas/{id}/reimprimir`, cuyo `evento` es
+  `comanda.reimpresion`; las originales conservan `comanda.impresion`) y `lineas` (`productoId`, `nombreProducto`,
+  `cantidad`, `extras`, `ingredientes`, `observaciones`, `orden`). Si la comanda ya no existe, los campos del ticket se
+  omiten (salvo `reimpresion`). Los endpoints `enviado` y `error` no cambian.
 - `POST /api/v1/comandas/{id}/en-preparacion` (`pedidos:estado-preparacion`) y
   `POST /api/v1/comandas/{id}/listo` (`pedidos:estado-listo`). Una comanda de **orden** debe pasar por
   preparación antes de `LISTO`; una de **cancelación** (generada al aprobar una anulación) se da por

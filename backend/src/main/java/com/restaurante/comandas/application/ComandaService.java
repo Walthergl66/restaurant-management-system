@@ -92,7 +92,7 @@ public class ComandaService {
                 comanda.getNumeroComanda(),
                 comanda.getAreaId(),
                 comanda.getAreaNombre(),
-                GeneradorComandas.EVENTO_IMPRESION));
+                GeneradorComandas.EVENTO_REIMPRESION));
         return aRespuesta(comanda, new HashMap<>());
     }
 
@@ -102,7 +102,13 @@ public class ComandaService {
                 GeneradorComandas.TIPO_OUTBOX,
                 List.of(EstadoOutbox.PENDIENTE),
                 PageRequest.of(0, TAMANO_LOTE_IMPRESION));
-        return pendientes.stream().map(ImpresionResponse::from).toList();
+        Map<String, Origen> origenes = new HashMap<>();
+        return pendientes.stream().map(evento -> {
+            ComandaResponse comanda = evento.getNumeroComanda() == null ? null
+                    : comandaRepository.findByNumeroComandaConLineas(evento.getNumeroComanda())
+                            .map(c -> aRespuesta(c, origenes)).orElse(null);
+            return ImpresionResponse.from(evento, comanda);
+        }).toList();
     }
 
     /**

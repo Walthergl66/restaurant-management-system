@@ -244,6 +244,21 @@ class ComandasClienteIntegrationTest extends AbstractIntegracionApi {
         assertEquals("DOMICILIO", comanda.path("entrega").asText());
     }
 
+    @Test
+    void ordenDeUnPedidoDeLaAppIncluyeLaEntrega() throws Exception {
+        long area = crearArea("Ticket app");
+        long producto = crearProductoConArea("Plato Ticket App", "7.00", area);
+        String codigo = "CLI-TKT-" + System.nanoTime();
+        crearYConfirmarDomicilio(codigo, producto);
+
+        JsonNode orden = buscarPendientes(codigo).get(0);
+        assertEquals("ORDEN", orden.path("tipo").asText());
+        assertEquals("APP", orden.path("canal").asText());
+        assertEquals("DOMICILIO", orden.path("entrega").asText());
+        assertTrue(orden.path("mesaNumero").isMissingNode());
+        assertEquals(1, orden.path("lineas").size());
+    }
+
     // ---------------------------------------------------------------
     // Entrega en el mostrador (retiro): mesero o cocina, sin PIN
     // ---------------------------------------------------------------
