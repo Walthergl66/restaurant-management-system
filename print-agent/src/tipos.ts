@@ -22,10 +22,11 @@ export interface OrdenImpresion {
   intentos: number;
   /** Instante ISO-8601. */
   creadaAt: string;
-  tipo: 'ORDEN' | 'CANCELACION';
-  canal: 'SALON' | 'APP';
+  /** Ausente si la comanda ya no existe (el backend omite los campos nulos). */
+  tipo?: 'ORDEN' | 'CANCELACION';
+  canal?: 'SALON' | 'APP';
   mesaNumero?: number;
   entrega?: 'RETIRAR' | 'DOMICILIO';
   reimpresion: boolean;
-  lineas: LineaImpresion[];
+  lineas?: LineaImpresion[];
 }

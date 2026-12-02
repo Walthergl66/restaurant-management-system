@@ -82,7 +82,27 @@ test('ticketDeLaAppMuestraDomicilioORetirar', () => {
 test('ticketDeCancelacionLlevaElAviso', () => {
   const b = construirTicket(orden({ tipo: 'CANCELACION' }));
   assert.ok(texto(b).includes('*** CANCELADO ***'));
-  assert.ok(contiene(b, [0x1d, 0x21, 0x11]));
+  // doble alto: solo se emite en cancelación
+  assert.ok(contiene(b, [0x1d, 0x21, 0x01]));
+  assert.ok(!contiene(construirTicket(orden()), [0x1d, 0x21, 0x01]));
+});
+
+test('unaOrdenHuerfanaSinDetalleImprimeUnTicketMinimoYNoLanza', () => {
+  const huerfana = orden();
+  delete huerfana.tipo;
+  delete huerfana.canal;
+  delete huerfana.mesaNumero;
+  delete huerfana.lineas;
+  const b = construirTicket(huerfana);
+  const t = texto(b);
+  for (const e of ['COCINA', '#0042', 'Pedido P-100', 'SIN DETALLE: la comanda ya no', 'existe']) {
+    assert.ok(t.includes(e), e);
+  }
+  assert.deepEqual([...b.slice(-3)], [0x1d, 0x56, 0x00]);
+});
+
+test('unCanalAusenteNoImprimeMesa', () => {
+  assert.ok(!texto(construirTicket(orden({ canal: undefined }))).includes('Mesa'));
 });
 
 test('ticketDeReimpresionLoIndica', () => {

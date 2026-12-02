@@ -60,3 +60,16 @@ Ticket de reimpresión (aviso bajo el número, el resto igual):
 ```
 
 Los nombres largos se parten sin cortar palabras y las líneas de continuación van sangradas; una palabra de más de 32 letras se corta en 32.
+
+Orden sin detalle (la comanda ya no existe en el backend; llega sin tipo, canal ni líneas). Se imprime un ticket mínimo, sin mesa ni destino, y se corta:
+
+```
+|            COCINA              |
+|             #0042              |
+| Pedido P-100                   |
+| 01/12/2026 18:30               |
+| ------------------------------ |
+| SIN DETALLE: la comanda ya no  |
+| existe                         |
+| ------------------------------ |
+```

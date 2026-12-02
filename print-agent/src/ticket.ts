@@ -89,15 +89,18 @@ export function construirTicket(orden: OrdenImpresion): Uint8Array {
 
   const destino = orden.canal === 'APP'
     ? (orden.entrega === 'DOMICILIO' ? 'Domicilio' : orden.entrega === 'RETIRAR' ? 'Retirar' : 'App')
-    : `Mesa ${orden.mesaNumero ?? '-'}`;
-  bytes(negrita(true));
-  linea(destino);
-  bytes(negrita(false));
+    : orden.canal === 'SALON' ? `Mesa ${orden.mesaNumero ?? '-'}` : null;
+  if (destino) {
+    bytes(negrita(true));
+    linea(destino);
+    bytes(negrita(false));
+  }
   linea(`Pedido ${limpiar(orden.pedidoCodigo)}`);
   linea(formatearFecha(orden.creadaAt));
   linea('-'.repeat(ANCHO));
 
-  const lineas = [...orden.lineas].sort((a, b) => a.orden - b.orden);
+  if (!orden.lineas) for (const t of partirLinea('SIN DETALLE: la comanda ya no existe')) linea(t);
+  const lineas = [...(orden.lineas ?? [])].sort((a, b) => a.orden - b.orden);
   for (const l of lineas) {
     bytes(negrita(true));
     for (const t of partirLinea(`${l.cantidad} x ${limpiar(l.nombreProducto)}`, ANCHO, 4)) linea(t);
