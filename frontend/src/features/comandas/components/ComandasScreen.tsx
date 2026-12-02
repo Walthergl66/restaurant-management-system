@@ -67,7 +67,7 @@ export default function ComandasScreen() {
 
                   {items.length === 0
                     ? <p style={{ fontSize:12, color:'var(--dim)', textAlign:'center', padding:'24px 0' }}>Sin comandas</p>
-                    : items.map(cmd => <ComandaTarjeta key={cmd.id} comanda={cmd} puedeReimprimir={puedeReimprimir} onReimprimir={() => reimprimir.mutate(cmd.id)} />)
+                    : items.map(cmd => <ComandaTarjeta key={cmd.id} comanda={cmd} puedeReimprimir={puedeReimprimir} reimprimiendo={reimprimir.isPending && reimprimir.variables === cmd.id} onReimprimir={() => reimprimir.mutate(cmd.id)} />)
                   }
                 </div>
               )
@@ -79,7 +79,7 @@ export default function ComandasScreen() {
   )
 }
 
-function ComandaTarjeta({ comanda, puedeReimprimir, onReimprimir }: { comanda: ComandaResponse; puedeReimprimir: boolean; onReimprimir: () => void }) {
+function ComandaTarjeta({ comanda, puedeReimprimir, reimprimiendo, onReimprimir }: { comanda: ComandaResponse; puedeReimprimir: boolean; reimprimiendo: boolean; onReimprimir: () => void }) {
   const esCancelacion = comanda.tipo === 'CANCELACION'
   const aviso = avisoImpresion(comanda)
   return (
@@ -103,7 +103,7 @@ function ComandaTarjeta({ comanda, puedeReimprimir, onReimprimir }: { comanda: C
         ))}
       </div>
       {puedeReimprimir && (
-        <button className="btn-ghost" style={{ padding:'6px 8px', fontSize:11 }} onClick={onReimprimir} title="Reimprimir comanda">
+        <button className="btn-ghost" style={{ padding:'6px 8px', fontSize:11 }} onClick={onReimprimir} disabled={reimprimiendo} title="Reimprimir comanda">
           <Printer size={12}/> Reimprimir
         </button>
       )}
