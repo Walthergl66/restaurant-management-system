@@ -10,6 +10,10 @@ export interface Config {
   clave: string;
   sondeoMs: number;
   reintentoMs: number;
+  /** Tope de cada llamada HTTP al backend. */
+  httpTimeoutMs: number;
+  /** Tope de cada impresión (proceso PowerShell o puerto COM). */
+  impresionTimeoutMs: number;
   /** Clave = areaNombre tal como llega del backend. */
   areas: Record<string, DestinoImpresora>;
 }
@@ -51,6 +55,8 @@ export function leerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     clave: requerida(env, 'AGENTE_CLAVE'),
     sondeoMs: entero(env, 'SONDEO_MS', 3000),
     reintentoMs: entero(env, 'REINTENTO_MS', 5000),
+    httpTimeoutMs: entero(env, 'HTTP_TIMEOUT_MS', 10000),
+    impresionTimeoutMs: entero(env, 'IMPRESION_TIMEOUT_MS', 15000),
     areas: areas as Record<string, DestinoImpresora>,
   };
 }

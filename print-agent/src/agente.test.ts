@@ -155,3 +155,48 @@ test('elBackendCaidoNoCierraElAgente', async () => {
   await agente.ciclo();
   assert.deepEqual(enviados, [1]);
 });
+
+test('unaImpresoraColgadaNoBloqueaElCicloYSeReportaComoError', async () => {
+  const { api, enviados, errores } = backendSimulado([orden(1), orden(2)]);
+  let llamadas = 0;
+  const impresora: Impresora = {
+    imprimir() {
+      llamadas++;
+      if (llamadas === 1) return new Promise<void>(() => {}); // nunca resuelve
+      return Promise.resolve();
+    },
+  };
+  const agente = crearAgente({
+    api, impresoras: { Cocina: impresora }, reintentoMs: 5000, impresionTimeoutMs: 30, log: silencio,
+  });
+  await agente.ciclo();
+  assert.equal(errores.length, 1);
+  assert.equal(errores[0].id, 1);
+  assert.match(errores[0].motivo, /no respondió/);
+  assert.deepEqual(enviados, [2]);
+});
+
+test('unFetchColgadoProduceTimeoutYElSiguienteCicloContinua', async () => {
+  let cuelga = true;
+  const fetchSimulado: typeof fetch = (url, init) => {
+    if (cuelga) {
+      return new Promise<Response>((_, rechazar) =>
+        init!.signal!.addEventListener('abort', () => rechazar(init!.signal!.reason)));
+    }
+    const ruta = new URL(String(url)).pathname;
+    const cuerpo = ruta.endsWith('/login') ? { accessToken: 't' } : [orden(1)];
+    return Promise.resolve(new Response(JSON.stringify(cuerpo), { status: 200 }));
+  };
+  const api = crearApi({ baseUrl: 'http://backend', usuario: 'u', clave: 'c', fetch: fetchSimulado, timeoutMs: 30 });
+  const { impresora, impresiones } = impresoraSimulada();
+  const registros: string[] = [];
+  const agente = crearAgente({
+    api: { ...api, marcarEnviado: async () => {} },
+    impresoras: { Cocina: impresora }, reintentoMs: 5000, log: (m) => registros.push(m),
+  });
+  await agente.ciclo(); // el fetch cuelga: debe terminar por timeout, sin lanzar
+  assert.ok(registros.some((m) => m.includes('No se pudo consultar el backend')));
+  cuelga = false;
+  await agente.ciclo();
+  assert.equal(impresiones.length, 1);
+});

@@ -27,6 +27,12 @@ Otros scripts: `npm test` (pruebas), `npm run typecheck`.
 
 El `.env` real está git-ignorado: no se sube al repositorio.
 
+Topes de espera: `HTTP_TIMEOUT_MS` (10000) para cada llamada al backend e `IMPRESION_TIMEOUT_MS` (15000) para cada impresión (PowerShell o puerto COM). Al vencer, la impresión cuenta como error (se reporta al backend y se reintenta) y una llamada HTTP como backend caído (sigue el siguiente ciclo).
+
+## Entrega al menos una vez y duplicados
+
+El agente garantiza entrega "al menos una vez": una orden se confirma (`enviado`) solo después de imprimirse. Si el agente se reinicia o se finaliza a la fuerza justo entre imprimir y confirmar, la orden sigue PENDIENTE en el backend y se vuelve a imprimir. El duplicado se reconoce porque lleva el mismo número de comanda (`#0042`) y es aceptable: es preferible a perder una comanda. (Mientras el agente sigue vivo, una confirmación fallida solo se reintenta, no se reimprime; ese registro vive en memoria y se pierde al reiniciar.)
+
 ## Estructura
 
 - `src/ticket.ts`: construye los bytes ESC/POS de una orden.

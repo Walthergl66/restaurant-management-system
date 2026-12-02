@@ -2,6 +2,7 @@ import { construirTicket } from './ticket.ts';
 import type { ApiBackend } from './api.ts';
 import type { Impresora } from './printers.ts';
 import type { OrdenImpresion } from './tipos.ts';
+import { conTimeout } from './tiempo.ts';
 
 export type { ApiBackend } from './api.ts';
 
@@ -10,6 +11,8 @@ export interface DepsAgente {
   /** Clave = areaNombre tal como llega del backend. */
   impresoras: Record<string, Impresora>;
   reintentoMs: number;
+  /** Tope de cada impresión: una impresora colgada no debe bloquear el ciclo (por defecto 15 s). */
+  impresionTimeoutMs?: number;
   ahora?: () => number;
   log?: (mensaje: string) => void;
 }
@@ -44,7 +47,8 @@ export function crearAgente(deps: DepsAgente): { ciclo(): Promise<void> } {
         return;
       }
       try {
-        await impresora.imprimir(construirTicket(o));
+        const tope = deps.impresionTimeoutMs ?? 15_000;
+        await conTimeout(impresora.imprimir(construirTicket(o)), tope, `La impresora no respondió en ${tope} ms`);
       } catch (e) {
         await reportarError(o.id, `Falló la impresión: ${mensaje(e)}`);
         return;

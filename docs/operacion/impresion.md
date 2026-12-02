@@ -86,6 +86,14 @@ Es un programa Node 24+ que corre en el PC conectado a las impresoras. Cada `SON
 
 > Estado de verificación: la lógica del agente (ciclo, errores, reintentos, re-login) tiene pruebas automáticas con un backend y una impresora simulados. Las salidas reales a la impresora (USB por Windows RAW y COM por `serialport`) **no se han verificado con hardware**: la POS58C3 aún no está instalada en Windows y el spike de la Tarea 1 las confirmará. Hasta entonces no debe considerarse probada la impresión física.
 
+### Entrega al menos una vez y duplicados
+
+El agente garantiza entrega "al menos una vez": una orden se confirma (`enviado`) solo después de imprimirse. Si el agente se reinicia o se finaliza a la fuerza (por ejemplo, terminando la tarea programada) justo entre imprimir y confirmar, la orden sigue PENDIENTE en el backend y se vuelve a imprimir. El duplicado se reconoce porque lleva el mismo número de comanda (`#0042`) y es aceptable: es preferible a perder una comanda. Mientras el agente sigue vivo, una confirmación fallida solo se reintenta (no se reimprime); ese registro vive en memoria y se pierde al reiniciar.
+
+### Tiempos de espera
+
+Para que una impresora, un puerto o una conexión colgados no detengan toda la impresión, cada llamada al backend tiene un tope de `HTTP_TIMEOUT_MS` (10 s) y cada impresión de `IMPRESION_TIMEOUT_MS` (15 s; al vencer se cancela el proceso de PowerShell o se cierra el puerto COM). Un timeout de impresión se reporta al backend como error ("La impresora no respondió...") y sigue el flujo normal de reintentos; un timeout de red se trata como backend caído y el siguiente ciclo continúa.
+
 ### Instalación
 
 1. Instalar Node 24 o superior en el PC de la impresora.
@@ -102,6 +110,8 @@ Es un programa Node 24+ que corre en el PC conectado a las impresoras. Cada `SON
 | `AGENTE_USUARIO`, `AGENTE_CLAVE` | Cuenta del rol IMPRESION | requeridas |
 | `SONDEO_MS` | Intervalo de consulta | `3000` |
 | `REINTENTO_MS` | Espera local antes de reintentar una orden fallida | `5000` |
+| `HTTP_TIMEOUT_MS` | Tope de cada llamada al backend | `10000` |
+| `IMPRESION_TIMEOUT_MS` | Tope de cada impresión | `15000` |
 | `AREAS` | JSON `área -> destino` | requerida |
 
 ```

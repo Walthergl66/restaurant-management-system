@@ -21,9 +21,10 @@ try {
 }
 
 const agente = crearAgente({
-  api: crearApi({ baseUrl: config.backendUrl, usuario: config.usuario, clave: config.clave }),
-  impresoras: crearImpresoras(config.areas),
+  api: crearApi({ baseUrl: config.backendUrl, usuario: config.usuario, clave: config.clave, timeoutMs: config.httpTimeoutMs }),
+  impresoras: crearImpresoras(config.areas, config.impresionTimeoutMs),
   reintentoMs: config.reintentoMs,
+  impresionTimeoutMs: config.impresionTimeoutMs,
   log,
 });
 

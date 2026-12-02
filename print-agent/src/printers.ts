@@ -3,6 +3,7 @@ import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DestinoImpresora } from './config.ts';
+import { conTimeout } from './tiempo.ts';
 
 export interface Impresora {
   imprimir(bytes: Uint8Array): Promise<void>;
@@ -55,24 +56,61 @@ export function argumentosPowerShell(rutaScript: string, nombreImpresora: string
   return ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', rutaScript, '-Impresora', nombreImpresora];
 }
 
+/** Lo mínimo que se usa de un proceso hijo (permite inyectar un doble en las pruebas). */
+export type SpawnFn = (cmd: string, args: string[], opts: { windowsHide: boolean }) => ChildProcessLike;
+export interface ChildProcessLike {
+  stdin: { end(datos: string): void; on(ev: 'error', f: (e: Error) => void): unknown };
+  stderr: { on(ev: 'data', f: (d: unknown) => void): unknown };
+  on(ev: 'error', f: (e: Error) => void): unknown;
+  on(ev: 'close', f: (codigo: number | null) => void): unknown;
+  kill(): unknown;
+}
+
+/**
+ * Ejecuta PowerShell con los bytes por stdin. Cualquier fallo (no arranca, stdin roto, código distinto
+ * de 0, tiempo agotado) rechaza la promesa; nunca lanza una excepción sin capturar.
+ */
+export function ejecutarPowerShell(
+  lanzar: SpawnFn, rutaScript: string, nombre: string, base64: string, timeoutMs: number,
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    let ps: ChildProcessLike | undefined;
+    let terminado = false;
+    const terminar = (error?: Error) => {
+      if (terminado) return;
+      terminado = true;
+      clearTimeout(temporizador);
+      if (error) {
+        try { ps?.kill(); } catch { /* ya terminó */ }
+        reject(error);
+      } else resolve();
+    };
+    const temporizador = setTimeout(
+      () => terminar(new Error(`PowerShell no terminó en ${timeoutMs} ms; se canceló`)), timeoutMs);
+    try {
+      ps = lanzar('powershell.exe', argumentosPowerShell(rutaScript, nombre), { windowsHide: true });
+      let stderr = '';
+      ps.stderr.on('data', (d) => (stderr += String(d)));
+      ps.on('error', (e) => terminar(e));
+      ps.stdin.on('error', (e) => terminar(new Error(`No se pudo escribir en PowerShell: ${e.message}`)));
+      ps.on('close', (codigo) =>
+        terminar(codigo === 0 ? undefined : new Error(`PowerShell terminó con código ${codigo}: ${stderr.trim()}`)));
+      ps.stdin.end(base64);
+    } catch (e) {
+      terminar(e instanceof Error ? e : new Error(String(e)));
+    }
+  });
+}
+
 /** Windows RAW vía PowerShell + winspool.drv. Sin verificar con hardware. */
-export function impresoraUsb(nombre: string): Impresora {
+export function impresoraUsb(nombre: string, timeoutMs = 15_000, lanzar: SpawnFn = spawn as unknown as SpawnFn): Impresora {
   return {
     async imprimir(bytes) {
       const dir = await mkdtemp(join(tmpdir(), 'print-agent-'));
       try {
         const ruta = join(dir, 'raw.ps1');
         await writeFile(ruta, SCRIPT_RAW, 'utf8');
-        await new Promise<void>((resolve, reject) => {
-          const ps = spawn('powershell.exe', argumentosPowerShell(ruta, nombre), { windowsHide: true });
-          let stderr = '';
-          ps.stderr.on('data', (d) => (stderr += d));
-          ps.on('error', reject);
-          ps.on('close', (codigo) =>
-            codigo === 0 ? resolve() : reject(new Error(`PowerShell terminó con código ${codigo}: ${stderr.trim()}`)),
-          );
-          ps.stdin.end(Buffer.from(bytes).toString('base64'));
-        });
+        await ejecutarPowerShell(lanzar, ruta, nombre, Buffer.from(bytes).toString('base64'), timeoutMs);
       } finally {
         await rm(dir, { recursive: true, force: true });
       }
@@ -81,26 +119,38 @@ export function impresoraUsb(nombre: string): Impresora {
 }
 
 /** Puerto serie (COMx) con `serialport`. Sin verificar con hardware. */
-export function impresoraCom(puerto: string): Impresora {
+export function impresoraCom(puerto: string, timeoutMs = 15_000): Impresora {
   return {
     async imprimir(bytes) {
       const { SerialPort } = await import('serialport');
       const sp = new SerialPort({ path: puerto, baudRate: 9600, autoOpen: false });
       const enCallback = (accion: (cb: (e?: Error | null) => void) => void) =>
         new Promise<void>((resolve, reject) => accion((e) => (e ? reject(e) : resolve())));
-      await enCallback((cb) => sp.open(cb));
       try {
-        await enCallback((cb) => sp.write(Buffer.from(bytes), (e) => cb(e)));
-        await enCallback((cb) => sp.drain(cb));
+        // Apertura, escritura y drenado comparten un único tope.
+        await conTimeout(
+          (async () => {
+            await enCallback((cb) => sp.open(cb));
+            await enCallback((cb) => sp.write(Buffer.from(bytes), (e) => cb(e)));
+            await enCallback((cb) => sp.drain(cb));
+          })(),
+          timeoutMs,
+          `El puerto ${puerto} no respondió en ${timeoutMs} ms`,
+        );
       } finally {
-        if (sp.isOpen) await enCallback((cb) => sp.close(cb));
+        // Si tras un fallo o timeout el puerto quedó abierto, se cierra para no dejarlo ocupado.
+        if (sp.isOpen) sp.close(() => {});
       }
     },
   };
 }
 
-export function crearImpresoras(areas: Record<string, DestinoImpresora>): Record<string, Impresora> {
+export function crearImpresoras(
+  areas: Record<string, DestinoImpresora>, timeoutMs = 15_000,
+): Record<string, Impresora> {
   return Object.fromEntries(
-    Object.entries(areas).map(([area, d]) => [area, d.tipo === 'usb' ? impresoraUsb(d.valor) : impresoraCom(d.valor)]),
+    Object.entries(areas).map(([area, d]) => [
+      area, d.tipo === 'usb' ? impresoraUsb(d.valor, timeoutMs) : impresoraCom(d.valor, timeoutMs),
+    ]),
   );
 }

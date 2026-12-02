@@ -11,6 +11,8 @@ export interface OpcionesApi {
   usuario: string;
   clave: string;
   fetch?: typeof fetch;
+  /** Tope de cada llamada HTTP (por defecto 10 s). */
+  timeoutMs?: number;
 }
 
 const MOTIVO_MAX = 500; // límite de ErrorImpresionRequest
@@ -18,6 +20,7 @@ const MOTIVO_MAX = 500; // límite de ErrorImpresionRequest
 /** Cliente del backend con login propio y re-login automático ante 401 (el token dura 1 h). */
 export function crearApi(op: OpcionesApi): ApiBackend {
   const http = op.fetch ?? fetch;
+  const timeoutMs = op.timeoutMs ?? 10_000;
   let token: string | null = null;
 
   async function login(): Promise<void> {
@@ -25,6 +28,7 @@ export function crearApi(op: OpcionesApi): ApiBackend {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: op.usuario, password: op.clave }),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!r.ok) throw new Error(`Login rechazado (HTTP ${r.status}): revise AGENTE_USUARIO y AGENTE_CLAVE`);
     token = ((await r.json()) as { accessToken: string }).accessToken;
@@ -39,6 +43,7 @@ export function crearApi(op: OpcionesApi): ApiBackend {
           ...(cuerpo !== undefined ? { 'Content-Type': 'application/json' } : {}),
         },
         body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
+        signal: AbortSignal.timeout(timeoutMs),
       });
     if (!token) await login();
     let r = await enviar();
