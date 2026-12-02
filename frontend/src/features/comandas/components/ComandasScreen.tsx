@@ -4,6 +4,7 @@ import { hasPermiso, useAuthStore } from '@/features/auth'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
 import { useComandas, useReimprimir } from '../hooks'
 import { etiquetaOrigen } from '../origen'
+import { avisoImpresion } from '../impresion'
 import type { ComandaEstado, ComandaResponse } from '../types'
 
 const COLS: { estado: ComandaEstado; label: string; color: string; bg: string }[] = [
@@ -22,6 +23,7 @@ export default function ComandasScreen() {
   const comandasQuery = useComandas()
   const { data: comandas = [], isLoading, refetch } = comandasQuery
   const reimprimir = useReimprimir()
+  const sinImprimir = comandas.filter(c => c.impresion === 'FALLIDO').length
 
   if (hasQueryIssue([comandasQuery])) return <div className="page-stack"><h1>Comandas</h1><QueryBoundary queries={[comandasQuery]} label="las comandas" /></div>
 
@@ -32,6 +34,11 @@ export default function ComandasScreen() {
           <h1 style={{ fontSize:20, fontWeight:800 }}>Comandas</h1>
           <p style={{ color:'var(--muted)', fontSize:12, marginTop:4 }}>Monitor de preparación. Cocina y meseros actualizan los estados desde la aplicación móvil.</p>
         </div>
+        {sinImprimir > 0 && (
+          <span role="alert" style={{ color:'var(--error)', fontSize:13, fontWeight:700 }}>
+            {sinImprimir === 1 ? '1 comanda sin imprimir' : `${sinImprimir} comandas sin imprimir`}
+          </span>
+        )}
         <button className="btn-ghost" onClick={() => refetch()}><RefreshCw size={15}/> Actualizar</button>
       </div>
 
@@ -74,12 +81,16 @@ export default function ComandasScreen() {
 
 function ComandaTarjeta({ comanda, puedeReimprimir, onReimprimir }: { comanda: ComandaResponse; puedeReimprimir: boolean; onReimprimir: () => void }) {
   const esCancelacion = comanda.tipo === 'CANCELACION'
+  const aviso = avisoImpresion(comanda)
   return (
     <div style={{ background:'var(--surface)', border: esCancelacion ? '2px solid var(--error)' : '1px solid var(--border)', borderRadius:12, padding:14, marginBottom:10 }}>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:8, marginBottom:6 }}>
         <span style={{ fontSize:13, fontWeight:700, color:'var(--fuchsia)' }}>#{comanda.numeroComanda} · {etiquetaOrigen(comanda)}</span>
         {esCancelacion && <span className="badge badge-cancelado">Cancelación</span>}
       </div>
+      {aviso && (
+        <p style={{ fontSize:11, fontWeight:700, marginBottom:8, color: aviso.critico ? 'var(--error)' : 'var(--muted)' }}>{aviso.texto}</p>
+      )}
       <p style={{ fontSize:11, color:'var(--muted)', marginBottom:8 }}>{comanda.areaNombre} · pedido {comanda.pedidoCodigo}</p>
       <div style={{ display:'flex', flexDirection:'column', gap:6, marginBottom:puedeReimprimir ? 10 : 0 }}>
         {comanda.lineas.map((item, i) => (

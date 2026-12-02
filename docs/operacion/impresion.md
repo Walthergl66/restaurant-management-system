@@ -73,3 +73,9 @@ Orden sin detalle (la comanda ya no existe en el backend; llega sin tipo, canal 
 | existe                         |
 | ------------------------------ |
 ```
+
+## Aviso "No se imprimió" y reimpresión (web)
+
+La pantalla de comandas de la web muestra en cada tarjeta (órdenes y cancelaciones) el estado de impresión: **"Imprimiendo…"** (gris) mientras la orden está en cola y **"No se imprimió"** (rojo) cuando falló. Además, el encabezado muestra "N comandas sin imprimir" mientras haya alguna fallida. No se muestra nada cuando la comanda ya se envió a la impresora.
+
+Quien tiene el permiso `comandas:reenviar` ve siempre el botón **Reimprimir** en la tarjeta. Qué hacer ante "No se imprimió": revisar que la impresora esté encendida, con papel y que el agente de impresión esté en ejecución; luego pulsar **Reimprimir**. La lista se refresca sola (cada 10 s y al reimprimir) y el aviso desaparece cuando la impresión se confirma. Quien no tiene el permiso ve el aviso pero debe pedir la reimpresión a un usuario que lo tenga.

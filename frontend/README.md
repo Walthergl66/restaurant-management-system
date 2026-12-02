@@ -190,7 +190,10 @@ decisión: bloqueo por canal en el backend)*.
   se toman desde la app del mesero.
 - **Comandas** (`/comandas`): monitor con las pendientes, en preparación y listas recientes (`GET /comandas?activas=true`),
   con el origen de cada una (mesa, retiro o domicilio) y las cancelaciones marcadas. La preparación se gestiona
-  desde la app móvil; con el permiso `comandas:reenviar` se puede **reimprimir** una comanda.
+  desde la app móvil; con el permiso `comandas:reenviar` se puede **reimprimir** una comanda. Cada tarjeta muestra el estado de
+  impresión (`impresion` de `GET /comandas`): en rojo **"No se imprimió"** si falló y **"Imprimiendo…"** mientras
+  está en cola; no muestra nada si ya se envió. El encabezado cuenta las comandas sin imprimir (solo si hay alguna).
+  Tras reimprimir, la lista se refresca para actualizar el aviso.
 - **Cuentas:** se consultan y se cobran en **efectivo o transferencia** (la pantalla de cobro ofrece solo los métodos
   que el backend tiene habilitados; la tarjeta queda para la pasarela de pagos); las adiciones a una cuenta las
   hace el mesero desde su app.

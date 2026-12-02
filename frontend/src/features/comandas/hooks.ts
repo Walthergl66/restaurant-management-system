@@ -1,5 +1,5 @@
 'use client'
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { errMsg } from '@/shared/lib/utils'
 import { listarComandas, reimprimirComanda } from './api'
@@ -14,9 +14,13 @@ export function useComandas() {
 }
 
 export function useReimprimir() {
+  const qc = useQueryClient()
   return useMutation({
     mutationFn: reimprimirComanda,
-    onSuccess: () => toast.success('Reimpresión enviada'),
+    onSuccess: () => {
+      toast.success('Reimpresión enviada')
+      qc.invalidateQueries({ queryKey: ['comandas'] })
+    },
     onError: (e: unknown) => toast.error(errMsg(e, 'Error')),
   })
 }

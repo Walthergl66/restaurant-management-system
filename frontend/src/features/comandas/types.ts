@@ -13,4 +13,6 @@ export interface ComandaResponse {
   canal?: 'SALON' | 'APP'
   /** Solo en pedidos de la app. */
   entrega?: 'RETIRAR' | 'DOMICILIO' | null
+  /** Estado de la orden de impresión; ausente si la comanda no tiene orden. */
+  impresion?: 'PENDIENTE' | 'ENVIADO' | 'FALLIDO' | null
 }
