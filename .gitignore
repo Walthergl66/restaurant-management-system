@@ -11,6 +11,7 @@
 .env
 .env.*
 !.env.example
+!database/.env.dev.example
 docker/secrets/
 *.p12
 *.jks

@@ -51,6 +51,11 @@ la BD está en el mismo equipo que Docker, usa `DB_HOST=host.docker.internal`;
 para un host remoto, usa su DNS o IP. TLS es obligatorio por defecto
 (`DB_SSLMODE=require`); usa `disable` solo si el servidor no admite TLS.
 
+Para desarrollo con PostgreSQL en Docker y el backend ejecutado con Maven,
+usa `database/run-backend-dev.ps1` desde la raíz. Lee `database/.env.dev`,
+sobrescribe la conexión solo durante ese proceso y conserva `backend/.env`
+para la VM. Véase [database/README.md](../database/README.md).
+
 ### Opción 2: De forma nativa con Maven
 
 Desde la raíz del repositorio utilizando el script utilitario (que carga automáticamente `.env` y el JDK):

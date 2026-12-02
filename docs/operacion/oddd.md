@@ -6,6 +6,11 @@ En este repositorio se usa ODDD como documento de diseño/definición operativa;
 
 Docker Compose levanta backend Spring y web Next.js. PostgreSQL es externo y se configura con `DB_*`. La aplicación móvil se distribuye/ejecuta aparte mediante Expo. Ver [guía de producción](despliegue.md).
 
+Para desarrollo local hay una alternativa independiente: `database/compose.dev.yml`
+levanta únicamente PostgreSQL en Docker. `database/run-backend-dev.ps1` inicia ese
+servicio y ejecuta el backend con Maven, usando `database/.env.dev` sin cambiar
+la conexión de la VM guardada en `backend/.env`.
+
 ## Inicio
 
 1. Crear una base PostgreSQL accesible y un usuario con permisos para migraciones.

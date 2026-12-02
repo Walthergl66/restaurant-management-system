@@ -93,6 +93,20 @@ Docker, usa `DB_HOST=host.docker.internal`; para otro servidor, indica su host o
 IP. La conexiÃ³n usa TLS (`DB_SSLMODE=require`) por defecto; configura
 `DB_SSLMODE=disable` solo si el servidor no ofrece TLS.
 
+#### Base de datos Docker solo para desarrollo
+
+Para trabajar sin encender la VM, copia `database/.env.dev.example` a
+`database/.env.dev`, cambia `DB_PASSWORD` y ejecuta desde PowerShell en la raíz:
+
+```powershell
+.\database\run-backend-dev.ps1
+```
+
+El script inicia PostgreSQL en Docker y el backend con Maven. Usa una base y
+credenciales de desarrollo independientes y no cambia `backend/.env` de la VM.
+Consulta [database/README.md](database/README.md) para detener el contenedor y
+conservar sus datos.
+
 #### OpciÃ³n B: De forma nativa con Maven
 
 Requiere **JDK 25** (Temurin) y Maven 3.9+ (el repo incluye Maven Wrapper):

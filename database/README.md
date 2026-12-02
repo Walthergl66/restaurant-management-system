@@ -61,6 +61,48 @@ son la fuente de verdad; regenera el volcado cada vez que agregues una migració
 
 ---
 
+## PostgreSQL en Docker para desarrollo
+
+Esta opción usa una base separada de la VM. El Compose habitual de la raíz sigue
+conectándose a la base configurada en `backend/.env`; el archivo
+`database/compose.dev.yml` levanta **solo PostgreSQL**. La imagen es PostgreSQL 16
+y sus datos viven en el volumen `postgres_dev_data`. El puerto se publica
+únicamente en `127.0.0.1:55432` por defecto, para no ocupar el `5432` local.
+
+Desde PowerShell, en la raíz del repositorio:
+
+```powershell
+Copy-Item database/.env.dev.example database/.env.dev
+# Edita database/.env.dev y sustituye DB_PASSWORD por una clave de desarrollo.
+.\database\run-backend-dev.ps1
+```
+
+En Linux, macOS o Git Bash usa `cp database/.env.dev.example database/.env.dev`
+y `./database/run-backend-dev.sh`, que hace lo mismo que la versión de PowerShell.
+
+Inicia Docker Desktop antes de ejecutar el script. Este espera a que PostgreSQL
+esté listo, configura el backend para `127.0.0.1:<DB_PORT>` con TLS desactivado
+y lo inicia con el perfil `dev`. Las variables se restauran al salir del script;
+`backend/.env` y la base de la VM no se modifican. Flyway crea el esquema de la
+base de desarrollo durante el primer arranque. La API queda en
+`http://localhost:8080`; `Ctrl+C` detiene el backend.
+Mantén `backend/.env` con el `JWT_SECRET` y las demás opciones de la aplicación;
+el script solo sustituye las variables de conexión a la base y el perfil.
+
+Para detener también la base desde la raíz:
+
+```powershell
+docker compose --env-file database/.env.dev -f database/compose.dev.yml down
+```
+
+`down` conserva el volumen y los datos para el siguiente arranque. La base de
+desarrollo es independiente: no contiene automáticamente los datos de la VM.
+Si ejecutas el backend por tu cuenta en vez del script, configura `DB_HOST`,
+`DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` y `DB_SSLMODE=disable` según
+`database/.env.dev` **en la misma terminal** antes de `mvnw.cmd spring-boot:run`.
+
+---
+
 ## ⚙️ Configuración y Credenciales
 
 Las credenciales de acceso de la base de datos se definen en el archivo `backend/.env` (o plantilla `backend/.env.example`):
