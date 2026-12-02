@@ -2,13 +2,13 @@ package com.restaurante.comandas;
 
 import com.restaurante.AbstractIntegracionApi;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -16,17 +16,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Reintentos de impresión (PENDIENTE hasta agotar intentos) y estado de impresión de cada comanda. */
 class ImpresionReintentosIntegrationTest extends AbstractIntegracionApi {
 
+    @Autowired
+    private JdbcTemplate jdbc;
+
     @Test
     void unErrorDeImpresionDejaLaOrdenPendienteHastaAgotarLosReintentos() throws Exception {
         Comanda c = crearComanda();
-        long orden = ordenPendiente(c.codigo()).path("id").asLong();
+        Orden inicial = ultimaOrden(c.codigo());
+        assertEquals("PENDIENTE", inicial.estado());
 
-        reportarError(orden);
-        assertEquals(1, ordenPendiente(c.codigo()).path("intentos").asInt());
-        reportarError(orden);
-        assertEquals(2, ordenPendiente(c.codigo()).path("intentos").asInt());
-        reportarError(orden);
-        assertNull(ordenPendiente(c.codigo()), "agotados los reintentos deja de estar pendiente");
+        reportarError(inicial.id());
+        assertEquals(new Orden(inicial.id(), "PENDIENTE", 1, inicial.evento()), ultimaOrden(c.codigo()));
+        reportarError(inicial.id());
+        assertEquals(new Orden(inicial.id(), "PENDIENTE", 2, inicial.evento()), ultimaOrden(c.codigo()));
+        reportarError(inicial.id());
+        assertEquals(new Orden(inicial.id(), "FALLIDO", 3, inicial.evento()), ultimaOrden(c.codigo()),
+                "agotados los reintentos deja de estar pendiente");
     }
 
     @Test
@@ -34,7 +39,7 @@ class ImpresionReintentosIntegrationTest extends AbstractIntegracionApi {
         Comanda c = crearComanda();
         assertEquals("PENDIENTE", impresionDe(c.id()));
 
-        long orden = ordenPendiente(c.codigo()).path("id").asLong();
+        long orden = ultimaOrden(c.codigo()).id();
         reportarError(orden);
         assertEquals("PENDIENTE", impresionDe(c.id()), "con reintentos por delante sigue pendiente");
         reportarError(orden);
@@ -42,7 +47,7 @@ class ImpresionReintentosIntegrationTest extends AbstractIntegracionApi {
         assertEquals("FALLIDO", impresionDe(c.id()));
 
         Comanda otra = crearComanda();
-        long ordenOtra = ordenPendiente(otra.codigo()).path("id").asLong();
+        long ordenOtra = ultimaOrden(otra.codigo()).id();
         mockMvc.perform(post("/api/v1/comandas/impresion/" + ordenOtra + "/enviado")
                         .header("Authorization", "Bearer " + tokenAdmin()))
                 .andExpect(status().isOk());
@@ -52,7 +57,7 @@ class ImpresionReintentosIntegrationTest extends AbstractIntegracionApi {
     @Test
     void reimprimirUnaFallidaLaVuelveAImprimir() throws Exception {
         Comanda c = crearComanda();
-        long orden = ordenPendiente(c.codigo()).path("id").asLong();
+        long orden = ultimaOrden(c.codigo()).id();
         reportarError(orden);
         reportarError(orden);
         reportarError(orden);
@@ -63,16 +68,16 @@ class ImpresionReintentosIntegrationTest extends AbstractIntegracionApi {
                 .andExpect(status().isOk());
 
         assertEquals("PENDIENTE", impresionDe(c.id()));
-        JsonNode nueva = ordenPendiente(c.codigo());
-        assertNotNull(nueva);
-        assertEquals(true, nueva.path("reimpresion").asBoolean());
+        Orden nueva = ultimaOrden(c.codigo());
+        assertEquals("PENDIENTE", nueva.estado());
+        assertEquals("comanda.reimpresion", nueva.evento());
     }
 
     @Test
     void elListadoTraeElEstadoDeImpresionDeCadaComanda() throws Exception {
         Comanda a = crearComanda();
         Comanda b = crearComanda();
-        long ordenB = ordenPendiente(b.codigo()).path("id").asLong();
+        long ordenB = ultimaOrden(b.codigo()).id();
         mockMvc.perform(post("/api/v1/comandas/impresion/" + ordenB + "/enviado")
                         .header("Authorization", "Bearer " + tokenAdmin()))
                 .andExpect(status().isOk());
@@ -102,18 +107,20 @@ class ImpresionReintentosIntegrationTest extends AbstractIntegracionApi {
                 .andExpect(status().isOk());
     }
 
-    /** La orden pendiente del pedido, o {@code null} si ya no hay. */
-    private JsonNode ordenPendiente(String codigo) throws Exception {
-        JsonNode todas = objectMapper.readTree(mockMvc.perform(get("/api/v1/comandas/impresion/pendientes")
-                        .header("Authorization", "Bearer " + tokenAdmin()))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        JsonNode ultima = null;
-        for (JsonNode o : todas) {
-            if (codigo.equals(o.path("pedidoCodigo").asText())) {
-                ultima = o;
-            }
-        }
-        return ultima;
+    private record Orden(long id, String estado, int intentos, String evento) {
+    }
+
+    /**
+     * La orden de impresión más reciente del pedido, leída directo del outbox: la cola de
+     * pendientes es compartida y el endpoint solo devuelve las 50 más antiguas.
+     */
+    private Orden ultimaOrden(String pedidoCodigo) {
+        return jdbc.queryForObject(
+                "select id, estado, intentos, evento from auditoria.outbox"
+                        + " where tipo = 'comanda' and pedido_codigo = ? order by id desc limit 1",
+                (rs, n) -> new Orden(rs.getLong("id"), rs.getString("estado"), rs.getInt("intentos"),
+                        rs.getString("evento")),
+                pedidoCodigo);
     }
 
     private String impresionDe(long comandaId) throws Exception {
