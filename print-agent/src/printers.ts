@@ -118,19 +118,52 @@ export function impresoraUsb(nombre: string, timeoutMs = 15_000, lanzar: SpawnFn
   };
 }
 
-/** Puerto serie (COMx) con `serialport`. Sin verificar con hardware. */
-export function impresoraCom(puerto: string, timeoutMs = 15_000): Impresora {
+/** Lo mínimo que se usa de un puerto serie (permite inyectar un doble en las pruebas). */
+export interface PuertoLike {
+  isOpen: boolean;
+  open(cb: (e?: Error | null) => void): unknown;
+  write(datos: Buffer, cb: (e?: Error | null) => void): unknown;
+  drain(cb: (e?: Error | null) => void): unknown;
+  close(cb: (e?: Error | null) => void): unknown;
+  on(ev: 'error', f: (e: Error) => void): unknown;
+}
+
+export interface OpcionesCom {
+  /** Fábrica del puerto (sin abrirlo). Por defecto, `serialport` a 9600 baudios. */
+  abrirPuerto?: (ruta: string) => Promise<PuertoLike> | PuertoLike;
+  log?: (mensaje: string) => void;
+}
+
+async function puertoSerialport(ruta: string): Promise<PuertoLike> {
+  const { SerialPort } = await import('serialport');
+  return new SerialPort({ path: ruta, baudRate: 9600, autoOpen: false }) as unknown as PuertoLike;
+}
+
+/**
+ * Puerto serie (COMx) con `serialport`. Sin verificar con hardware.
+ * Límites de un timeout: `conTimeout` no cancela el trabajo en vuelo. Si el `open` termina tarde, el puerto
+ * se cierra y no se escribe; pero un `write` que ya empezó no se puede cancelar y puede sacar el ticket
+ * (el reintento posterior lo duplicaría; ver "Entrega al menos una vez y duplicados").
+ */
+export function impresoraCom(puerto: string, timeoutMs = 15_000, opciones: OpcionesCom = {}): Impresora {
+  const abrir = opciones.abrirPuerto ?? puertoSerialport;
+  const log = opciones.log ?? ((m: string) => console.error(m));
+  const enCallback = (accion: (cb: (e?: Error | null) => void) => void) =>
+    new Promise<void>((resolve, reject) => accion((e) => (e ? reject(e) : resolve())));
   return {
     async imprimir(bytes) {
-      const { SerialPort } = await import('serialport');
-      const sp = new SerialPort({ path: puerto, baudRate: 9600, autoOpen: false });
-      const enCallback = (accion: (cb: (e?: Error | null) => void) => void) =>
-        new Promise<void>((resolve, reject) => accion((e) => (e ? reject(e) : resolve())));
+      const sp = await abrir(puerto);
+      // Un `error` espontáneo (p. ej. dispositivo desconectado) no debe cerrar el agente.
+      sp.on('error', (e) => log(`Puerto ${puerto}: ${e.message}`));
+      let abandonado = false;
       try {
-        // Apertura, escritura y drenado comparten un único tope.
         await conTimeout(
           (async () => {
             await enCallback((cb) => sp.open(cb));
+            if (abandonado) { // el open terminó tarde: se cierra de inmediato y no se escribe
+              await enCallback((cb) => sp.close(cb)).catch(() => {});
+              return;
+            }
             await enCallback((cb) => sp.write(Buffer.from(bytes), (e) => cb(e)));
             await enCallback((cb) => sp.drain(cb));
           })(),
@@ -138,19 +171,19 @@ export function impresoraCom(puerto: string, timeoutMs = 15_000): Impresora {
           `El puerto ${puerto} no respondió en ${timeoutMs} ms`,
         );
       } finally {
-        // Si tras un fallo o timeout el puerto quedó abierto, se cierra para no dejarlo ocupado.
-        if (sp.isOpen) sp.close(() => {});
+        abandonado = true;
+        if (sp.isOpen) await enCallback((cb) => sp.close(cb)).catch(() => {});
       }
     },
   };
 }
 
 export function crearImpresoras(
-  areas: Record<string, DestinoImpresora>, timeoutMs = 15_000,
+  areas: Record<string, DestinoImpresora>, timeoutMs = 15_000, log?: (mensaje: string) => void,
 ): Record<string, Impresora> {
   return Object.fromEntries(
     Object.entries(areas).map(([area, d]) => [
-      area, d.tipo === 'usb' ? impresoraUsb(d.valor, timeoutMs) : impresoraCom(d.valor, timeoutMs),
+      area, d.tipo === 'usb' ? impresoraUsb(d.valor, timeoutMs) : impresoraCom(d.valor, timeoutMs, { log }),
     ]),
   );
 }

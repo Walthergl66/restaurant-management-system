@@ -33,6 +33,8 @@ Topes de espera: `HTTP_TIMEOUT_MS` (10000) para cada llamada al backend e `IMPRE
 
 El agente garantiza entrega "al menos una vez": una orden se confirma (`enviado`) solo después de imprimirse. Si el agente se reinicia o se finaliza a la fuerza justo entre imprimir y confirmar, la orden sigue PENDIENTE en el backend y se vuelve a imprimir. El duplicado se reconoce porque lleva el mismo número de comanda (`#0042`) y es aceptable: es preferible a perder una comanda. (Mientras el agente sigue vivo, una confirmación fallida solo se reintenta, no se reimprime; ese registro vive en memoria y se pierde al reiniciar.)
 
+Un tiempo de espera puede producir un ticket duplicado si la impresora lo recibió pero tardó en responder; es aceptable y se reconoce por el mismo número de comanda. En COM, si el `open` termina después del timeout, el puerto se cierra de inmediato y no se escribe; un `write` ya iniciado no se puede cancelar. Un error espontáneo del puerto se registra en el log y no cierra el agente.
+
 ## Estructura
 
 - `src/ticket.ts`: construye los bytes ESC/POS de una orden.

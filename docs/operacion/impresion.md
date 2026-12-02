@@ -90,6 +90,8 @@ Es un programa Node 24+ que corre en el PC conectado a las impresoras. Cada `SON
 
 El agente garantiza entrega "al menos una vez": una orden se confirma (`enviado`) solo después de imprimirse. Si el agente se reinicia o se finaliza a la fuerza (por ejemplo, terminando la tarea programada) justo entre imprimir y confirmar, la orden sigue PENDIENTE en el backend y se vuelve a imprimir. El duplicado se reconoce porque lleva el mismo número de comanda (`#0042`) y es aceptable: es preferible a perder una comanda. Mientras el agente sigue vivo, una confirmación fallida solo se reintenta (no se reimprime); ese registro vive en memoria y se pierde al reiniciar.
 
+Un tiempo de espera puede producir un ticket duplicado si la impresora lo recibió pero tardó en responder; es aceptable y se reconoce por el mismo número de comanda. Ejemplos: el spooler de Windows aceptó el trabajo pero PowerShell se colgó y fue cancelado, o en COM un `write` ya iniciado no se puede cancelar. Si en COM el `open` termina después del timeout, el puerto se cierra de inmediato y no se escribe nada. Un error espontáneo del puerto (p. ej. dispositivo desconectado) se registra en el log y no cierra el agente.
+
 ### Tiempos de espera
 
 Para que una impresora, un puerto o una conexión colgados no detengan toda la impresión, cada llamada al backend tiene un tope de `HTTP_TIMEOUT_MS` (10 s) y cada impresión de `IMPRESION_TIMEOUT_MS` (15 s; al vencer se cancela el proceso de PowerShell o se cierra el puerto COM). Un timeout de impresión se reporta al backend como error ("La impresora no respondió...") y sigue el flujo normal de reintentos; un timeout de red se trata como backend caído y el siguiente ciclo continúa.
