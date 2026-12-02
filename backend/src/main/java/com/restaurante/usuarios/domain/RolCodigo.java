@@ -22,6 +22,7 @@ public final class RolCodigo {
     public static final String MESERO = "MESERO";
     public static final String CAJERO = "CAJERO";
     public static final String COCINA = "COCINA";
+    public static final String IMPRESION = "IMPRESION";
     public static final String DELIVERY = "DELIVERY";
     public static final String CLIENTE = "CLIENTE";
 }

@@ -408,6 +408,7 @@ Los roles viven en categorías y lo que el panel puede hacer con cada uno son
 |---|---|---|---|---|
 | `ADMIN` | — | no | no | `ADMIN` |
 | `EMPLEADO` | `MESERO`, `CAJERO`, `COCINA` | sí | sí | `ADMIN` |
+| `EMPLEADO` | `IMPRESION` (cuenta técnica) | sí | **no** | `ADMIN` |
 | `CLIENTE` | — | no | no | `AUTO_REGISTRO` |
 | `DELIVERY` | — | no | no | `AUTO_REGISTRO` |
 
@@ -428,6 +429,10 @@ Los roles viven en categorías y lo que el panel puede hacer con cada uno son
   - Los usuarios con permisos **explícitos** (p. ej. cocineros que la migración `V10` dejó como `MESERO`) no
     reciben estos permisos solos: el administrador debe marcárselos o reasignarlos a `COCINA`. Los permisos
     de un rol llegan a una sesión abierta cuando renueva su token o vuelve a iniciar sesión.
+- **Rol `IMPRESION` y reimpresión del cajero** (migración `V29`): `IMPRESION` es la cuenta técnica del agente local
+  que imprime las comandas; no es para personal. Es asignable por el administrador pero **no configurable**, y su
+  único permiso es `comandas:ver` (lista y confirma las órdenes de impresión pendientes): no reimprime ni cobra.
+  `CAJERO` recibe `comandas:reenviar` para reimprimir comandas desde la web.
 - `ADMIN` es una cuenta única (la que se siembra); `CLIENTE` y `DELIVERY` nacen por
   auto-registro desde la app.
 

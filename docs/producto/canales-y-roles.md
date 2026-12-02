@@ -15,9 +15,10 @@ pendiente. Los permisos exactos están en la [API](../api/README.md).
 | Rol | Interfaz | Qué hace |
 |---|---|---|
 | **Administrador** | Web | Usuarios y roles, productos y catálogo, **mesas y zonas**, reportes, finanzas, auditoría, aprobación de anulaciones, cuentas y caja, **asignación de repartidores** y entregas, monitor de pedidos y de comandas (con reimpresión). |
-| **Cajero** | Web | Cobro de cuentas, caja (apertura, egresos y cierre), comprobantes, reportes y finanzas, aprobación de anulaciones, consulta de pedidos y comandas. |
+| **Cajero** | Web | Cobro de cuentas, caja (apertura, egresos y cierre), comprobantes, reportes y finanzas, aprobación de anulaciones, consulta de pedidos y comandas, y **reimpresión de comandas**. |
 | **Mesero** | Móvil | Elige la mesa por zona y toma el pedido; pestaña **Cocina** (marca las comandas como la cocina); pestaña **Listos** (entrega a la mesa los pedidos servidos, entrega los pedidos de retiro y **envía los domicilios a entrega**). |
 | **Cocina** (rol `COCINA`) | Móvil | **Comandas** (preparar, listo, enterado de cancelaciones, filtro por área) y **Mostrador** (entrega los pedidos de retiro y **envía los domicilios a entrega**). |
+| **Agente de impresión** (rol `IMPRESION`) | Ninguna (cuenta técnica) | Cuenta del agente local que imprime las comandas: solo ve y confirma las órdenes de impresión pendientes. No es para personal; no reimprime ni cobra. |
 | **Repartidor** | Móvil | Pestaña **Disponibles** (toma los domicilios enviados) y **Mis entregas** (lo tomado o asignado, recorridos individuales o de varias entregas con rutas, incidencias, **entrega con el PIN del cliente**). Se registra por API (`/auth/registro-repartidor`) y lo habilita el administrador. |
 | **Cliente** | Móvil | Menú, pedidos para **retirar** o a **domicilio**, seguimiento, historial, direcciones y métodos de pago; en un domicilio ve su **PIN de entrega**. |
 
