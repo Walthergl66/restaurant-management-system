@@ -200,3 +200,68 @@ test('unFetchColgadoProduceTimeoutYElSiguienteCicloContinua', async () => {
   await agente.ciclo();
   assert.equal(impresiones.length, 1);
 });
+
+function fetchLogin(estados: number[]) {
+  const logins: number[] = [];
+  const fetchSimulado: typeof fetch = async (url) => {
+    const ruta = new URL(String(url)).pathname;
+    if (ruta === '/api/v1/auth/login') {
+      const estado = estados[Math.min(logins.length, estados.length - 1)];
+      logins.push(estado);
+      return new Response(JSON.stringify(estado === 200 ? { accessToken: 't' } : {}), { status: estado });
+    }
+    return new Response('[]', { status: 200 });
+  };
+  return { fetchSimulado, logins };
+}
+
+test('unLoginFallidoNoSeReintentaAntesDeLaEspera', async () => {
+  const { fetchSimulado, logins } = fetchLogin([401]);
+  let reloj = 0;
+  const api = crearApi({ baseUrl: 'http://b', usuario: 'u', clave: 'c', fetch: fetchSimulado, ahora: () => reloj });
+  await assert.rejects(api.listarPendientes(), /Login rechazado \(HTTP 401\).*se reintenta en 30 s/);
+  for (let i = 0; i < 5; i++) {
+    reloj += 5000;
+    await assert.rejects(api.listarPendientes(), /login en espera/);
+  }
+  assert.equal(logins.length, 1);
+  reloj = 30_000;
+  await assert.rejects(api.listarPendientes());
+  assert.equal(logins.length, 2);
+});
+
+test('laEsperaDelLoginCreceYTieneTope', async () => {
+  const { fetchSimulado } = fetchLogin([401]);
+  let reloj = 0;
+  const api = crearApi({ baseUrl: 'http://b', usuario: 'u', clave: 'c', fetch: fetchSimulado, ahora: () => reloj });
+  const esperas: number[] = [];
+  for (let i = 0; i < 7; i++) {
+    const e = await api.listarPendientes().catch((x: Error) => x.message);
+    esperas.push(Number(/se reintenta en (\d+) s$/.exec(e as string)![1]));
+    reloj += esperas[i] * 1000;
+  }
+  assert.deepEqual(esperas, [30, 60, 120, 240, 300, 300, 300]);
+});
+
+test('trasUnLoginCorrectoLaEsperaSeReinicia', async () => {
+  const { fetchSimulado, logins } = fetchLogin([401, 401, 200, 401]);
+  let reloj = 0;
+  const api = crearApi({ baseUrl: 'http://b', usuario: 'u', clave: 'c', fetch: fetchSimulado, ahora: () => reloj });
+  await assert.rejects(api.listarPendientes()); // espera 30 s
+  reloj += 30_000;
+  await assert.rejects(api.listarPendientes()); // espera 60 s
+  reloj += 60_000;
+  assert.deepEqual(await api.listarPendientes(), []); // login correcto
+  assert.deepEqual(await api.listarPendientes(), []); // reutiliza el token: sin otro login
+  assert.equal(logins.length, 3);
+});
+
+test('el429TieneMensajePropioDistintoDeCredencialesRechazadas', async () => {
+  const { fetchSimulado } = fetchLogin([429]);
+  const api = crearApi({ baseUrl: 'http://b', usuario: 'u', clave: 'c', fetch: fetchSimulado, ahora: () => 0 });
+  await assert.rejects(api.listarPendientes(), (e: Error) => {
+    assert.match(e.message, /limita los intentos de inicio de sesión; se reintenta en 30 s/);
+    assert.doesNotMatch(e.message, /AGENTE_CLAVE/);
+    return true;
+  });
+});
