@@ -112,7 +112,7 @@ public class ComandaService {
         return pendientes.stream().map(evento -> {
             ComandaResponse comanda = evento.getNumeroComanda() == null ? null
                     : comandaRepository.findByNumeroComandaConLineas(evento.getNumeroComanda())
-                            .map(c -> aRespuesta(c, origenes, Map.of())).orElse(null);
+                            .stream().findFirst().map(c -> aRespuesta(c, origenes, Map.of())).orElse(null);
             return ImpresionResponse.from(evento, comanda);
         }).toList();
     }

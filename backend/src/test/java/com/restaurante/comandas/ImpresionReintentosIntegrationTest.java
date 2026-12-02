@@ -1,6 +1,11 @@
 package com.restaurante.comandas;
 
 import com.restaurante.AbstractIntegracionApi;
+import com.restaurante.catalogo.domain.Area;
+import com.restaurante.catalogo.infrastructure.AreaRepository;
+import com.restaurante.comandas.infrastructure.ComandaRepository;
+import com.restaurante.shared.outbox.EventoOutbox;
+import com.restaurante.shared.outbox.OutboxRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -18,6 +23,32 @@ class ImpresionReintentosIntegrationTest extends AbstractIntegracionApi {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private ComandaRepository comandaRepository;
+
+    @Autowired
+    private AreaRepository areaRepository;
+
+    @Autowired
+    private OutboxRepository outboxRepository;
+
+    /** Un número de comanda repetido es un dato raro: no debe tumbar la cola de impresión. */
+    @Test
+    void unNumeroDeComandaDuplicadoNoTumbaLaColaDeImpresion() throws Exception {
+        jdbc.update("update auditoria.outbox set estado = 'ENVIADO' where tipo = 'comanda' and estado = 'PENDIENTE'");
+        Area area = areaRepository.save(new Area("Dup " + System.nanoTime()));
+        int numero = comandaRepository.siguienteNumeroComanda().intValue();
+        String codigo = "PED-DUP-" + System.nanoTime();
+        comandaRepository.save(new com.restaurante.comandas.domain.Comanda(codigo, numero, area.getId(), area.getNombre()));
+        comandaRepository.save(new com.restaurante.comandas.domain.Comanda(codigo + "-B", numero, area.getId(), area.getNombre()));
+        outboxRepository.save(new EventoOutbox("comanda", String.valueOf(numero), codigo, numero,
+                area.getId(), area.getNombre(), "comanda.impresion"));
+
+        mockMvc.perform(get("/api/v1/comandas/impresion/pendientes")
+                        .header("Authorization", "Bearer " + tokenAdmin()))
+                .andExpect(status().isOk());
+    }
 
     @Test
     void unErrorDeImpresionDejaLaOrdenPendienteHastaAgotarLosReintentos() throws Exception {
