@@ -1,6 +1,6 @@
 # Impresión de comandas
 
-Documento de operación de la impresión de comandas. Por ahora cubre el formato del ticket que genera el agente local (`print-agent/`); el resto del flujo (cola, reintentos, instalación del agente) se documenta con cada tarea del plan de impresión.
+Documento de operación de la impresión de comandas: instalación y operación del agente local (`print-agent/`), formato del ticket y qué hacer cuando una comanda no se imprime. La cola y los reintentos viven en el backend; el agente solo consulta, imprime y confirma. Instalación y solución de problemas del agente están al final de este documento ([ir a Agente de impresión](#agente-de-impresión)).
 
 ## Cómo se ve el ticket
 
@@ -79,3 +79,54 @@ Orden sin detalle (la comanda ya no existe en el backend; llega sin tipo, canal 
 La pantalla de comandas de la web muestra en cada tarjeta (órdenes y cancelaciones) el estado de impresión: **"Imprimiendo…"** (gris) mientras la orden está en cola y **"No se imprimió"** (rojo) cuando falló. Además, el encabezado muestra "N comandas sin imprimir" mientras haya alguna fallida. No se muestra nada cuando la comanda ya se envió a la impresora.
 
 Quien tiene el permiso `comandas:reenviar` ve siempre el botón **Reimprimir** en la tarjeta. Qué hacer ante "No se imprimió": revisar que la impresora esté encendida, con papel y que el agente de impresión esté en ejecución; luego pulsar **Reimprimir**. La lista se refresca sola (cada 10 s y al reimprimir) y el aviso desaparece cuando la impresión se confirma. Quien no tiene el permiso ve el aviso pero debe pedir la reimpresión a un usuario que lo tenga.
+
+## Agente de impresión
+
+Es un programa Node 24+ que corre en el PC conectado a las impresoras. Cada `SONDEO_MS` (3 s) pide al backend las órdenes pendientes (las más antiguas primero, máximo 50), las imprime en ese orden y confirma cada una (`enviado`). Si una impresión falla, avisa al backend (`error` con el motivo); el backend la mantiene pendiente hasta 3 intentos y después la marca como fallida (la web muestra "No se imprimió"). Una orden con error espera `REINTENTO_MS` (5 s) antes de que el agente la vuelva a intentar y no bloquea a las demás. Si el backend no responde o hay un error de red, el agente lo registra y sigue en el siguiente ciclo; si el token vence (dura 1 h) vuelve a iniciar sesión solo.
+
+> Estado de verificación: la lógica del agente (ciclo, errores, reintentos, re-login) tiene pruebas automáticas con un backend y una impresora simulados. Las salidas reales a la impresora (USB por Windows RAW y COM por `serialport`) **no se han verificado con hardware**: la POS58C3 aún no está instalada en Windows y el spike de la Tarea 1 las confirmará. Hasta entonces no debe considerarse probada la impresión física.
+
+### Instalación
+
+1. Instalar Node 24 o superior en el PC de la impresora.
+2. Instalar la impresora en Windows y anotar su nombre exacto (Configuración > Impresoras) o su puerto COM.
+3. Desde la web, con un usuario administrador, crear la cuenta del agente con el rol **IMPRESION** (por ejemplo, usuario `caja-impresion`) y una clave segura.
+4. En la carpeta `print-agent/`: `npm ci`, copiar `.env.example` a `.env` y completarlo.
+5. Probar con `npm start`; debe mostrar "Agente de impresión iniciado". Detener con Ctrl+C (termina la impresión en curso).
+
+### `.env` y mapa de áreas
+
+| Variable | Descripción | Defecto |
+| --- | --- | --- |
+| `BACKEND_URL` | URL base del backend, sin barra final | requerida |
+| `AGENTE_USUARIO`, `AGENTE_CLAVE` | Cuenta del rol IMPRESION | requeridas |
+| `SONDEO_MS` | Intervalo de consulta | `3000` |
+| `REINTENTO_MS` | Espera local antes de reintentar una orden fallida | `5000` |
+| `AREAS` | JSON `área -> destino` | requerida |
+
+```
+AREAS={"Cocina":{"tipo":"usb","valor":"POS58C3"},"Barra":{"tipo":"com","valor":"COM3"}}
+```
+
+La clave es el nombre del área exactamente como llega del backend (`areaNombre`, respetando mayúsculas y tildes). `tipo` es `usb` (valor: nombre de la impresora de Windows, enviado en RAW) o `com` (valor: puerto serie). Si llega una orden de un área que no está en `AREAS`, no se imprime ni se descarta: se reporta como error indicando el área; se corrige agregándola al `.env` y reiniciando el agente. El `.env` real contiene la clave y no se sube al repositorio.
+
+### Ejecutarlo al iniciar Windows
+
+Opción sencilla con el Programador de tareas:
+
+1. Abrir "Programador de tareas" > "Crear tarea".
+2. General: nombre "Agente de impresión"; marcar "Ejecutar tanto si el usuario inició sesión como si no" (la impresora debe estar disponible para esa cuenta).
+3. Desencadenadores: "Al iniciar el sistema" (o "Al iniciar sesión").
+4. Acciones: "Iniciar un programa": programa `cmd.exe`, argumentos `/c npm start >> agente.log 2>&1`, "Iniciar en" la carpeta `print-agent`.
+5. Configuración: "Si la tarea falla, reiniciar cada 1 minuto".
+
+Para detenerlo, finalizar la tarea desde el Programador de tareas. Esta configuración tampoco se ha probado en el equipo del restaurante.
+
+### Solución de problemas
+
+- **Impresora apagada o desconectada**: el agente registra "Falló la impresión: ..." y reintenta cada 5 s; al encender la impresora la orden sale sola. Tras 3 intentos fallidos el backend la marca como fallida y la web muestra "No se imprimió"; se recupera con **Reimprimir**.
+- **Sin papel o tapa abierta**: igual que el caso anterior; poner papel y, si ya se agotaron los intentos, pulsar **Reimprimir** en la web. Pendiente de validar con hardware si la impresora informa este estado al driver.
+- **"Login rechazado" (clave o token)**: revisar `AGENTE_USUARIO` y `AGENTE_CLAVE`, y que la cuenta tenga el rol IMPRESION y esté activa. El token vence cada hora y el agente lo renueva solo; si el error persiste, probablemente cambió la clave.
+- **Backend caído**: el log muestra "No se pudo consultar el backend"; el agente no se cierra y continúa cuando el backend vuelve. Revisar `BACKEND_URL` y la red.
+- **"No hay impresora configurada para el área ..."**: agregar el área en `AREAS` (nombre idéntico) y reiniciar el agente.
+- **Comanda "No se imprimió" en la web**: confirmar que el agente esté en ejecución (tarea programada y `agente.log`), que la impresora esté encendida y con papel, y pulsar **Reimprimir**.

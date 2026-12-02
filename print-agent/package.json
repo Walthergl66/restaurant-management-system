@@ -6,10 +6,12 @@
   "description": "Agente local que imprime las comandas en la impresora térmica ESC/POS",
   "scripts": {
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "iconv-lite": "^0.7.3"
+    "iconv-lite": "^0.7.3",
+    "serialport": "^13.0.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

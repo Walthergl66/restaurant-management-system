@@ -1,0 +1,38 @@
+# Agente de impresión de comandas
+
+Programa local (Node 24+) que corre en el PC del restaurante: consulta al backend las órdenes de impresión pendientes, genera el ticket ESC/POS de 32 columnas y lo envía a la impresora térmica del área correspondiente. Detalle de operación, instalación como tarea de Windows y solución de problemas: [docs/operacion/impresion.md](../docs/operacion/impresion.md).
+
+## Uso
+
+```bash
+cd print-agent
+npm ci
+cp .env.example .env   # editar valores (Windows: copy .env.example .env)
+npm start
+```
+
+Otros scripts: `npm test` (pruebas), `npm run typecheck`.
+
+## Configuración (`.env`)
+
+| Variable | Descripción | Defecto |
+| --- | --- | --- |
+| `BACKEND_URL` | URL base del backend, sin barra final | requerida |
+| `AGENTE_USUARIO` / `AGENTE_CLAVE` | Cuenta con el rol `IMPRESION` | requeridas |
+| `SONDEO_MS` | Cada cuánto consulta pendientes | `3000` |
+| `REINTENTO_MS` | Espera local antes de reintentar una orden que falló | `5000` |
+| `AREAS` | JSON `área -> destino` | requerida |
+
+`AREAS` usa como clave el nombre del área tal como se llama en el sistema, y como valor `{ "tipo": "usb" | "com", "valor": "..." }`: `usb` es el nombre de la impresora instalada en Windows (se envía en modo RAW) y `com` es un puerto serie (`COM3`). Una orden de un área sin entrada se reporta al backend como error con el nombre del área.
+
+El `.env` real está git-ignorado: no se sube al repositorio.
+
+## Estructura
+
+- `src/ticket.ts`: construye los bytes ESC/POS de una orden.
+- `src/api.ts`: cliente del backend (login y re-login automático ante 401).
+- `src/printers.ts`: salidas USB (Windows RAW vía PowerShell) y COM (`serialport`).
+- `src/agente.ts`: ciclo de consulta, impresión, confirmación y reintentos.
+- `src/index.ts`: arranque, sondeo sin solapar ciclos y apagado limpio (Ctrl+C).
+
+> Las salidas USB y COM no se han verificado con hardware (la impresora POS58C3 aún no está instalada en Windows); el spike de la Tarea 1 las confirmará. Las pruebas automáticas usan un backend y una impresora simulados.
