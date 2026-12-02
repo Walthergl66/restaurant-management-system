@@ -16,7 +16,10 @@ docker/secrets/
 *.p12
 *.jks
 .claude/
-.docs/superpowers/plans
+
+docs/superpowers/
+.superpowers/
+
 # --- Logs ---
 *.log
 
