@@ -8,7 +8,7 @@ El backend es un monolito modular Spring Modulith bajo `com.restaurante`.
 
 | Módulo | Responsabilidad observada |
 |---|---|
-| `usuarios` | Inicio/cierre de sesión, renovación de tokens, perfil, registro de clientes y repartidores, verificación de correo, recuperación/cambio de contraseña, administración de usuarios, taxonomía de roles, catálogo y asignación de permisos. Roles y permisos controlan acceso a funciones. Entre los roles asignables está `COCINA`. |
+| `usuarios` | Inicio/cierre de sesión, renovación de tokens, perfil, registro de clientes y repartidores, verificación de correo, recuperación/cambio de contraseña, administración de usuarios, taxonomía de roles, catálogo y asignación de permisos. Roles y permisos controlan acceso a funciones. Entre los roles asignables están `COCINA` y `IMPRESION` (cuenta técnica del agente de impresión; solo consulta y confirma órdenes de impresión y no entra a la web). |
 | `clientes` | Perfil del cliente, menú, carrito, pedidos e historial, direcciones y métodos de pago mediante contratos SPI/API cliente. Mesero o cocina entregan en el mostrador los pedidos de retiro y envían los domicilios a entrega; cada domicilio tiene un PIN de 4 dígitos que solo ve su dueño. |
 | `catalogo` | Categorías, áreas de preparación, productos, extras y menú público consultable, incluso para pedidos desde QR. |
 | `configuracion` | Parámetros operativos e impresoras disponibles para la operación. |
@@ -35,7 +35,7 @@ El backend es un monolito modular Spring Modulith bajo `com.restaurante`.
 
 ## Responsabilidades transversales
 
-Seguridad y autorización se implementan en `usuarios` y configuración Spring Security. Persistencia se organiza mediante repositorios JPA. La web mantiene estado remoto con TanStack Query y estado de interfaz/sesión con Zustand. Correo se integra con Brevo; la configuración de impresoras y los flujos de impresión se reparten entre configuración y comandas.
+Seguridad y autorización se implementan en `usuarios` y configuración Spring Security. Persistencia se organiza mediante repositorios JPA. La web mantiene estado remoto con TanStack Query y estado de interfaz/sesión con Zustand. Correo se integra con Brevo; la configuración de impresoras y los flujos de impresión se reparten entre configuración y comandas. El agente local `print-agent/` (fuera del backend) consulta la cola de impresión con el rol `IMPRESION`, imprime y confirma ([impresión de comandas](../operacion/impresion.md)).
 
 ## Verificación
 

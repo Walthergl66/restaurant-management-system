@@ -225,6 +225,10 @@ DocumentaciÃ³n complementaria:
 - [frontend/README.md](frontend/README.md) â€” rutas y componentes de la web.
 - [mobile/README.md](mobile/README.md) â€” estructura de la app mÃ³vil.
 
+## Impresión de comandas
+
+Las comandas se imprimen en las impresoras térmicas del restaurante mediante `print-agent/`, un agente local (Node 24+) que consulta al backend, imprime cada orden y confirma. Usa una cuenta con el rol `IMPRESION`, que no entra a la web. Instalación, formato del ticket y solución de problemas: [docs/operacion/impresion.md](docs/operacion/impresion.md).
+
 ## Configuración de entorno
 
 Usa `backend/.env.example`, `frontend/.env.example` y `mobile/.env.example` como plantillas de cada componente. No hay archivos de entorno compartidos en la raíz. Para Compose carga explícitamente `backend/.env` y `frontend/.env` con `--env-file`; para producción basta `backend/.env`.

@@ -142,3 +142,27 @@ Para detenerlo, finalizar la tarea desde el Programador de tareas. Esta configur
 - **Backend caído**: el log muestra "No se pudo consultar el backend"; el agente no se cierra y continúa cuando el backend vuelve. Revisar `BACKEND_URL` y la red.
 - **"No hay impresora configurada para el área ..."**: agregar el área en `AREAS` (nombre idéntico) y reiniciar el agente.
 - **Comanda "No se imprimió" en la web**: confirmar que el agente esté en ejecución (tarea programada y `agente.log`), que la impresora esté encendida y con papel, y pulsar **Reimprimir**.
+
+## Verificación con hardware (pendiente)
+
+> **Sin verificar con hardware:** las salidas USB (Windows RAW) y COM (`serialport`) del agente, el formato real del ticket en la POS58C3 y la configuración del Programador de tareas solo se han probado con simulaciones. No deben darse por funcionando hasta completar la lista siguiente.
+
+### Lista de verificación manual con la impresora
+
+Pendiente de ejecutar cuando se conecte la POS58C3 por USB (base de desarrollo con `.\database\run-backend-dev.ps1`). No está realizada.
+
+- [ ] 1. Crear desde la web el usuario `caja-impresion` con rol `IMPRESION`.
+- [ ] 2. Arrancar el agente con esas credenciales y `AREAS` mapeando Cocina y Barra a la misma impresora.
+- [ ] 3. Pedido de salón con un producto de cada área: salen dos tickets.
+- [ ] 4. Pedido de la app a domicilio: sale el ticket con `Domicilio`.
+- [ ] 5. Anular una línea y aprobarla: sale el ticket `*** CANCELADO ***`.
+- [ ] 6. Apagar la impresora y confirmar un pedido: tras 3 intentos aparece "No se imprimió" en la web; encender la impresora y pulsar **Reimprimir**: sale con `REIMPRESION`.
+- [ ] 7. Parar el backend 30 s y volverlo a levantar: el agente se recupera sin reiniciarse.
+- [ ] 8. Repetir el paso 3 por Bluetooth (salida COM) si el spike de la Tarea 1 lo dejó funcionando.
+
+## Pendiente: Fase 2
+
+Fuera del alcance actual, pendiente de diseño y priorización:
+
+- Pantalla de administración de impresoras en el dashboard: estado del agente (en línea, última consulta, errores recientes).
+- Mapa área -> impresora guardado en base de datos y editable desde la web, en lugar del `AREAS` del `.env` del agente.
