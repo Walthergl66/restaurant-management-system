@@ -17,7 +17,9 @@ public record ComandaResponse(
         String canal,
         /** "RETIRAR" o "DOMICILIO" en los pedidos de la app; ausente en los de salón. */
         String entrega,
-        List<ComandaLineaResponse> lineas) {
+        List<ComandaLineaResponse> lineas,
+        /** Estado de la última orden de impresión (PENDIENTE, ENVIADO, FALLIDO); ausente si no hay orden. */
+        String impresion) {
 
     /** Pedido tomado en el salón (tiene mesa). */
     public static final String CANAL_SALON = "SALON";
@@ -46,7 +48,8 @@ public record ComandaResponse(
     }
 
     /** @param mesaNumero número de la mesa del pedido de salón; {@code null} en pedidos de la app. */
-    public static ComandaResponse from(Comanda comanda, Integer mesaNumero, String canal, String entrega) {
+    public static ComandaResponse from(Comanda comanda, Integer mesaNumero, String canal, String entrega,
+                                     String impresion) {
         return new ComandaResponse(
                 comanda.getId(),
                 comanda.getPedidoCodigo(),
@@ -58,6 +61,7 @@ public record ComandaResponse(
                 mesaNumero,
                 canal,
                 entrega,
-                comanda.getLineas().stream().map(ComandaLineaResponse::from).toList());
+                comanda.getLineas().stream().map(ComandaLineaResponse::from).toList(),
+                impresion);
     }
 }

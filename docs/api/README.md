@@ -107,7 +107,16 @@ Mesas (`/api/v1/mesas`):
   `DOMICILIO`, solo app), `reimpresion` (`true` si la orden nació de `POST /comandas/{id}/reimprimir`, cuyo `evento` es
   `comanda.reimpresion`; las originales conservan `comanda.impresion`) y `lineas` (`productoId`, `nombreProducto`,
   `cantidad`, `extras`, `ingredientes`, `observaciones`, `orden`). Si la comanda ya no existe, los campos del ticket se
-  omiten (salvo `reimpresion`). Los endpoints `enviado` y `error` no cambian.
+  omiten (salvo `reimpresion`).
+- `POST /api/v1/comandas/impresion/{id}/enviado` confirma la impresión (la orden pasa a `ENVIADO`).
+  `POST /api/v1/comandas/impresion/{id}/error` (`{"motivo": "..."}`) cuenta un intento fallido: la orden sigue
+  `PENDIENTE` (y el agente la vuelve a recibir en `pendientes`, con `intentos` incrementado) hasta que `intentos`
+  alcanza `app.impresion.reintentos-max` (3 por defecto); entonces pasa a `FALLIDO` y deja de entregarse.
+  `POST /comandas/{id}/reimprimir` crea una orden nueva `PENDIENTE`.
+- Cada comanda (listados, `GET /comandas/{id}` y respuestas de las transiciones) incluye `impresion`: el estado de su
+  orden de impresión más reciente (`PENDIENTE`, `ENVIADO` o `FALLIDO`); se omite si la comanda no tiene orden. Permite
+  mostrar las comandas que no se imprimieron (`FALLIDO`) y reimprimirlas. En los listados se calcula con una sola
+  consulta para todas las comandas.
 - `POST /api/v1/comandas/{id}/en-preparacion` (`pedidos:estado-preparacion`) y
   `POST /api/v1/comandas/{id}/listo` (`pedidos:estado-listo`). Una comanda de **orden** debe pasar por
   preparación antes de `LISTO`; una de **cancelación** (generada al aprobar una anulación) se da por

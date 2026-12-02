@@ -15,15 +15,18 @@ import com.restaurante.shared.domain.exception.NotFoundException;
 import com.restaurante.shared.outbox.EstadoOutbox;
 import com.restaurante.shared.outbox.EventoOutbox;
 import com.restaurante.shared.outbox.OutboxRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Comandas por área: listado, estados de cocina (RF-11 a RF-14), reimpresión
@@ -43,14 +46,17 @@ public class ComandaService {
     private final Pedidos pedidos;
     private final Clientes clientes;
     private final Mesas mesas;
+    private final int reintentosMax;
 
     public ComandaService(ComandaRepository comandaRepository, OutboxRepository outboxRepository,
-                          Pedidos pedidos, Clientes clientes, Mesas mesas) {
+                          Pedidos pedidos, Clientes clientes, Mesas mesas,
+                          @Value("${app.impresion.reintentos-max:3}") int reintentosMax) {
         this.comandaRepository = comandaRepository;
         this.outboxRepository = outboxRepository;
         this.pedidos = pedidos;
         this.clientes = clientes;
         this.mesas = mesas;
+        this.reintentosMax = reintentosMax;
     }
 
     @Transactional(readOnly = true)
@@ -66,21 +72,21 @@ public class ComandaService {
 
     @Transactional(readOnly = true)
     public ComandaResponse obtener(Long id) {
-        return aRespuesta(cargar(id), new HashMap<>());
+        return unaRespuesta(cargar(id));
     }
 
     public ComandaResponse marcarEnPreparacion(Long id) {
         Comanda comanda = cargarConAreasBloqueadas(id);
         comanda.marcarEnPreparacion();
         avanzarSiTodoElPedidoAvanza(comanda, false);
-        return aRespuesta(comanda, new HashMap<>());
+        return unaRespuesta(comanda);
     }
 
     public ComandaResponse marcarListo(Long id) {
         Comanda comanda = cargarConAreasBloqueadas(id);
         comanda.marcarListo();
         avanzarSiTodoElPedidoAvanza(comanda, true);
-        return aRespuesta(comanda, new HashMap<>());
+        return unaRespuesta(comanda);
     }
 
     public ComandaResponse reimprimir(Long id) {
@@ -93,7 +99,7 @@ public class ComandaService {
                 comanda.getAreaId(),
                 comanda.getAreaNombre(),
                 GeneradorComandas.EVENTO_REIMPRESION));
-        return aRespuesta(comanda, new HashMap<>());
+        return unaRespuesta(comanda);
     }
 
     @Transactional(readOnly = true)
@@ -106,7 +112,7 @@ public class ComandaService {
         return pendientes.stream().map(evento -> {
             ComandaResponse comanda = evento.getNumeroComanda() == null ? null
                     : comandaRepository.findByNumeroComandaConLineas(evento.getNumeroComanda())
-                            .map(c -> aRespuesta(c, origenes)).orElse(null);
+                            .map(c -> aRespuesta(c, origenes, Map.of())).orElse(null);
             return ImpresionResponse.from(evento, comanda);
         }).toList();
     }
@@ -121,11 +127,13 @@ public class ComandaService {
     }
 
     /**
-     * Marca la orden como fallida para reintentarla; el agente reporta el error.
+     * El agente reporta que no pudo imprimir: la orden sigue pendiente (y el agente la
+     * vuelve a pedir) hasta agotar {@code app.impresion.reintentos-max}; entonces queda
+     * fallida y se ve en la comanda para reimprimirla.
      */
     public void marcarErrorImpresion(Long id, String motivo) {
         EventoOutbox evento = cargarOrdenDeImpresion(id);
-        evento.marcarFallido(motivo);
+        evento.reportarFallo(motivo, reintentosMax);
     }
 
     /**
@@ -141,12 +149,33 @@ public class ComandaService {
 
     private List<ComandaResponse> aRespuestas(List<Comanda> comandas) {
         Map<String, Origen> origenes = new HashMap<>();
-        return comandas.stream().map(c -> aRespuesta(c, origenes)).toList();
+        Map<String, EstadoOutbox> impresiones = impresiones(comandas);
+        return comandas.stream().map(c -> aRespuesta(c, origenes, impresiones)).toList();
     }
 
-    private ComandaResponse aRespuesta(Comanda comanda, Map<String, Origen> origenes) {
+    private ComandaResponse unaRespuesta(Comanda comanda) {
+        return aRespuesta(comanda, new HashMap<>(), impresiones(List.of(comanda)));
+    }
+
+    private ComandaResponse aRespuesta(Comanda comanda, Map<String, Origen> origenes,
+                                       Map<String, EstadoOutbox> impresiones) {
         Origen origen = origenes.computeIfAbsent(comanda.getPedidoCodigo(), this::origenDe);
-        return ComandaResponse.from(comanda, origen.mesaNumero(), origen.canal(), origen.entrega());
+        EstadoOutbox impresion = impresiones.get(String.valueOf(comanda.getNumeroComanda()));
+        return ComandaResponse.from(comanda, origen.mesaNumero(), origen.canal(), origen.entrega(),
+                impresion == null ? null : impresion.name());
+    }
+
+    /**
+     * Estado de la última orden de impresión de cada comanda (número como texto), en una
+     * sola consulta para todo el lote.
+     */
+    private Map<String, EstadoOutbox> impresiones(Collection<Comanda> comandas) {
+        if (comandas.isEmpty()) {
+            return Map.of();
+        }
+        List<String> numeros = comandas.stream().map(c -> String.valueOf(c.getNumeroComanda())).distinct().toList();
+        return outboxRepository.buscarPorTipoYAgregados(GeneradorComandas.TIPO_OUTBOX, numeros).stream()
+                .collect(Collectors.toMap(EventoOutbox::getAgregadoId, EventoOutbox::getEstado, (a, b) -> b));
     }
 
     /**
