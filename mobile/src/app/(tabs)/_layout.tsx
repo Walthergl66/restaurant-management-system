@@ -25,15 +25,15 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.surfaceBorder,
+          backgroundColor: '#202022',
+          borderTopColor: '#4A4847',
           borderTopWidth: 1,
           height: 76,
           paddingBottom: 12,
           paddingTop: 8,
         },
-        tabBarActiveTintColor: colors.neonOrange,
-        tabBarInactiveTintColor: colors.textMuted,
+        tabBarActiveTintColor: '#FFA000',
+        tabBarInactiveTintColor: '#F8EEE2',
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
@@ -70,15 +70,7 @@ export default function TabsLayout() {
           ),
         }}
       />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Perfil',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person" size={size} color={String(color ?? colors.neonOrange)} />
-          ),
-        }}
-      />
+      <Tabs.Screen name="profile" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -101,6 +101,22 @@ Mesas (`/api/v1/mesas`):
 - Cada comanda incluye, además de sus líneas: `mesaNumero` (solo en pedidos de salón), `canal`
   (`SALON` o `APP`) y `entrega` (`RETIRAR` o `DOMICILIO`, solo en pedidos de la app). Los campos nulos se
   omiten del JSON.
+- `GET /api/v1/comandas/impresion/pendientes` (`comandas:ver`): órdenes de impresión para el agente local. Además de
+  `{id, pedidoCodigo, numeroComanda, areaId, areaNombre, evento, intentos, creadaAt}`, cada orden trae el contenido del
+  ticket: `tipo` (`ORDEN` o `CANCELACION`), `canal` (`SALON` o `APP`), `mesaNumero` (solo salón), `entrega` (`RETIRAR` o
+  `DOMICILIO`, solo app), `reimpresion` (`true` si la orden nació de `POST /comandas/{id}/reimprimir`, cuyo `evento` es
+  `comanda.reimpresion`; las originales conservan `comanda.impresion`) y `lineas` (`productoId`, `nombreProducto`,
+  `cantidad`, `extras`, `ingredientes`, `observaciones`, `orden`). Si la comanda ya no existe, los campos del ticket se
+  omiten (salvo `reimpresion`).
+- `POST /api/v1/comandas/impresion/{id}/enviado` confirma la impresión (la orden pasa a `ENVIADO`).
+  `POST /api/v1/comandas/impresion/{id}/error` (`{"motivo": "..."}`) cuenta un intento fallido: la orden sigue
+  `PENDIENTE` (y el agente la vuelve a recibir en `pendientes`, con `intentos` incrementado) hasta que `intentos`
+  alcanza `app.impresion.reintentos-max` (3 por defecto); entonces pasa a `FALLIDO` y deja de entregarse.
+  `POST /comandas/{id}/reimprimir` crea una orden nueva `PENDIENTE`.
+- Cada comanda (listados, `GET /comandas/{id}` y respuestas de las transiciones) incluye `impresion`: el estado de su
+  orden de impresión más reciente (`PENDIENTE`, `ENVIADO` o `FALLIDO`); se omite si la comanda no tiene orden. Permite
+  mostrar las comandas que no se imprimieron (`FALLIDO`) y reimprimirlas. En los listados se calcula con una sola
+  consulta para todas las comandas.
 - `POST /api/v1/comandas/{id}/en-preparacion` (`pedidos:estado-preparacion`) y
   `POST /api/v1/comandas/{id}/listo` (`pedidos:estado-listo`). Una comanda de **orden** debe pasar por
   preparación antes de `LISTO`; una de **cancelación** (generada al aprobar una anulación) se da por
@@ -408,6 +424,7 @@ Los roles viven en categorías y lo que el panel puede hacer con cada uno son
 |---|---|---|---|---|
 | `ADMIN` | — | no | no | `ADMIN` |
 | `EMPLEADO` | `MESERO`, `CAJERO`, `COCINA` | sí | sí | `ADMIN` |
+| `EMPLEADO` | `IMPRESION` (cuenta técnica) | sí | **no** | `ADMIN` |
 | `CLIENTE` | — | no | no | `AUTO_REGISTRO` |
 | `DELIVERY` | — | no | no | `AUTO_REGISTRO` |
 
@@ -428,6 +445,10 @@ Los roles viven en categorías y lo que el panel puede hacer con cada uno son
   - Los usuarios con permisos **explícitos** (p. ej. cocineros que la migración `V10` dejó como `MESERO`) no
     reciben estos permisos solos: el administrador debe marcárselos o reasignarlos a `COCINA`. Los permisos
     de un rol llegan a una sesión abierta cuando renueva su token o vuelve a iniciar sesión.
+- **Rol `IMPRESION` y reimpresión del cajero** (migración `V29`): `IMPRESION` es la cuenta técnica del agente local
+  que imprime las comandas; no es para personal. Es asignable por el administrador pero **no configurable**, y su
+  único permiso es `comandas:ver` (lista y confirma las órdenes de impresión pendientes): no reimprime ni cobra.
+  `CAJERO` recibe `comandas:reenviar` para reimprimir comandas desde la web.
 - `ADMIN` es una cuenta única (la que se siembra); `CLIENTE` y `DELIVERY` nacen por
   auto-registro desde la app.
 

@@ -17,14 +17,16 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Image,
+  TextInput,
+  Pressable,
+  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/theme/colors';
 import { authService } from '@/features/auth';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
+import logo from '../../assets/login-logo-web.png';
 
 type Paso = 'solicitar' | 'restablecer';
 
@@ -40,6 +42,8 @@ export default function RecuperarScreen() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [mostrarPassword, setMostrarPassword] = useState(false);
+  const [mostrarConfirmar, setMostrarConfirmar] = useState(false);
 
   const handleSolicitar = async () => {
     if (!username.trim()) {
@@ -87,129 +91,52 @@ export default function RecuperarScreen() {
     }
   };
 
+  const volver = () => {
+    if (paso === 'restablecer') {
+      setPaso('solicitar');
+      setError(null);
+      setAviso(null);
+    } else if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/login');
+    }
+  };
+
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingTop: insets.top + 24 },
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={styles.backButton}
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
+        <View style={styles.content}>
+          <TouchableOpacity onPress={volver} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Volver">
+            <Ionicons name="arrow-back" size={26} color="#FFF8EF" />
           </TouchableOpacity>
-        </View>
-
-        <View style={styles.intro}>
-          <Text style={styles.title}>RECUPERAR</Text>
-          <Text style={styles.subtitle}>
-            {paso === 'solicitar'
-              ? 'Te enviaremos un código para restablecer tu contraseña'
-              : 'Ingresa el código y tu nueva contraseña'}
-          </Text>
-        </View>
-
-        <View style={styles.form}>
-          {paso === 'solicitar' ? (
-            <>
-              <Input
-                label="USUARIO"
-                placeholder="carlos.estacion"
-                value={username}
-                onChangeText={setUsername}
-                icon="at-outline"
-                autoCapitalize="none"
-                autoCorrect={false}
-                maxLength={50}
-              />
-              <Button
-                title="ENVIAR CÓDIGO"
-                onPress={handleSolicitar}
-                loading={loading}
-                size="lg"
-                style={styles.submitButton}
-              />
-            </>
-          ) : (
-            <>
-              {aviso && (
-                <View style={styles.infoContainer}>
-                  <Ionicons
-                    name="information-circle"
-                    size={16}
-                    color={colors.neonOrange}
-                  />
-                  <Text style={styles.infoText}>{aviso}</Text>
-                </View>
-              )}
-
-              <Input
-                label="CÓDIGO DE RECUPERACIÓN"
-                placeholder="Pega aquí el código recibido"
-                value={token}
-                onChangeText={setToken}
-                icon="key-outline"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-
-              <Input
-                label="NUEVA CONTRASEÑA"
-                placeholder="••••••••"
-                value={password}
-                onChangeText={setPassword}
-                icon="lock-closed-outline"
-                isPassword
-                maxLength={72}
-              />
-
-              <Input
-                label="CONFIRMAR CONTRASEÑA"
-                placeholder="••••••••"
-                value={confirmar}
-                onChangeText={setConfirmar}
-                icon="lock-closed-outline"
-                isPassword
-                maxLength={72}
-              />
-
-              <Button
-                title="RESTABLECER"
-                onPress={handleRestablecer}
-                loading={loading}
-                size="lg"
-                style={styles.submitButton}
-              />
-
-              <TouchableOpacity
-                style={styles.secondaryLink}
-                onPress={() => {
-                  setPaso('solicitar');
-                  setError(null);
-                  setAviso(null);
-                }}
-              >
-                <Text style={styles.secondaryLinkText}>
-                  Solicitar otro código
-                </Text>
-              </TouchableOpacity>
-            </>
-          )}
-
-          {error && (
-            <View style={styles.errorContainer}>
-              <Ionicons name="alert-circle" size={16} color={colors.error} />
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          )}
+          <Image source={logo} style={styles.logo} resizeMode="contain" accessibilityLabel="Estación Burger" />
+          <Text style={styles.title}>{paso === 'solicitar' ? 'Recuperar contraseña' : 'Restablecer contraseña'}</Text>
+          <Text style={styles.subtitle}>{paso === 'solicitar' ? 'Ingresa tu correo o usuario.' : aviso}</Text>
+          <View style={styles.form}>
+            {paso === 'solicitar' ? (
+              <View style={styles.field}>
+                <TextInput style={styles.input} accessibilityLabel="Correo o usuario" placeholder="Correo o usuario" placeholderTextColor="#45413D" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} autoComplete="username" maxLength={50} />
+              </View>
+            ) : <>
+              <View style={styles.field}>
+                <TextInput style={styles.input} accessibilityLabel="Código de recuperación" placeholder="Código de recuperación" placeholderTextColor="#45413D" value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} />
+              </View>
+              <View style={styles.field}>
+                <TextInput style={styles.input} accessibilityLabel="Nueva contraseña" placeholder="Nueva contraseña" placeholderTextColor="#45413D" value={password} onChangeText={setPassword} secureTextEntry={!mostrarPassword} autoComplete="new-password" maxLength={72} />
+                <TouchableOpacity style={styles.eye} accessibilityRole="button" accessibilityLabel={mostrarPassword ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña'} onPress={() => setMostrarPassword(!mostrarPassword)}><Ionicons name={mostrarPassword ? 'eye-outline' : 'eye-off-outline'} size={22} color="#171717" /></TouchableOpacity>
+              </View>
+              <View style={styles.field}>
+                <TextInput style={styles.input} accessibilityLabel="Confirmar contraseña" placeholder="Confirmar contraseña" placeholderTextColor="#45413D" value={confirmar} onChangeText={setConfirmar} secureTextEntry={!mostrarConfirmar} autoComplete="new-password" maxLength={72} />
+                <TouchableOpacity style={styles.eye} accessibilityRole="button" accessibilityLabel={mostrarConfirmar ? 'Ocultar confirmación de contraseña' : 'Mostrar confirmación de contraseña'} onPress={() => setMostrarConfirmar(!mostrarConfirmar)}><Ionicons name={mostrarConfirmar ? 'eye-outline' : 'eye-off-outline'} size={22} color="#171717" /></TouchableOpacity>
+              </View>
+            </>}
+            {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: loading, busy: loading }} disabled={loading} onPress={paso === 'solicitar' ? handleSolicitar : handleRestablecer} style={[styles.button, loading && styles.disabled]}>
+              {loading ? <ActivityIndicator color="#171717" /> : <Text style={styles.buttonText}>{paso === 'solicitar' ? 'Enviar código' : 'Restablecer'}</Text>}
+            </Pressable>
+            {paso === 'restablecer' && <TouchableOpacity style={styles.secondaryLink} accessibilityRole="button" onPress={() => { setPaso('solicitar'); setError(null); setAviso(null); }}><Text style={styles.secondaryLinkText}>Solicitar otro código</Text></TouchableOpacity>}
+          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -217,87 +144,21 @@ export default function RecuperarScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-  },
-  header: {
-    flexDirection: 'row',
-    marginBottom: 16,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
-  },
-  intro: {
-    marginBottom: 32,
-  },
-  title: {
-    color: colors.neonOrange,
-    fontSize: 30,
-    fontWeight: '900',
-    letterSpacing: 1,
-    marginBottom: 8,
-    textShadowColor: colors.neonOrange,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 10,
-  },
-  subtitle: {
-    color: colors.textSecondary,
-    fontSize: 14,
-  },
-  form: {
-    width: '100%',
-  },
-  infoContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    marginBottom: 16,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: colors.neonOrangeAlpha,
-  },
-  infoText: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    flex: 1,
-    lineHeight: 18,
-  },
-  errorContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 16,
-    paddingHorizontal: 4,
-  },
-  errorText: {
-    color: colors.error,
-    fontSize: 13,
-    flex: 1,
-  },
-  submitButton: {
-    borderRadius: 14,
-    marginTop: 8,
-  },
-  secondaryLink: {
-    alignSelf: 'center',
-    marginTop: 24,
-  },
-  secondaryLinkText: {
-    color: colors.neonPink,
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  container: { flex: 1, backgroundColor: '#202022' },
+  scrollContent: { flexGrow: 1, paddingHorizontal: 24 },
+  content: { width: '100%', maxWidth: 420, alignSelf: 'center' },
+  backButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  logo: { width: 190, height: 180, alignSelf: 'center', marginBottom: 12 },
+  title: { color: '#FFF8EF', textAlign: 'center', fontSize: 27, fontWeight: '800', lineHeight: 33 },
+  subtitle: { color: '#FFF8EF', textAlign: 'center', fontSize: 15, lineHeight: 22, marginTop: 12, marginBottom: 28 },
+  form: { width: '100%' },
+  field: { minHeight: 56, borderRadius: 14, backgroundColor: '#F8EEE2', flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
+  input: { color: '#171717', fontSize: 16, flex: 1, minWidth: 0, paddingHorizontal: 16, paddingVertical: 12 },
+  eye: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  error: { color: '#FFB4A9', fontSize: 14, marginBottom: 8 },
+  button: { minHeight: 56, borderRadius: 14, backgroundColor: '#FFA000', alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  buttonText: { color: '#171717', fontSize: 17, fontWeight: '800' },
+  disabled: { opacity: 0.7 },
+  secondaryLink: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', marginTop: 8 },
+  secondaryLinkText: { color: '#FFF8EF', fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' },
 });

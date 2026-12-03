@@ -128,7 +128,7 @@ export default function MisEntregasScreen() {
                 >
                   <View style={styles.headerRow}>
                     <Text style={styles.recorridoTipo}>
-                      {recorrido.tipo === 'MULTIPLE' ? 'Multientrega' : 'Entrega individual'}
+                      {recorrido.tipo === 'MULTIPLE' ? 'Recorrido de múltiples entregas' : 'Recorrido individual'}
                     </Text>
                     <EstadoBadge etiqueta={estado.etiqueta} color={estado.color} />
                   </View>
@@ -137,7 +137,7 @@ export default function MisEntregasScreen() {
                       {resueltas}/{recorrido.paradas.length} paradas resueltas
                     </Text>
                     {enCurso && (
-                      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                      <Text style={styles.routeLink}>Ver recorrido ›</Text>
                     )}
                   </View>
                 </TouchableOpacity>
@@ -192,13 +192,13 @@ export default function MisEntregasScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: '#202022' },
   content: { paddingHorizontal: 16, gap: 14, paddingTop: 12 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   section: { gap: 12, marginTop: 10 },
   sectionLabel: {
-    color: colors.textSecondary,
-    fontSize: 11,
+    color: '#E5D8CC',
+    fontSize: 13,
     fontWeight: '800',
     letterSpacing: 1,
   },
@@ -212,6 +212,7 @@ const styles = StyleSheet.create({
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   recorridoTipo: { color: colors.textOnSurface, fontWeight: '800', fontSize: 15 },
+  routeLink: { color: '#805000', fontSize: 14, fontWeight: '800' },
   recorridoMeta: { color: colors.textSecondary, fontSize: 12 },
   multiBoton: {
     flexDirection: 'row',
@@ -222,7 +223,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.neonOrange,
+    borderColor: colors.surfaceBorder,
   },
   multiBotonText: { flex: 1, color: colors.textOnSurface, fontWeight: '800', fontSize: 15 },
   efectivo: {
@@ -233,7 +234,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.neonOrange,
+    borderColor: colors.surfaceBorder,
   },
   efectivoTexto: { flex: 1, color: colors.textOnSurface, fontSize: 13, fontWeight: '700' },
   stateBox: {

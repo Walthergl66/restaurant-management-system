@@ -1,7 +1,6 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { puedeRepartir, useAuth } from '@/features/auth';
-import { colors } from '@/theme/colors';
 
 /**
  * Pestañas del repartidor: Mis entregas (lo asignado o tomado, con sus recorridos) y Disponibles (los pedidos
@@ -19,10 +18,10 @@ export default function DeliveryLayout() {
       backBehavior="history"
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: colors.background },
-        tabBarActiveTintColor: colors.neonOrange,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.background, borderTopColor: colors.surfaceBorder },
+        sceneStyle: { backgroundColor: '#202022' },
+        tabBarActiveTintColor: '#FFA000',
+        tabBarInactiveTintColor: '#F8EEE2',
+        tabBarStyle: { backgroundColor: '#202022', borderTopColor: '#4A4847', height: 76, paddingTop: 8, paddingBottom: 12 },
       }}
     >
       <Tabs.Screen

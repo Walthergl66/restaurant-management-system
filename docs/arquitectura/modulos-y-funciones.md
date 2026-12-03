@@ -8,13 +8,13 @@ El backend es un monolito modular Spring Modulith bajo `com.restaurante`.
 
 | Módulo | Responsabilidad observada |
 |---|---|
-| `usuarios` | Inicio/cierre de sesión, renovación de tokens, perfil, registro de clientes y repartidores, verificación de correo, recuperación/cambio de contraseña, administración de usuarios, taxonomía de roles, catálogo y asignación de permisos. Roles y permisos controlan acceso a funciones. Entre los roles asignables está `COCINA`. |
+| `usuarios` | Inicio/cierre de sesión, renovación de tokens, perfil, registro de clientes y repartidores, verificación de correo, recuperación/cambio de contraseña, administración de usuarios, taxonomía de roles, catálogo y asignación de permisos. Roles y permisos controlan acceso a funciones. Entre los roles asignables están `COCINA` y `IMPRESION` (cuenta técnica del agente de impresión; solo consulta y confirma órdenes de impresión y no entra a la web). |
 | `clientes` | Perfil del cliente, menú, carrito, pedidos e historial, direcciones y métodos de pago mediante contratos SPI/API cliente. Mesero o cocina entregan en el mostrador los pedidos de retiro y envían los domicilios a entrega; cada domicilio tiene un PIN de 4 dígitos que solo ve su dueño. |
 | `catalogo` | Categorías, áreas de preparación, productos, extras y menú público consultable, incluso para pedidos desde QR. |
 | `configuracion` | Parámetros operativos e impresoras disponibles para la operación. |
 | `mesas` | Consulta, creación/edición y habilitación de mesas para el servicio de salón, y gestión de las **zonas** del restaurante (Salón, Terraza…): el administrador las crea, ordena y elimina, y cada mesa se ubica en una. |
 | `pedidos` | Crear pedidos, agregar/editar líneas, ingredientes removidos y extras; confirmar, cancelar y avanzar estados de preparación, disponibilidad y entrega/retiro. El mesero marca `ENTREGADO` el pedido de salón servido. |
-| `comandas` | Crear comandas por preparación, listar/gestionar estados, recuperar trabajos pendientes de impresión, reenviar impresión y reportar errores. La integración de impresión usa el patrón outbox descrito en documentación técnica. Listado de comandas activas para cocina, con la mesa o la forma de entrega (retiro/domicilio) de cada una; las cancelaciones se dan por enteradas. |
+| `comandas` | Crear comandas por preparación, listar/gestionar estados, recuperar trabajos pendientes de impresión, reenviar impresión y reportar errores (cada error cuenta un intento: la orden sigue pendiente hasta agotar `app.impresion.reintentos-max` y entonces queda `FALLIDO`; cada comanda expone `impresion` con el estado de su última orden, calculado por lote). La integración de impresión usa el patrón outbox descrito en documentación técnica. Listado de comandas activas para cocina, con la mesa o la forma de entrega (retiro/domicilio) de cada una; las cancelaciones se dan por enteradas. |
 | `cobros` | Cobro de los pedidos de la app: el cajero cobra en caja el retiro y verifica la transferencia de un domicilio; cada cobro deja su ingreso en la caja abierta. El retiro no se entrega ni la transferencia se envía sin estar cobrados. |
 | `cuentas` | Consultar cuentas, añadir consumos, calcular importes con reglas monetarias centralizadas y cerrar cuentas. |
 | `pagos` | Registrar cobros de cuentas, líneas y medios de pago/documentos asociados; soporta el flujo de facturación. Cobra en **efectivo o transferencia** (los métodos habilitados se configuran; la tarjeta queda para la pasarela). |
@@ -35,7 +35,7 @@ El backend es un monolito modular Spring Modulith bajo `com.restaurante`.
 
 ## Responsabilidades transversales
 
-Seguridad y autorización se implementan en `usuarios` y configuración Spring Security. Persistencia se organiza mediante repositorios JPA. La web mantiene estado remoto con TanStack Query y estado de interfaz/sesión con Zustand. Correo se integra con Brevo; la configuración de impresoras y los flujos de impresión se reparten entre configuración y comandas.
+Seguridad y autorización se implementan en `usuarios` y configuración Spring Security. Persistencia se organiza mediante repositorios JPA. La web mantiene estado remoto con TanStack Query y estado de interfaz/sesión con Zustand. Correo se integra con Brevo; la configuración de impresoras y los flujos de impresión se reparten entre configuración y comandas. El agente local `print-agent/` (fuera del backend) consulta la cola de impresión con el rol `IMPRESION`, imprime y confirma ([impresión de comandas](../operacion/impresion.md)).
 
 ## Verificación
 

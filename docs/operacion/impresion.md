@@ -1,0 +1,198 @@
+# Impresión de comandas
+
+Documento de operación de la impresión de comandas: instalación y operación del agente local (`print-agent/`), formato del ticket y qué hacer cuando una comanda no se imprime. La cola y los reintentos viven en el backend; el agente solo consulta, imprime y confirma. Instalación y solución de problemas del agente están al final de este documento ([ir a Agente de impresión](#agente-de-impresión)).
+
+## Cómo se ve el ticket
+
+Impresora térmica POS58C3 de 58 mm: 32 columnas en tamaño normal (16 en doble tamaño), ESC/POS genérico, tabla de caracteres CP858 (`ESC t 19`). El ticket no lleva precios. El número de comanda va con ceros a 4 dígitos y la fecha como `dd/MM/yyyy HH:mm` en la zona horaria del equipo donde corre el agente. Un carácter que la tabla no puede representar se imprime como `?`.
+
+Los extras salen cada uno en su línea con `+` y cada ingrediente removido con `- Sin ...`. El backend entrega varios extras (o ingredientes) de una línea como un solo texto separado por el carácter de control `U+001F`; el agente lo separa.
+
+Ticket de cocina (salón):
+
+```
+|--------------------------------|
+|            COCINA              |   <- doble tamaño, negrita
+|             #0042              |   <- doble tamaño, negrita
+| Mesa 5                         |
+| Pedido P-100                   |
+| 01/12/2026 18:30               |
+| ------------------------------ |
+| 2 x Hamburguesa Clásica        |   <- negrita
+|   + Queso extra                |
+|   + Tocino                     |
+|   - Sin cebolla                |
+|   Nota: bien cocida            |
+| ------------------------------ |
+|                                |   <- avance y corte (GS V 0)
+```
+
+Ticket de la app (el destino reemplaza a la mesa):
+
+```
+|            BARRA               |
+|             #0043              |
+| Domicilio                      |   <- o "Retirar"
+| Pedido P-101                   |
+| 01/12/2026 18:42               |
+| ------------------------------ |
+| 1 x Limonada                   |
+```
+
+Ticket de cancelación (aviso en doble alto bajo el número):
+
+```
+|            COCINA              |
+|             #0042              |
+|       *** CANCELADO ***        |   <- doble alto
+| Mesa 5                         |
+| ...                            |
+```
+
+Ticket de reimpresión (aviso bajo el número, el resto igual):
+
+```
+|            COCINA              |
+|             #0042              |
+|      *** REIMPRESION ***       |
+| Mesa 5                         |
+| ...                            |
+```
+
+Los nombres largos se parten sin cortar palabras y las líneas de continuación van sangradas; una palabra de más de 32 letras se corta en 32.
+
+Orden sin detalle (la comanda ya no existe en el backend; llega sin tipo, canal ni líneas). Se imprime un ticket mínimo, sin mesa ni destino, y se corta:
+
+```
+|            COCINA              |
+|             #0042              |
+| Pedido P-100                   |
+| 01/12/2026 18:30               |
+| ------------------------------ |
+| SIN DETALLE: la comanda ya no  |
+| existe                         |
+| ------------------------------ |
+```
+
+## Aviso "No se imprimió" y reimpresión (web)
+
+La pantalla de comandas de la web muestra en cada tarjeta (órdenes y cancelaciones) el estado de impresión: **"Imprimiendo…"** (gris) mientras la orden está en cola y **"No se imprimió"** (rojo) cuando falló. Además, el encabezado muestra "N comandas sin imprimir" mientras haya alguna fallida. No se muestra nada cuando la comanda ya se envió a la impresora.
+
+Quien tiene el permiso `comandas:reenviar` ve siempre el botón **Reimprimir** en la tarjeta. Qué hacer ante "No se imprimió": revisar que la impresora esté encendida, con papel y que el agente de impresión esté en ejecución; luego pulsar **Reimprimir**. La lista se refresca sola (cada 10 s y al reimprimir) y el aviso desaparece cuando la impresión se confirma. Quien no tiene el permiso ve el aviso pero debe pedir la reimpresión a un usuario que lo tenga.
+
+## Agente de impresión
+
+Es un programa Node 24+ que corre en el PC conectado a las impresoras. Cada `SONDEO_MS` (3 s) pide al backend las órdenes pendientes (las más antiguas primero, máximo 50), las imprime en ese orden y confirma cada una (`enviado`). Si una impresión falla, avisa al backend (`error` con el motivo); el backend la mantiene pendiente hasta 3 intentos y después la marca como fallida (la web muestra "No se imprimió"). Una orden con error espera `REINTENTO_MS` (5 s) antes de que el agente la vuelva a intentar y no bloquea a las demás. Si el backend no responde o hay un error de red, el agente lo registra y sigue en el siguiente ciclo; si el token vence (dura 1 h) vuelve a iniciar sesión solo.
+
+> Estado de verificación: la lógica del agente (ciclo, errores, reintentos, re-login) tiene pruebas automáticas con un backend y una impresora simulados. Las salidas reales a la impresora (USB por Windows RAW y COM por `serialport`) **no se han verificado con hardware**: la POS58C3 aún no está instalada en Windows; se confirmarán al instalar la impresora. Hasta entonces no debe considerarse probada la impresión física.
+
+### Entrega al menos una vez y duplicados
+
+El agente garantiza entrega "al menos una vez": una orden se confirma (`enviado`) solo después de imprimirse. Si el agente se reinicia o se finaliza a la fuerza (por ejemplo, terminando la tarea programada) justo entre imprimir y confirmar, la orden sigue PENDIENTE en el backend y se vuelve a imprimir. El duplicado se reconoce porque lleva el mismo número de comanda (`#0042`) y es aceptable: es preferible a perder una comanda. Mientras el agente sigue vivo, una confirmación fallida solo se reintenta (no se reimprime); ese registro vive en memoria y se pierde al reiniciar.
+
+Un tiempo de espera puede producir un ticket duplicado si la impresora lo recibió pero tardó en responder; es aceptable y se reconoce por el mismo número de comanda. Ejemplos: el spooler de Windows aceptó el trabajo pero PowerShell se colgó y fue cancelado, o en COM un `write` ya iniciado no se puede cancelar. Si en COM el `open` termina después del timeout, el puerto se cierra de inmediato y no se escribe nada. Un error espontáneo del puerto (p. ej. dispositivo desconectado) se registra en el log y no cierra el agente.
+
+### Tiempos de espera
+
+Para que una impresora, un puerto o una conexión colgados no detengan toda la impresión, cada llamada al backend tiene un tope de `HTTP_TIMEOUT_MS` (10 s) y cada impresión de `IMPRESION_TIMEOUT_MS` (15 s; al vencer se cancela el proceso de PowerShell o se cierra el puerto COM). Un timeout de impresión se reporta al backend como error ("La impresora no respondió...") y sigue el flujo normal de reintentos; un timeout de red se trata como backend caído y el siguiente ciclo continúa.
+
+### Antes de encender el agente por primera vez / antes de desplegar
+
+> **No desplegar esta rama en la VM sin tener instalado el agente (o sin limpiar la cola).** Hasta ahora nadie confirmaba las órdenes de tipo `comanda`: todas las existentes siguen `PENDIENTE`. Sin agente, cada tarjeta de la web mostrará "Imprimiendo…" de forma permanente y el indicador de salud del outbox (`OutboxHealthIndicator`) quedará DOWN (más de 50 pendientes o más de 10 fallidas). Con agente, imprimiría todas las comandas antiguas (50 por ciclo, las más antiguas primero) antes de las nuevas.
+
+1. Respaldo: `./database/backup.sh`.
+2. Contar las órdenes de comanda existentes (esquema en `V7__auditoria.sql`, tabla `auditoria.outbox`):
+
+```sql
+SELECT estado, count(*) FROM auditoria.outbox
+WHERE tipo = 'comanda' AND estado IN ('PENDIENTE', 'FALLIDO')
+GROUP BY estado;
+```
+
+3. Pasar las antiguas a `ENVIADO`, dentro de una transacción y acotado por tipo y por una fecha de corte (ajustar la fecha al momento de la instalación; las comandas posteriores sí deben imprimirse). Revisar el conteo y confirmar con `COMMIT` (o `ROLLBACK`):
+
+```sql
+BEGIN;
+UPDATE auditoria.outbox
+SET estado = 'ENVIADO', procesada_at = now(), error = 'descartada al instalar el agente'
+WHERE tipo = 'comanda'
+  AND estado IN ('PENDIENTE', 'FALLIDO')
+  AND creada_at < TIMESTAMPTZ '2026-12-02 00:00:00-05';
+-- comprobar "UPDATE n" y repetir el SELECT del paso 2
+COMMIT;
+```
+
+La sentencia se comprobó con `BEGIN ... ROLLBACK` en la base de desarrollo (sin filas `comanda`, por lo que no modificó nada); no se ha ejecutado en la base real.
+
+### Instalación
+
+1. Instalar Node 24 o superior en el PC de la impresora.
+2. Instalar la impresora en Windows y anotar su nombre exacto (Configuración > Impresoras) o su puerto COM.
+3. Desde la web, con un usuario administrador, crear la cuenta del agente con el rol **IMPRESION** (por ejemplo, usuario `caja-impresion`) y una clave segura.
+4. En la carpeta `print-agent/`: `npm ci`, copiar `.env.example` a `.env` y completarlo.
+5. Probar con `npm start`; debe mostrar "Agente de impresión iniciado". Detener con Ctrl+C (termina la impresión en curso).
+
+### `.env` y mapa de áreas
+
+| Variable | Descripción | Defecto |
+| --- | --- | --- |
+| `BACKEND_URL` | URL base del backend, sin barra final | requerida |
+| `AGENTE_USUARIO`, `AGENTE_CLAVE` | Cuenta del rol IMPRESION | requeridas |
+| `SONDEO_MS` | Intervalo de consulta | `3000` |
+| `REINTENTO_MS` | Espera local antes de reintentar una orden fallida | `5000` |
+| `HTTP_TIMEOUT_MS` | Tope de cada llamada al backend | `10000` |
+| `IMPRESION_TIMEOUT_MS` | Tope de cada impresión | `15000` |
+| `AREAS` | JSON `área -> destino` | requerida |
+
+```
+AREAS={"Cocina":{"tipo":"usb","valor":"POS58C3"},"Barra":{"tipo":"com","valor":"COM3"}}
+```
+
+La clave es el nombre del área exactamente como llega del backend (`areaNombre`, respetando mayúsculas y tildes). `tipo` es `usb` (valor: nombre de la impresora de Windows, enviado en RAW) o `com` (valor: puerto serie). Si llega una orden de un área que no está en `AREAS`, no se imprime ni se descarta: se reporta como error indicando el área; se corrige agregándola al `.env` y reiniciando el agente. El `.env` real contiene la clave y no se sube al repositorio.
+
+### Ejecutarlo al iniciar Windows
+
+Opción sencilla con el Programador de tareas:
+
+1. Abrir "Programador de tareas" > "Crear tarea".
+2. General: nombre "Agente de impresión"; marcar "Ejecutar tanto si el usuario inició sesión como si no" (la impresora debe estar disponible para esa cuenta).
+3. Desencadenadores: "Al iniciar el sistema" (o "Al iniciar sesión").
+4. Acciones: "Iniciar un programa": programa `cmd.exe`, argumentos `/c npm start >> agente.log 2>&1`, "Iniciar en" la carpeta `print-agent`.
+5. Configuración: "Si la tarea falla, reiniciar cada 1 minuto".
+
+Para detenerlo, finalizar la tarea desde el Programador de tareas. Esta configuración tampoco se ha probado en el equipo del restaurante.
+
+### Solución de problemas
+
+- **Impresora apagada o desconectada** (*pendiente de verificar con la impresora real*): el agente registra "Falló la impresión: ..." y reintenta cada 5 s; al encender la impresora la orden sale sola. Tras 3 intentos fallidos el backend la marca como fallida y la web muestra "No se imprimió"; se recupera con **Reimprimir**.
+- **Sin papel o tapa abierta** (*pendiente de verificar con la impresora real*): igual que el caso anterior; poner papel y, si ya se agotaron los intentos, pulsar **Reimprimir** en la web. Pendiente de validar con hardware si la impresora informa este estado al driver.
+- **Riesgo conocido (impresora apagada)**: con la cola RAW del spooler de Windows, `WritePrinter` suele aceptar el trabajo aunque la impresora USB esté apagada; el agente lo confirmaría como `ENVIADO` y la web no avisaría (el ticket saldría al encender la impresora o se perdería si se purga la cola). Si al verificar ocurre esto, comprobar el estado de la impresora antes y después de enviar (`Get-Printer`: `PrinterStatus`, `WorkOffline`) o seguir el trabajo con `Get-PrintJob` hasta que salga de la cola, y fallar si no se imprime.
+- **"Login rechazado" o "el servidor limita los intentos de inicio de sesión"**: tras un login fallido el agente no vuelve a intentarlo antes de 30 s, luego 60 s, 120 s... hasta 5 min (se reinicia con un login correcto), para no agotar el límite de logins por IP del backend (5 por minuto) que comparte con el personal. "Login rechazado (HTTP 401/403)" indica clave incorrecta o cuenta inactiva; "limita los intentos" (HTTP 429) indica que el límite del backend está agotado y se resuelve solo. Revisar `AGENTE_USUARIO` y `AGENTE_CLAVE`, y que la cuenta tenga el rol IMPRESION y esté activa. El token vence cada hora y el agente lo renueva solo; si el error persiste, probablemente cambió la clave.
+- **Backend caído**: el log muestra "No se pudo consultar el backend"; el agente no se cierra y continúa cuando el backend vuelve. Revisar `BACKEND_URL` y la red.
+- **"No hay impresora configurada para el área ..."**: agregar el área en `AREAS` (nombre idéntico) y reiniciar el agente.
+- **Comanda "No se imprimió" en la web**: confirmar que el agente esté en ejecución (tarea programada y `agente.log`), que la impresora esté encendida y con papel, y pulsar **Reimprimir**.
+
+## Verificación con hardware (pendiente)
+
+> **Sin verificar con hardware:** las salidas USB (Windows RAW) y COM (`serialport`) del agente, el formato real del ticket en la POS58C3 y la configuración del Programador de tareas solo se han probado con simulaciones. No deben darse por funcionando hasta completar la lista siguiente.
+
+### Lista de verificación manual con la impresora
+
+Pendiente de ejecutar cuando se conecte la POS58C3 por USB (base de desarrollo con `.\database\run-backend-dev.ps1`). No está realizada.
+
+- [ ] 1. Crear desde la web el usuario `caja-impresion` con rol `IMPRESION`.
+- [ ] 2. Arrancar el agente con esas credenciales y `AREAS` mapeando Cocina y Barra a la misma impresora.
+- [ ] 3. Pedido de salón con un producto de cada área: salen dos tickets.
+- [ ] 4. Pedido de la app a domicilio: sale el ticket con `Domicilio`.
+- [ ] 5. Anular una línea y aprobarla: sale el ticket `*** CANCELADO ***`.
+- [ ] 6. Apagar la impresora y confirmar un pedido: tras 3 intentos aparece "No se imprimió" en la web; encender la impresora y pulsar **Reimprimir**: sale con `REIMPRESION`.
+- [ ] 6b. USB con la impresora apagada: la orden NO debe quedar `ENVIADO` (si el spooler acepta el trabajo y la orden queda `ENVIADO`, ver el riesgo conocido en "Solución de problemas": comprobar el estado de la impresora o seguir el trabajo con `Get-PrintJob`).
+- [ ] 7. Parar el backend 30 s y volverlo a levantar: el agente se recupera sin reiniciarse.
+- [ ] 8. Repetir el paso 3 por Bluetooth (salida COM) si con la impresora real la salida COM funciona.
+
+## Pendiente: Fase 2
+
+Fuera del alcance actual, pendiente de diseño y priorización:
+
+- Pantalla de administración de impresoras en el dashboard: estado del agente (en línea, última consulta, errores recientes).
+- Mapa área -> impresora guardado en base de datos y editable desde la web, en lugar del `AREAS` del `.env` del agente.

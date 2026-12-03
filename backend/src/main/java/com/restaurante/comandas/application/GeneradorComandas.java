@@ -28,6 +28,8 @@ public class GeneradorComandas {
 
     public static final String TIPO_OUTBOX = "comanda";
     public static final String EVENTO_IMPRESION = "comanda.impresion";
+    /** Orden creada al reimprimir una comanda (la orden original conserva {@link #EVENTO_IMPRESION}). */
+    public static final String EVENTO_REIMPRESION = "comanda.reimpresion";
 
     /**
      * Separador de control no imprimible. La clave de agrupación une producto,

@@ -1,52 +1,19 @@
-/**
- * Estación Burger — Registro de cliente (RF-45)
- *
- * Captura nombre, cédula, celular, correo y contraseña segura (con medidor de
- * rango). Al crear la cuenta NO inicia sesión: navega a la verificación del
- * correo, que es donde se emiten los tokens. Estética neón del login.
- */
-
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Dimensions,
-} from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, BackHandler } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/theme/colors';
-import { useAuth } from '@/features/auth';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { PasswordStrength } from '@/features/auth';
-import {
-  esCedulaValida,
-  esCelularValido,
-  esCorreoValido,
-  evaluarPassword,
-} from '@/features/auth';
+import { useAuth, PasswordStrength, esCedulaValida, esCelularValido, esCorreoValido, evaluarPassword } from '@/features/auth';
 import { ApiError, firstFieldErrorMessage } from '@/shared/api/apiError';
+import logo from '../../assets/login-logo-web.png';
 
 export default function RegistroScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  // Dimensiones de PANTALLA fijadas una sola vez (no de ventana): en Android
-  // la ventana se encoge al abrir el teclado y, con useWindowDimensions, el
-  // re-render hacía rebotar el foco entre campos. La pantalla es estable.
-  const [{ width, height, fontScale }] = useState(() => Dimensions.get('screen'));
-  // El inset inferior puede cambiar al abrir el teclado en Android. No debe
-  // alterar la estructura del formulario: eso desmontaría los TextInput con
-  // foco y provocaría que el teclado se cerrara/rebotara entre campos.
-  const shortScreen = height - insets.top < 680;
-  const pairedFields = width >= 360 && fontScale <= 1.2;
   const { registro } = useAuth();
-
+  const [paso, setPaso] = useState(1);
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
   const [cedula, setCedula] = useState('');
@@ -113,230 +80,41 @@ export default function RegistroScreen() {
     }
   };
 
+  const volver = React.useCallback(() => { if (paso === 2) { setPaso(1); setError(null); } else { router.back(); } }, [paso, router]);
+  useFocusEffect(React.useCallback(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (paso === 2) { volver(); return true; } return false; }); return () => sub.remove(); }, [paso, volver]));
+  const continuar = () => {
+    if (!nombre.trim() || !cedula.trim() || !celular.trim()) { setError('Completa todos los campos'); return; }
+    if (!esCedulaValida(cedula)) { setError('La cédula ecuatoriana no es válida'); return; }
+    if (!esCelularValido(celular)) { setError('El celular debe tener 10 dígitos y empezar con 09'); return; }
+    setError(null); setPaso(2);
+  };
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="none"
-      >
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="none">
         <View style={styles.content}>
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={styles.backButton}
-            accessibilityLabel="Volver"
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
-          <Text style={styles.title}>CREAR CUENTA</Text>
-        </View>
-
-        <View style={[styles.intro, shortScreen && styles.introHidden]}>
-          <Text style={styles.subtitle}>
-            Regístrate para pedir y seguir tus pedidos
-          </Text>
-        </View>
-
-        <View style={styles.form}>
-          <Input
-            compact
-            label="NOMBRE"
-            placeholder="Tu nombre"
-            value={nombre}
-            onChangeText={setNombre}
-            icon="person-outline"
-            autoCapitalize="words"
-            maxLength={100}
-          />
-
-          <Input
-            compact
-            label="CORREO"
-            placeholder="carlos@correo.com"
-            value={correo}
-            onChangeText={setCorreo}
-            icon="mail-outline"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            maxLength={50}
-          />
-
-          <View style={pairedFields ? styles.fieldRow : undefined}>
-          <View style={pairedFields ? styles.fieldColumn : undefined}>
-          <Input
-            compact
-            label="CÉDULA"
-            placeholder="1710034065"
-            value={cedula}
-            onChangeText={setCedula}
-            icon={pairedFields ? undefined : 'card-outline'}
-            keyboardType="number-pad"
-            maxLength={10}
-          />
+          <View style={styles.header}><TouchableOpacity onPress={volver} accessibilityRole="button" accessibilityLabel="Volver" style={styles.back}><Ionicons name="chevron-back" size={28} color="#FFF8EF" /></TouchableOpacity><Image source={logo} style={styles.logo} resizeMode="contain" accessibilityLabel="Estación Burger" /></View>
+          <Text style={styles.title}>Registro de cuenta</Text><Text style={styles.subtitle}>Crea tu cuenta en dos pasos.</Text>
+          <View style={styles.progress} accessibilityLabel={`Paso ${paso} de 2`}><View style={styles.dot}><Text style={styles.dotText}>1</Text></View><View style={[styles.line, paso === 2 && styles.lineActive]} /><View style={[styles.dot, paso === 1 && styles.dotInactive]}><Text style={[styles.dotText, paso === 1 && styles.dotTextInactive]}>2</Text></View></View><Text style={styles.step}>{paso} de 2</Text>
+          <View style={styles.panel}>
+            <Text style={styles.panelTitle}>{paso === 1 ? 'Tus datos personales' : 'Datos de acceso'}</Text><Text style={styles.panelSubtitle}>{paso === 1 ? 'Ingresa la información básica para tu cuenta.' : 'Define tu correo y contraseña.'}</Text>
+            {paso === 1 ? <>
+              <Input placeholder="Nombre" accessibilityLabel="Nombre" value={nombre} onChangeText={setNombre} icon="person-outline" autoCapitalize="words" maxLength={100} />
+              <Input placeholder="Cédula" accessibilityLabel="Cédula" value={cedula} onChangeText={setCedula} icon="card-outline" keyboardType="number-pad" maxLength={10} />
+              <Input placeholder="Celular" accessibilityLabel="Celular" value={celular} onChangeText={setCelular} icon="call-outline" keyboardType="phone-pad" maxLength={10} />
+            </> : <>
+              <Input placeholder="Correo" accessibilityLabel="Correo" value={correo} onChangeText={setCorreo} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" maxLength={50} />
+              <Input placeholder="Contraseña" accessibilityLabel="Contraseña" value={password} onChangeText={setPassword} icon="lock-closed-outline" isPassword autoComplete="new-password" maxLength={72} />
+              <PasswordStrength password={password} compact />
+              <Input placeholder="Confirmar contraseña" accessibilityLabel="Confirmar contraseña" value={confirmar} onChangeText={setConfirmar} icon="lock-closed-outline" isPassword maxLength={72} />
+            </>}
+            {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+            <Button title={paso === 1 ? 'Continuar' : 'Crear cuenta'} onPress={paso === 1 ? continuar : handleRegistro} loading={loading} style={styles.button} textStyle={styles.buttonText} />
           </View>
-          <View style={pairedFields ? styles.fieldColumn : undefined}>
-          <Input
-            compact
-            label="CELULAR"
-            placeholder="0991234567"
-            value={celular}
-            onChangeText={setCelular}
-            icon={pairedFields ? undefined : 'call-outline'}
-            keyboardType="phone-pad"
-            maxLength={10}
-          />
-          </View>
-          </View>
-
-          <Input
-            compact
-            label="CONTRASEÑA"
-            placeholder="••••••••"
-            value={password}
-            onChangeText={setPassword}
-            icon="lock-closed-outline"
-            isPassword
-            maxLength={72}
-          />
-
-          <PasswordStrength password={password} compact />
-
-          <Input
-            compact
-            label="CONFIRMAR CONTRASEÑA"
-            placeholder="••••••••"
-            value={confirmar}
-            onChangeText={setConfirmar}
-            icon="lock-closed-outline"
-            isPassword
-            maxLength={72}
-          />
-
-          {error && (
-            <View style={styles.errorContainer}>
-              <Ionicons name="alert-circle" size={16} color={colors.error} />
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          )}
-
-          <Button
-            title="CREAR CUENTA"
-            onPress={handleRegistro}
-            loading={loading}
-            size="md"
-            style={styles.submitButton}
-          />
-
-          <TouchableOpacity
-            style={styles.loginLink}
-            onPress={() => router.replace('/login')}
-          >
-            <Text style={styles.loginLinkText}>
-              ¿Ya tienes cuenta? Inicia sesión
-            </Text>
-          </TouchableOpacity>
-        </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-  },
-  content: {
-    width: '100%',
-    maxWidth: 420,
-    alignSelf: 'center',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 8,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
-  },
-  intro: {
-    marginBottom: 12,
-  },
-  introHidden: {
-    display: 'none',
-  },
-  title: {
-    color: colors.neonOrange,
-    fontSize: 24,
-    fontWeight: '900',
-    letterSpacing: 1,
-    flexShrink: 1,
-    textShadowColor: colors.neonOrange,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 10,
-  },
-  subtitle: {
-    color: colors.textSecondary,
-    fontSize: 14,
-  },
-  form: {
-    width: '100%',
-  },
-  fieldRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  fieldColumn: {
-    flex: 1,
-    minWidth: 0,
-  },
-  errorContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 16,
-    paddingHorizontal: 4,
-  },
-  errorText: {
-    color: colors.error,
-    fontSize: 13,
-    flex: 1,
-  },
-  submitButton: {
-    borderRadius: 14,
-    marginTop: 4,
-  },
-  loginLink: {
-    alignSelf: 'center',
-    minHeight: 44,
-    justifyContent: 'center',
-    marginTop: 4,
-  },
-  loginLinkText: {
-    color: colors.neonPink,
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  screen: { flex: 1, backgroundColor: '#202022' }, scroll: { flexGrow: 1 }, content: { width: '100%', maxWidth: 480, alignSelf: 'center', flex: 1, overflow: 'hidden' }, header: { height: 90, justifyContent: 'center', alignItems: 'center' }, back: { position: 'absolute', left: 16, width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }, logo: { width: 125, height: 82 }, title: { color: '#FFF8EF', fontSize: 26, fontWeight: '800', textAlign: 'center', marginTop: 12 }, subtitle: { color: '#FFF8EF', textAlign: 'center', fontSize: 16, marginTop: 8 }, progress: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', marginTop: 25 }, dot: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFA000', alignItems: 'center', justifyContent: 'center' }, dotInactive: { backgroundColor: 'transparent', borderWidth: 2, borderColor: '#918981' }, dotText: { fontSize: 18, fontWeight: '800', color: '#181818' }, dotTextInactive: { color: '#BEB5AD' }, line: { width: 120, height: 3, backgroundColor: '#E5D1BE' }, lineActive: { backgroundColor: '#FFA000' }, step: { color: '#FFF8EF', textAlign: 'center', fontWeight: '700', fontSize: 16, marginTop: 6, marginBottom: 20 }, panel: { flex: 1, backgroundColor: '#F8EEE2', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 24, paddingTop: 28, paddingBottom: 28 }, panelTitle: { color: '#1C1C1C', fontSize: 21, fontWeight: '800' }, panelSubtitle: { color: '#292522', fontSize: 15, marginTop: 8, marginBottom: 24 }, error: { color: '#A51D2D', marginBottom: 12 }, button: { minHeight: 56, borderRadius: 14, backgroundColor: '#FFA000', elevation: 0, shadowOpacity: 0, marginTop: 8 }, buttonText: { fontSize: 17, fontWeight: '800' },
 });

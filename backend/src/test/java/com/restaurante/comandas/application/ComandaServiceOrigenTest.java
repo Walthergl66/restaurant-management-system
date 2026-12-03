@@ -38,7 +38,7 @@ class ComandaServiceOrigenTest {
         pedidos = mock(Pedidos.class);
         clientes = mock(Clientes.class);
         mesas = mock(Mesas.class);
-        servicio = new ComandaService(comandas, mock(OutboxRepository.class), pedidos, clientes, mesas);
+        servicio = new ComandaService(comandas, mock(OutboxRepository.class), pedidos, clientes, mesas, 3);
     }
 
     private ComandaResponse unicaComandaDe(String pedidoCodigo) {

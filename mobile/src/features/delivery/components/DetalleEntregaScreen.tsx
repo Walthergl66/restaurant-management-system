@@ -16,6 +16,7 @@ import { useUbicacion } from '../useUbicacion';
 import { useEntregaIndividual } from '../useEntregaIndividual';
 import { estiloEstadoAsignacion } from '../estados';
 import EstadoBadge from './EstadoBadge';
+import { textoACobrar } from '../efectivo';
 import MapaRuta from './MapaRuta';
 import PinEntregaModal from './PinEntregaModal';
 
@@ -142,11 +143,6 @@ export default function DetalleEntregaScreen() {
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}
       >
-        <View style={styles.topRow}>
-          <Text style={styles.codigo}>#{entrega.codigo}</Text>
-          <EstadoBadge etiqueta={estado.etiqueta} color={estado.color} />
-        </View>
-
         {/* Mapa de la ruta individual. Se muestra aunque ORS falle, si hay coords. */}
         {flujo.rutaCargando ? (
           <View style={styles.mapLoading}>
@@ -171,7 +167,7 @@ export default function DetalleEntregaScreen() {
                   : []
               }
               origen={origenCoord}
-              colorRuta={flujo.etapa === 'recogida' ? colors.success : colors.neonOrange}
+              colorRuta="#FFA000"
             />
             {flujo.rutaError ? (
               <View style={styles.mapInfo}>
@@ -220,6 +216,10 @@ export default function DetalleEntregaScreen() {
         )}
 
         <View style={styles.card}>
+          <View style={styles.topRow}>
+            <Text style={styles.codigo}>Pedido #{entrega.codigo}</Text>
+            <EstadoBadge etiqueta={estado.etiqueta} color={estado.color} />
+          </View>
           <Dato icono="location-outline" etiqueta="Dirección" valor={entrega.direccion} />
             {entrega.referencia ? (
               <Dato icono="home-outline" etiqueta="Referencia" valor={entrega.referencia} />
@@ -230,6 +230,7 @@ export default function DetalleEntregaScreen() {
             etiqueta="Teléfono"
             valor={entrega.telefono ?? 'No disponible'}
           />
+          {textoACobrar(entrega.montoACobrar) ? <Text style={styles.cobro}>{textoACobrar(entrega.montoACobrar)}</Text> : null}
         </View>
 
         {flujo.accionError && (
@@ -293,10 +294,11 @@ function AccionBtn({
   variante: 'primaria' | 'secundaria';
 }) {
   const activo = habilitado && !cargando;
-  const color = variante === 'primaria' ? colors.neonOrange : colors.neonPink;
+  const color = variante === 'primaria' ? '#FFA000' : '#F8EEE2';
+  const foreground = variante === 'primaria' ? '#171717' : '#3A3028';
   return (
     <TouchableOpacity
-      style={[styles.action, activo ? { borderColor: color } : styles.actionDisabled]}
+      style={[styles.action, activo ? { borderColor: color, backgroundColor: color } : styles.actionDisabled]}
       disabled={!activo}
       onPress={onPress}
       accessibilityRole="button"
@@ -304,11 +306,11 @@ function AccionBtn({
       accessibilityState={{ disabled: !activo, busy: cargando }}
     >
       {cargando ? (
-        <ActivityIndicator color={color} />
+        <ActivityIndicator color={foreground} />
       ) : (
-        <Ionicons name={icono} size={18} color={activo ? color : colors.textMuted} />
+        <Ionicons name={icono} size={18} color={activo ? foreground : colors.textMuted} />
       )}
-      <Text style={[styles.actionText, activo && { color }]}>{texto}</Text>
+      <Text style={[styles.actionText, activo && { color: foreground }]}>{texto}</Text>
     </TouchableOpacity>
   );
 }
@@ -334,7 +336,7 @@ function Dato({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: '#202022' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -347,7 +349,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   muted: { color: colors.textMuted, textAlign: 'center' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
-  codigo: { color: colors.textPrimary, fontSize: 20, fontWeight: '900', flexShrink: 1 },
+  codigo: { color: colors.textOnSurface, fontSize: 18, fontWeight: '900', flexShrink: 1 },
   mapLoading: {
     height: 160,
     borderRadius: 16,
@@ -379,7 +381,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: 'rgba(255,170,0,.12)',
   },
-  permisoText: { color: colors.textSecondary, fontSize: 12, flex: 1 },
+  permisoText: { color: '#F8EEE2', fontSize: 12, flex: 1 },
   metrics: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -401,6 +403,7 @@ const styles = StyleSheet.create({
     borderColor: colors.surfaceBorder,
     gap: 16,
   },
+  cobro: { color: '#744600', fontSize: 15, fontWeight: '800' },
   dato: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   datoLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   datoValor: { color: colors.textOnSurface, fontSize: 15, marginTop: 2 },
@@ -415,6 +418,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    minHeight: 54,
+    justifyContent: 'center',
     padding: 15,
     borderRadius: 12,
     backgroundColor: colors.surface,
