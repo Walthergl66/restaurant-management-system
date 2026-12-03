@@ -8,16 +8,18 @@ import toast from 'react-hot-toast'
 const HEADER_SUBTITLES: Record<string, string> = {
   '/dashboard': 'Resumen operativo',
   '/pedidos': 'Pedidos',
-  '/comandas': 'Comandas',
-  '/mesas': 'Mesas',
+  '/comandas': 'Monitor de comandas',
+  '/mesas': 'Mesas y zonas',
   '/cuentas': 'Cuentas',
+  '/cobros': 'Cobros de la app',
   '/caja': 'Caja del turno',
   '/entregas': 'Entregas',
-  '/productos': 'Catálogo',
+  '/productos': 'Productos y catálogo',
   '/usuarios': 'Usuarios y roles',
   '/reportes': 'Reportes',
   '/anulaciones': 'Anulaciones',
   '/auditoria': 'Auditoría',
+  '/cocina': 'Entorno de cocina',
 }
 
 type TopBarProps = {
