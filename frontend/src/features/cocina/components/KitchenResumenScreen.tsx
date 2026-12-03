@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, Clock3, CookingPot, AlertTriangle } from 'luc
 import { useComandas } from '@/features/comandas'
 import KitchenShell from './KitchenShell'
 import { ordenarFifo } from '../lib/fifo'
+import { metaTipoPedido, detalleOrigen } from '../lib/orderType'
 
 export default function KitchenResumenScreen() {
   const comandasQuery = useComandas({ refetchInterval: 5000, refetchOnWindowFocus: true })
@@ -47,21 +48,28 @@ export default function KitchenResumenScreen() {
             <div style={{ color: '#b8ab9c', padding: '18px 0' }}>Todo al día en la cocina.</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {activas.map((c) => (
-                <div key={c.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 12, alignItems: 'center', padding: '12px 14px', borderRadius: 14, background: '#171412', border: '1px solid #332b24' }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <strong style={{ color: '#fff7eb' }}>#{c.numeroComanda}</strong>
-                      <span style={{ fontSize: 12, color: '#b8ab9c' }}>{c.mesaNumero != null ? `Mesa ${c.mesaNumero}` : `Pedido ${c.pedidoCodigo}`}</span>
-                      <span style={{ fontSize: 12, color: '#b8ab9c' }}>{c.estado.replace('_', ' ')}</span>
+              {activas.map((c) => {
+                const tipo = metaTipoPedido(c)
+                const TipoIcon = tipo.Icon
+                return (
+                  <div key={c.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 12, alignItems: 'center', padding: '12px 14px', borderRadius: 14, background: '#171412', border: '1px solid #332b24' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <strong style={{ color: '#fff7eb' }}>#{c.numeroComanda}</strong>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: tipo.color }}>
+                          <TipoIcon size={13} /> {tipo.label}
+                        </span>
+                        <span style={{ fontSize: 12, color: '#b8ab9c' }}>{detalleOrigen(c)}</span>
+                        <span style={{ fontSize: 12, color: '#b8ab9c' }}>{c.estado.replace('_', ' ')}</span>
+                      </div>
+                      <div style={{ color: '#d9ccbe', fontSize: 13, marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {c.lineas.map((l) => `${l.cantidad}x ${l.nombreProducto}`).join(' · ')}
+                      </div>
                     </div>
-                    <div style={{ color: '#d9ccbe', fontSize: 13, marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {c.lineas.map((l) => `${l.cantidad}x ${l.nombreProducto}`).join(' · ')}
-                    </div>
+                    <div style={{ fontSize: 12, color: '#b8ab9c' }}>{c.areaNombre}</div>
                   </div>
-                  <div style={{ fontSize: 12, color: '#b8ab9c' }}>{c.areaNombre}</div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </section>

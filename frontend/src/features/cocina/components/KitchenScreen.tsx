@@ -7,6 +7,7 @@ import { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista } fro
 import type { ComandaResponse } from '@/features/comandas/types'
 import KitchenShell from './KitchenShell'
 import { ordenarFifo, tieneTimestampVerificable } from '../lib/fifo'
+import { metaTipoPedido, detalleOrigen, tipoPedidoCocina, type TipoPedidoCocina } from '../lib/orderType'
 
 type Columna = 'PENDIENTE' | 'EN_PREPARACION' | 'LISTO'
 
@@ -16,8 +17,11 @@ const COLS: Array<{ key: Columna; title: string; color: string; bg: string }> = 
   { key: 'LISTO', title: 'Listas', color: '#2ecc71', bg: 'rgba(46,204,113,.08)' },
 ]
 
+type FiltroTipo = 'TODAS' | TipoPedidoCocina
+
 export default function KitchenScreen() {
   const [areaId, setAreaId] = useState<number | 'TODAS'>('TODAS')
+  const [tipoFiltro, setTipoFiltro] = useState<FiltroTipo>('TODAS')
   const areasQuery = useAreas()
   const comandasQuery = useComandas({ refetchInterval: 5000, refetchOnWindowFocus: true })
   const preparar = useMarcarComandaEnPreparacion()
@@ -25,8 +29,12 @@ export default function KitchenScreen() {
 
   const comandas = useMemo(() => {
     const all = comandasQuery.data ?? []
-    return all.filter(c => areaId === 'TODAS' || c.areaId === areaId)
-  }, [comandasQuery.data, areaId])
+    return all.filter(c => {
+      if (areaId !== 'TODAS' && c.areaId !== areaId) return false
+      if (tipoFiltro !== 'TODAS' && tipoPedidoCocina(c) !== tipoFiltro) return false
+      return true
+    })
+  }, [comandasQuery.data, areaId, tipoFiltro])
 
   const porEstado = useMemo(() => {
     const base: Record<Columna, ComandaResponse[]> = { PENDIENTE: [], EN_PREPARACION: [], LISTO: [] }
@@ -59,6 +67,21 @@ export default function KitchenScreen() {
               {(areasQuery.data ?? []).map(a => <option key={a.id} value={a.id} style={{ color: '#111' }}>{a.nombre}</option>)}
             </select>
           </label>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', padding: 4, borderRadius: 12, flexWrap: 'wrap' }}>
+            {([
+              ['TODAS', 'Todas'],
+              ['SALON', 'Salón'],
+              ['DOMICILIO', 'Domicilio'],
+              ['RETIRO', 'Retiro'],
+            ] as Array<[FiltroTipo, string]>).map(([val, label]) => {
+              const active = tipoFiltro === val
+              return (
+                <button key={val} onClick={() => setTipoFiltro(val)} style={{ padding: '8px 10px', borderRadius: 9, border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: 12, background: active ? '#f5a623' : 'transparent', color: active ? '#171412' : '#efe3d2' }}>
+                  {label}
+                </button>
+              )
+            })}
+          </div>
           <button className="btn-ghost" onClick={() => void comandasQuery.refetch()} disabled={comandasQuery.isFetching} style={{ padding: '10px 12px' }}>
             <RefreshCw size={16} /> Actualizar
           </button>
@@ -103,7 +126,9 @@ function ComandaCard({ comanda, pending, siguiente, onPreparar, onListo }: { com
   const esCancelacion = comanda.tipo === 'CANCELACION'
   const borde = esCancelacion ? 'rgba(231,76,60,.55)' : 'rgba(255,255,255,.08)'
   const fondo = esCancelacion ? 'rgba(60,20,20,.55)' : 'rgba(27,25,23,.95)'
-  const origen = origenComanda(comanda)
+  const tipo = metaTipoPedido(comanda)
+  const TipoIcon = tipo.Icon
+  const origen = detalleOrigen(comanda)
   const tsVerificable = tieneTimestampVerificable(comanda)
   const tiempo = tsVerificable && comanda.createdAt
     ? new Date(comanda.createdAt).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })
@@ -118,7 +143,12 @@ function ComandaCard({ comanda, pending, siguiente, onPreparar, onListo }: { com
             {siguiente && !esCancelacion && <span style={{ fontSize: 11, fontWeight: 800, color: '#171412', background: '#f5a623', padding: '3px 8px', borderRadius: 999 }}>SIGUIENTE</span>}
             {esCancelacion && <span style={{ fontSize: 11, fontWeight: 800, color: '#ffb4ab', background: 'rgba(231,76,60,.18)', padding: '3px 8px', borderRadius: 999, display: 'inline-flex', gap: 4, alignItems: 'center' }}><AlertTriangle size={12} /> CANCELACIÓN</span>}
           </div>
-          <div style={{ fontSize: 13, color: 'rgba(245,240,230,.72)', marginTop: 2 }}>Pedido {comanda.pedidoCodigo} · {origen}</div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 800, color: tipo.color, background: tipo.bg, padding: '4px 8px', borderRadius: 999 }}>
+              <TipoIcon size={13} /> {tipo.label}
+            </span>
+            <span style={{ fontSize: 13, color: 'rgba(245,240,230,.72)' }}>{origen}</span>
+          </div>
         </div>
         <div style={{ textAlign: 'right', fontSize: 12, color: 'rgba(245,240,230,.65)' }}>
           <div style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Clock3 size={13} /> {tiempo}</div>
@@ -167,12 +197,6 @@ function ComandaCard({ comanda, pending, siguiente, onPreparar, onListo }: { com
       </div>
     </article>
   )
-}
-
-function origenComanda(c: ComandaResponse) {
-  if (c.canal === 'APP') return c.entrega === 'DOMICILIO' ? 'Domicilio' : 'Retiro'
-  if (c.mesaNumero != null) return `Mesa ${c.mesaNumero}`
-  return 'Salón'
 }
 
 function PanelEstado({ mensaje, detalle, error, onRetry }: { mensaje: string; detalle?: string; error?: boolean; onRetry?: () => void }) {
