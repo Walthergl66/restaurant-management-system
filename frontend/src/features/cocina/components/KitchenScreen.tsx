@@ -18,7 +18,7 @@ const COLS: Array<{ key: Columna; title: string; color: string; bg: string }> = 
 export default function KitchenScreen() {
   const [areaId, setAreaId] = useState<number | 'TODAS'>('TODAS')
   const areasQuery = useAreas()
-  const comandasQuery = useComandas({ refetchInterval: 5000 })
+  const comandasQuery = useComandas({ refetchInterval: 5000, refetchOnWindowFocus: true })
   const preparar = useMarcarComandaEnPreparacion()
   const listo = useMarcarComandaLista()
 
@@ -60,9 +60,14 @@ export default function KitchenScreen() {
         </div>
       </div>
 
+      {comandasQuery.isError && comandas.length > 0 && (
+        <div style={{ marginBottom: 12, padding: '10px 14px', borderRadius: 12, background: 'rgba(231,76,60,.12)', border: '1px solid rgba(231,76,60,.3)', color: '#ffb4ab', fontSize: 13 }}>
+          Conexión inestable: mostrando últimos datos disponibles. Se reintentará automáticamente.
+        </div>
+      )}
       {comandasQuery.isLoading ? (
         <PanelEstado mensaje="Cargando comandas..." />
-      ) : comandasQuery.isError ? (
+      ) : comandasQuery.isError && comandas.length === 0 ? (
         <PanelEstado error mensaje="No se pudieron cargar las comandas. Se reintentará automáticamente." detalle="Si la conexión vuelve, se mostrarán los datos actualizados." onRetry={() => void comandasQuery.refetch()} />
       ) : comandas.length === 0 ? (
         <PanelEstado mensaje="No hay comandas activas en este momento." detalle="Cuando llegue una nueva comanda, aparecerá aquí automáticamente." />

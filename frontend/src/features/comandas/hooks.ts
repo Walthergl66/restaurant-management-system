@@ -5,12 +5,13 @@ import { errMsg } from '@/shared/lib/utils'
 import { listarComandas, marcarComandaEnPreparacion, marcarComandaLista, reimprimirComanda } from './api'
 import type { ComandaResponse } from './types'
 
-export function useComandas(options?: { refetchInterval?: number | false; enabled?: boolean }) {
+export function useComandas(options?: { refetchInterval?: number | false; enabled?: boolean; refetchOnWindowFocus?: boolean }) {
   return useQuery<ComandaResponse[]>({
     queryKey: ['comandas'],
     queryFn: listarComandas,
     refetchInterval: options?.refetchInterval ?? 10_000,
     enabled: options?.enabled ?? true,
+    refetchOnWindowFocus: options?.refetchOnWindowFocus ?? false,
   })
 }
 
