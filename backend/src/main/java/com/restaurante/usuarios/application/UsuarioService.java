@@ -364,6 +364,9 @@ public class UsuarioService implements Usuarios {
      *  vía el filtro) y se revocan los refresh tokens activos. */
     private void invalidarSesiones(Usuario usuario) {
         usuario.incrementarSesionVersion();
+        // Persistir cambios del usuario (rol/permisos/estado/versión) antes de la
+        // query @Modifying que limpia el contexto de persistencia.
+        usuarioRepository.saveAndFlush(usuario);
         refreshTokenRepository.revocarActivasDe(usuario.getId());
     }
 
