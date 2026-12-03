@@ -41,6 +41,15 @@ entregar. **Si se paga en efectivo, el repartidor cobra en la puerta** y debe **
 cajero ve en la web lo que cada repartidor debe y solo lo marca pagado cuando recibe el efectivo (entonces entra a
 la caja). El repartidor y el mesero ven cuánto debe cada repartidor.
 
+## Transiciones de rol y canal autorizado
+
+- El registro público desde la aplicación móvil crea inicialmente una cuenta con rol **CLIENTE**.
+- El **canal de registro no determina permanentemente** los canales autorizados. La autorización de canal se resuelve por el **rol vigente** y los **permisos efectivos** del usuario, junto con el estado activo de la cuenta.
+- Un administrador autorizado puede cambiar un rol asignable (por ejemplo, CLIENTE → COCINA/CAJERO/MESERO según reglas vigentes). No se habilita asignación de roles no permitidos por política (ADMIN, DELIVERY, CLIENTE, identidades técnicas).
+- Al cambiar rol/permisos/estado, el backend invalida sesiones anteriores (versión de sesión JWT + revocación de refresh tokens). El usuario debe volver a iniciar sesión; no necesita crear otra cuenta ni cambiar contraseña.
+- La identidad del usuario (id, credenciales, correo/nombre) y el historial/relaciones de negocio se conservan. Un perfil de cliente histórico no impide un rol operativo posterior cuando el modelo lo permite.
+- Si una cuenta promovida no entra a web: verificar rol persistido en Usuarios y Roles, permisos efectivos, estado activo, y pedir nuevo inicio de sesión tras el cambio.
+
 ## Pendiente
 
 - **Reportes y finanzas** todavía no incluyen los cobros de los pedidos de la app (aunque sí están en los movimientos de

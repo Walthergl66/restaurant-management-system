@@ -87,6 +87,7 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 - `AuthGuard` inicializa/sincroniza sesión, redirige anónimos a `/login`, muestra estados de comprobación/error, y bloquea rutas no autorizadas por canal/rol/permiso usando `puedeAccederRuta`.
 - `session.ts` maneja sesión en navegador, refresh, coordinación entre pestañas y revocación.
 - `client.ts` agrega bearer token, reintenta 401 con refresh una vez y cancela respuestas obsoletas.
+- Cambios de rol/permisos/estado desde administración invalidan sesiones anteriores (versión de sesión en JWT + revocación de refresh tokens). El usuario debe iniciar sesión nuevamente; el acceso se recalcula por rol vigente y permisos efectivos, no por canal de registro.
 
 ### 4.3 RBAC centralizado (frontend)
 
