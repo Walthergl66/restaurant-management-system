@@ -99,7 +99,7 @@ function ComandaCard({ comanda, pending, onPreparar, onListo }: { comanda: Coman
   const borde = esCancelacion ? 'rgba(231,76,60,.55)' : 'rgba(255,255,255,.08)'
   const fondo = esCancelacion ? 'rgba(60,20,20,.55)' : 'rgba(27,25,23,.95)'
   const origen = origenComanda(comanda)
-  const tiempo = tiempoTranscurrido(comanda) // aproximación visual; sin timestamp exacto de creación en DTO actual
+  const tiempo = tiempoTranscurrido() // el DTO actual no expone hora de creación; se evita inventar datos
 
   return (
     <article style={{ background: fondo, border: `1px solid ${borde}`, borderRadius: 16, padding: 14, boxShadow: '0 8px 24px rgba(0,0,0,.18)' }}>
@@ -165,8 +165,7 @@ function origenComanda(c: ComandaResponse) {
   return 'Salón'
 }
 
-function tiempoTranscurrido(_c: ComandaResponse) {
-  // El DTO actual no expone hora de creación; se evita inventar datos.
+function tiempoTranscurrido() {
   return 'tiempo no disponible'
 }
 
