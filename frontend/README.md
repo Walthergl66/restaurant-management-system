@@ -1,6 +1,6 @@
 # Frontend — Sistema de Gestión de Restaurante
 
-Aplicación web desarrollada en **Next.js 16** con **React 19**, **TypeScript** y **Tailwind CSS**, diseñada para la **administración y la caja** del restaurante: mesas y zonas, monitoreo de pedidos y comandas, caja, cuentas, anulaciones, reportes, usuarios y catálogo. El mesero, la cocina y el repartidor trabajan desde la [aplicación móvil](../mobile/README.md); la web no tiene pantallas para tomar pedidos ni para preparar comandas.
+Aplicación web desarrollada en **Next.js 16** con **React 19**, **TypeScript** y **Tailwind CSS**, diseñada para la **administración y la caja** del restaurante y para la **operación de cocina** en un entorno web dedicado: mesas y zonas, monitoreo de pedidos y comandas, caja, cuentas, anulaciones, reportes, usuarios, catálogo y tablero KDS de cocina. El mesero y el repartidor trabajan desde la [aplicación móvil](../mobile/README.md); la cocina puede operar desde web (`/cocina`) o móvil.
 
 El frontend se ejecuta directamente en el entorno de desarrollo del cliente con Node.js y se comunica con la API REST del backend en `http://localhost:8080`.
 
@@ -177,20 +177,13 @@ que indica contactar a un administrador y mensajes en línea para campos incompl
 o errores de autenticación. Los campos y botones muestran foco de teclado; los controles
 de contraseña y recuperación tienen áreas táctiles amplias.
 
-**Quién puede entrar.** Solo los roles `ADMIN` y `CAJERO` pueden usar la web. Una cuenta de mesero, cocina,
-repartidor o cliente que inicia sesión recibe el aviso "Esta cuenta usa la aplicación móvil. Ingresa desde la
-app." y su sesión se revoca; si ya tenía una sesión abierta, se cierra al cargar la web y se avisa en el
-login. Es un candado de la interfaz (`features/auth/acceso.ts`): la API sigue validando los permisos de cada
-operación, y un cambio de rol no impide que el token existente llame a la API directamente *(pendiente de
-decisión: bloqueo por canal en el backend)*.
+**Quién puede entrar.** La web permite `ADMIN`, `CAJERO` y `COCINA`. `ADMIN` y `CAJERO` usan el panel administrativo; `COCINA` entra a `/cocina` (KDS). Una cuenta de mesero, repartidor o cliente que inicia sesión recibe el aviso "Esta cuenta usa la aplicación móvil. Ingresa desde la app." y su sesión se revoca; si ya tenía una sesión abierta, se cierra al cargar la web y se avisa en el login. Es un candado de interfaz con política centralizada en `shared/lib/rbac.ts` y `features/auth/acceso.ts`; la API sigue validando los permisos de cada operación *(pendiente: bloqueo por canal también en backend)*.
 
 ### Pedidos y comandas en la web
 
-- **Pedidos:** monitor de solo lectura (lista, filtros por estado y detalle con el código de mesa). Los pedidos
-  se toman desde la app del mesero.
-- **Comandas** (`/comandas`): monitor con las pendientes, en preparación y listas recientes (`GET /comandas?activas=true`),
-  con el origen de cada una (mesa, retiro o domicilio) y las cancelaciones marcadas. La preparación se gestiona
-  desde la app móvil; con el permiso `comandas:reenviar` se puede **reimprimir** una comanda.
+- **Pedidos:** monitor de solo lectura (lista, filtros por estado y detalle con el código de mesa). Los pedidos se toman desde la app del mesero.
+- **Comandas** (`/comandas`): monitor administrativo con pendientes, en preparación y listas recientes (`GET /comandas?activas=true`), origen, cancelaciones y reimpresión con `comandas:reenviar`.
+- **Cocina** (`/cocina`): entorno operativo KDS independiente para roles autorizados (`COCINA`, `ADMIN`). Permite iniciar preparación, marcar lista, dar enterado en cancelaciones, filtrar por área y actualización casi en tiempo real por polling.
 - **Cuentas:** se consultan y se cobran en **efectivo o transferencia** (la pantalla de cobro ofrece solo los métodos
   que el backend tiene habilitados; la tarjeta queda para la pasarela de pagos); las adiciones a una cuenta las
   hace el mesero desde su app.

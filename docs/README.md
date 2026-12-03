@@ -12,6 +12,7 @@ DocumentaciÃ³n basada en la implementaciÃ³n del monorepo de gestiÃ³n de re
 - [TRD: tecnologÃ­as y requisitos tÃ©cnicos](arquitectura/trd.md)
 - [MÃ³dulos y responsabilidades](modulos/README.md)
 - [Funciones por mÃ³dulo](arquitectura/modulos-y-funciones.md)
+- [Entorno web: diseño, flujo, roles y páginas](arquitectura/entorno-web.md)
 - [API](api/README.md)
 - [Patrón de traducción de pedidos](api/patrones-traduccion-pedidos.md)
 - [Despliegue](operacion/despliegue.md)
