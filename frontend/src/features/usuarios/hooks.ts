@@ -78,7 +78,7 @@ export function useActualizarUsuario(opts: { onSaved?: () => void } = {}) {
   return useMutation<void, unknown, { id: number; payload: ActualizarUsuarioPayload }>({
     mutationFn: ({ id, payload }) => actualizarUsuario(id, payload),
     onSuccess: () => {
-      toast.success('Usuario actualizado')
+      toast.success('Rol/usuario actualizado. Si cambiaste rol o permisos, el usuario deberá volver a iniciar sesión.')
       queryClient.invalidateQueries({ queryKey: ['usuarios'] })
       opts.onSaved?.()
     },
