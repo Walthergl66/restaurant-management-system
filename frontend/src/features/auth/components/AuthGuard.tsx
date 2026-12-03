@@ -1,14 +1,17 @@
 'use client'
 import { useEffect, useSyncExternalStore } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import toast from 'react-hot-toast'
 import { useAuthStore } from '../store'
 import { subscribeSession } from '@/shared/api/session'
+import { MENSAJE_SOLO_MOVIL, puedeAccederRuta, puedeUsarWeb, resolverRutaInicial } from '@/shared/lib/rbac'
 
 const emptySubscribe = () => () => {}
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { status, sessionError, initializeSession, syncSession, sessionUnavailable, fetchMe, logout } = useAuthStore()
+  const { user, status, sessionError, initializeSession, syncSession, sessionUnavailable, fetchMe, logout } = useAuthStore()
   const router = useRouter()
+  const pathname = usePathname()
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
   useEffect(() => {
@@ -18,8 +21,23 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   }, [initializeSession, syncSession, sessionUnavailable])
 
   useEffect(() => {
-    if (mounted && status === 'anonymous') router.replace('/login')
-  }, [mounted, status, router])
+    if (!mounted) return
+    if (status === 'anonymous') {
+      router.replace('/login')
+      return
+    }
+    if (status === 'authenticated' && user) {
+      if (!puedeUsarWeb(user.rol)) {
+        toast.error(MENSAJE_SOLO_MOVIL)
+        void logout().finally(() => router.replace('/login'))
+        return
+      }
+      if (pathname && !puedeAccederRuta(user, pathname)) {
+        const destino = resolverRutaInicial(user)
+        if (destino !== pathname) router.replace(destino)
+      }
+    }
+  }, [mounted, status, user, pathname, router, logout])
 
   if (!mounted || status === 'unknown' || status === 'checking') {
     return <div role="status" style={{ padding: 32, color: 'var(--muted)' }}>Comprobando sesión…</div>
@@ -33,6 +51,9 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
       </div>
     </div>
   }
-  if (status !== 'authenticated') return null
+  if (status !== 'authenticated' || !user) return null
+  if (pathname && !puedeAccederRuta(user, pathname)) {
+    return <div role="status" style={{ padding: 32, color: 'var(--muted)' }}>Redirigiendo…</div>
+  }
   return <>{children}</>
 }

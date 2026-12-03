@@ -1,5 +1,5 @@
 'use client'
-import { useState, FormEvent } from 'react'
+import { useEffect, useState, FormEvent } from 'react'
 import axios from 'axios'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
@@ -12,12 +12,20 @@ import { Eye, EyeOff, UserRound, LockKeyhole } from 'lucide-react'
 
 export default function LoginForm() {
   const router = useRouter()
-  const { login } = useAuthStore()
+  const { login, status, user, initializeSession } = useAuthStore()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
   const [loading,  setLoading]  = useState(false)
   const [error,    setError]    = useState('')
+
+  useEffect(() => { void initializeSession() }, [initializeSession])
+
+  useEffect(() => {
+    if (status === 'authenticated' && user) {
+      router.replace(resolverRutaInicial(user))
+    }
+  }, [status, user, router])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -38,6 +46,10 @@ export default function LoginForm() {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (status === 'unknown' || status === 'checking' || (status === 'authenticated' && user)) {
+    return <div role="status" style={{ padding: 32, color: 'var(--muted)' }}>Comprobando sesión…</div>
   }
 
   return (

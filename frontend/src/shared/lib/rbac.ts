@@ -34,15 +34,14 @@ export const ROLES: Record<RolCodigo, RolDef> = {
     canales: ['web'],
     asignablePorAdmin: true,
     configurable: true,
-    rutaInicialWeb: '/dashboard',
+    rutaInicialWeb: '/caja',
   },
   COCINA: {
     codigo: 'COCINA',
     label: 'Cocina',
     descripcion: 'Prepara comandas y gestiona el estado operativo de cocina.',
     categoria: 'EMPLEADO',
-    // Phase 4 habilita web; mientras tanto conserva el comportamiento actual.
-    canales: ['mobile'],
+    canales: ['web', 'mobile'],
     asignablePorAdmin: true,
     configurable: true,
     rutaInicialWeb: '/cocina',
@@ -112,38 +111,49 @@ export const RUTAS_INICIALES_CANDIDATAS: Record<RolCodigo, string[]> = {
   CLIENTE: [],
 }
 
-export const PERMISOS_POR_RUTA: Array<{ prefix: string; permisos: string[] }> = [
-  { prefix: '/dashboard', permisos: [] }, // acceso autenticado web; contenido interno ya se filtra
-  { prefix: '/pedidos', permisos: ['pedidos:ver'] },
-  { prefix: '/comandas', permisos: ['comandas:ver'] },
-  { prefix: '/mesas', permisos: ['mesas:gestionar'] },
-  { prefix: '/cuentas', permisos: ['cuentas:ver'] },
-  { prefix: '/cobros', permisos: ['pagos:cobrar', 'pagos:rendiciones-ver'] },
-  { prefix: '/caja', permisos: ['caja:movimientos'] },
-  { prefix: '/productos', permisos: ['catalogo:ver'] },
-  { prefix: '/usuarios', permisos: ['usuarios:ver'] },
-  { prefix: '/anulaciones', permisos: ['anulaciones:solicitar', 'anulaciones:aprobar'] },
-  { prefix: '/reportes', permisos: ['reportes:ver'] },
-  { prefix: '/entregas', permisos: ['delivery:asignaciones-gestionar'] },
-  { prefix: '/auditoria', permisos: ['auditoria:ver'] },
-  { prefix: '/cocina', permisos: ['comandas:ver'] },
+export interface RutaPolicy {
+  prefix: string
+  permisos: string[]
+  roles?: RolCodigo[]
+}
+
+export const PERMISOS_POR_RUTA: RutaPolicy[] = [
+  { prefix: '/dashboard', permisos: [], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/pedidos', permisos: ['pedidos:ver'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/comandas', permisos: ['comandas:ver'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/mesas', permisos: ['mesas:gestionar'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/cuentas', permisos: ['cuentas:ver'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/cobros', permisos: ['pagos:cobrar', 'pagos:rendiciones-ver'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/caja', permisos: ['caja:movimientos'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/productos', permisos: ['catalogo:ver'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/usuarios', permisos: ['usuarios:ver'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/anulaciones', permisos: ['anulaciones:solicitar', 'anulaciones:aprobar'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/reportes', permisos: ['reportes:ver'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/entregas', permisos: ['delivery:asignaciones-gestionar'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/auditoria', permisos: ['auditoria:ver'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/cocina', permisos: ['comandas:ver'], roles: ['COCINA', 'ADMIN'] },
 ]
 
-export function permisosRequeridosParaRuta(pathname: string): string[] | null {
-  const match = PERMISOS_POR_RUTA
+export function policyParaRuta(pathname: string): RutaPolicy | null {
+  return PERMISOS_POR_RUTA
     .filter((r) => pathname === r.prefix || pathname.startsWith(`${r.prefix}/`))
-    .sort((a, b) => b.prefix.length - a.prefix.length)[0]
+    .sort((a, b) => b.prefix.length - a.prefix.length)[0] ?? null
+}
+
+export function permisosRequeridosParaRuta(pathname: string): string[] | null {
+  const match = policyParaRuta(pathname)
   return match ? match.permisos : null
 }
 
 export function puedeAccederRuta(user: { rol?: string | null; permisos?: string[] | null } | null | undefined, pathname: string): boolean {
   if (!user) return false
   if (!puedeUsarWeb(user.rol)) return pathname.startsWith('/login')
-  const requeridos = permisosRequeridosParaRuta(pathname)
-  if (requeridos === null) return false
-  if (requeridos.length === 0) return true
+  const policy = policyParaRuta(pathname)
+  if (!policy) return false
+  if (policy.roles && (!user.rol || !policy.roles.includes(user.rol as RolCodigo))) return false
+  if (policy.permisos.length === 0) return true
   if (user.rol && ROLES_ACCESO_TOTAL.includes(user.rol as RolCodigo)) return true
-  return requeridos.some((p) => user.permisos?.includes(p))
+  return policy.permisos.some((p) => user.permisos?.includes(p))
 }
 
 export function resolverRutaInicial(user: { rol?: string | null; permisos?: string[] | null } | null | undefined): string {
