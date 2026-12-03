@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { useAuthStore } from '../store'
 import { SoloMovilError } from '../acceso'
+import { resolverRutaInicial } from '@/shared/lib/rbac'
 import { errMsg } from '@/shared/lib/utils'
 import toast from 'react-hot-toast'
 import { Eye, EyeOff, UserRound, LockKeyhole } from 'lucide-react'
@@ -26,7 +27,7 @@ export default function LoginForm() {
     try {
       await login(username, password)
       toast.success('Bienvenido')
-      router.push('/dashboard')
+      router.push(resolverRutaInicial(useAuthStore.getState().user))
     } catch (err: unknown) {
       if (err instanceof SoloMovilError) {
         setError(err.message)
