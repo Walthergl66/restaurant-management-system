@@ -1,19 +1,24 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, CheckCircle2, Clock3, CookingPot, AlertTriangle } from 'lucide-react'
 import { useComandas } from '@/features/comandas'
 import KitchenShell from './KitchenShell'
 import { ordenarFifo } from '../lib/fifo'
 import { metaTipoPedido, detalleOrigen } from '../lib/orderType'
+import { formatDuracion, tiempoTotalCocina, urgenciaComanda } from '../lib/timers'
 
 export default function KitchenResumenScreen() {
   const comandasQuery = useComandas({ refetchInterval: 5000, refetchOnWindowFocus: true })
   const comandas = comandasQuery.data ?? []
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(t) }, [])
 
   const pendientes = comandas.filter((c) => c.estado === 'PENDIENTE')
   const preparacion = comandas.filter((c) => c.estado === 'EN_PREPARACION')
   const listas = comandas.filter((c) => c.estado === 'LISTO')
+  const atrasadas = comandas.filter((c) => c.estado !== 'LISTO' && urgenciaComanda(c, now) === 'retraso').length
   const activas = ordenarFifo(comandas.filter((c) => c.estado !== 'LISTO')).slice(0, 6)
 
   return (
@@ -28,7 +33,7 @@ export default function KitchenResumenScreen() {
           <StatCard label="Pendientes" value={pendientes.length} icon={<Clock3 size={18} />} color="#f5a623" />
           <StatCard label="En preparación" value={preparacion.length} icon={<CookingPot size={18} />} color="#ff9f43" />
           <StatCard label="Listas" value={listas.length} icon={<CheckCircle2 size={18} />} color="#2ecc71" />
-          <StatCard label="Activas" value={activas.length} icon={<AlertTriangle size={18} />} color="#d4c7b0" />
+          <StatCard label="Atrasadas" value={atrasadas} icon={<AlertTriangle size={18} />} color="#ef4444" />
         </div>
 
         <section style={{ background: '#211c17', border: '1px solid #352d25', borderRadius: 18, padding: 18 }}>
@@ -51,6 +56,9 @@ export default function KitchenResumenScreen() {
               {activas.map((c) => {
                 const tipo = metaTipoPedido(c)
                 const TipoIcon = tipo.Icon
+                const urg = urgenciaComanda(c, now)
+                const mins = tiempoTotalCocina(c, now)
+                const urgColor = urg === 'retraso' ? '#ff8f8f' : urg === 'aviso' ? '#f5c46b' : urg === 'sin-tiempo' ? '#b8ab9c' : '#7ee2a0'
                 return (
                   <div key={c.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 12, alignItems: 'center', padding: '12px 14px', borderRadius: 14, background: '#171412', border: '1px solid #332b24' }}>
                     <div style={{ minWidth: 0 }}>
@@ -66,7 +74,10 @@ export default function KitchenResumenScreen() {
                         {c.lineas.map((l) => `${l.cantidad}x ${l.nombreProducto}`).join(' · ')}
                       </div>
                     </div>
-                    <div style={{ fontSize: 12, color: '#b8ab9c' }}>{c.areaNombre}</div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontSize: 13, fontWeight: 800, color: urgColor }}>{formatDuracion(mins)}</div>
+                      <div style={{ fontSize: 11, color: '#b8ab9c' }}>{urg === 'sin-tiempo' ? 'Tiempo no disponible' : 'Tiempo total'}</div>
+                    </div>
                   </div>
                 )
               })}

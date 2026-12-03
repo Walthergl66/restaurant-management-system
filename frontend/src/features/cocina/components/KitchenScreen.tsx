@@ -1,13 +1,15 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, ChefHat, Clock3, Filter, RefreshCw } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, CheckCircle2, ChefHat, Clock3, Filter, RefreshCw, TimerReset } from 'lucide-react'
 import { useAreas } from '@/features/catalogo'
 import { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista } from '@/features/comandas'
 import type { ComandaResponse } from '@/features/comandas/types'
 import KitchenShell from './KitchenShell'
 import { ordenarFifo, tieneTimestampVerificable } from '../lib/fifo'
 import { metaTipoPedido, detalleOrigen, tipoPedidoCocina, type TipoPedidoCocina } from '../lib/orderType'
+import { formatDuracion, formatHora, urgenciaComanda, tiempoTotalCocina, tiempoEnPreparacion, tiempoEsperaLista } from '../lib/timers'
+import type { Urgencia } from '../lib/kitchenConfig'
 
 type Columna = 'PENDIENTE' | 'EN_PREPARACION' | 'LISTO'
 
@@ -26,6 +28,12 @@ export default function KitchenScreen() {
   const comandasQuery = useComandas({ refetchInterval: 5000, refetchOnWindowFocus: true })
   const preparar = useMarcarComandaEnPreparacion()
   const listo = useMarcarComandaLista()
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 30000)
+    return () => window.clearInterval(t)
+  }, [])
 
   const comandas = useMemo(() => {
     const all = comandasQuery.data ?? []
@@ -111,7 +119,7 @@ export default function KitchenScreen() {
                 {porEstado[col.key].length === 0 ? (
                   <div style={{ padding: 18, borderRadius: 12, border: '1px dashed rgba(255,255,255,.12)', color: 'rgba(245,240,230,.55)', textAlign: 'center', fontSize: 13 }}>Sin comandas</div>
                 ) : porEstado[col.key].map((c, idx) => (
-                  <ComandaCard key={c.id} comanda={c} pending={isPendingAction(c.id)} siguiente={col.key === 'PENDIENTE' && idx === 0} onPreparar={() => preparar.mutate(c.id)} onListo={() => listo.mutate(c.id)} />
+                  <ComandaCard key={c.id} comanda={c} now={now} pending={isPendingAction(c.id)} siguiente={col.key === 'PENDIENTE' && idx === 0} onPreparar={() => preparar.mutate(c.id)} onListo={() => listo.mutate(c.id)} />
                 ))}
               </div>
             </section>
@@ -122,17 +130,25 @@ export default function KitchenScreen() {
   )
 }
 
-function ComandaCard({ comanda, pending, siguiente, onPreparar, onListo }: { comanda: ComandaResponse; pending: boolean; siguiente?: boolean; onPreparar: () => void; onListo: () => void }) {
+function ComandaCard({ comanda, now, pending, siguiente, onPreparar, onListo }: { comanda: ComandaResponse; now: number; pending: boolean; siguiente?: boolean; onPreparar: () => void; onListo: () => void }) {
   const esCancelacion = comanda.tipo === 'CANCELACION'
-  const borde = esCancelacion ? 'rgba(231,76,60,.55)' : 'rgba(255,255,255,.08)'
-  const fondo = esCancelacion ? 'rgba(60,20,20,.55)' : 'rgba(27,25,23,.95)'
+  const urgencia: Urgencia = esCancelacion ? 'retraso' : urgenciaComanda(comanda, now)
+  const urgStyle = {
+    ok: { border: 'rgba(46,204,113,.35)', bg: 'rgba(27,25,23,.95)', label: 'En tiempo', color: '#7ee2a0' },
+    aviso: { border: 'rgba(245,166,35,.55)', bg: 'rgba(45,36,20,.95)', label: 'Próximo al límite', color: '#f5c46b' },
+    retraso: { border: 'rgba(239,68,68,.6)', bg: 'rgba(55,28,28,.95)', label: 'Tiempo excedido', color: '#ff9b9b' },
+    'sin-tiempo': { border: 'rgba(255,255,255,.12)', bg: 'rgba(27,25,23,.95)', label: 'Tiempo no disponible', color: '#cfc2b2' },
+  }[urgencia]
+  const borde = esCancelacion ? 'rgba(231,76,60,.55)' : urgStyle.border
+  const fondo = esCancelacion ? 'rgba(60,20,20,.55)' : urgStyle.bg
   const tipo = metaTipoPedido(comanda)
   const TipoIcon = tipo.Icon
   const origen = detalleOrigen(comanda)
   const tsVerificable = tieneTimestampVerificable(comanda)
-  const tiempo = tsVerificable && comanda.createdAt
-    ? new Date(comanda.createdAt).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })
-    : 'Hora no disponible'
+  const horaRecepcion = formatHora(comanda.createdAt)
+  const totalMin = tiempoTotalCocina(comanda, now)
+  const prepMin = tiempoEnPreparacion(comanda, now)
+  const esperaMin = tiempoEsperaLista(comanda, now)
 
   return (
     <article style={{ background: fondo, border: `1px solid ${borde}`, borderRadius: 16, padding: 14, boxShadow: '0 8px 24px rgba(0,0,0,.18)' }}>
@@ -151,10 +167,17 @@ function ComandaCard({ comanda, pending, siguiente, onPreparar, onListo }: { com
           </div>
         </div>
         <div style={{ textAlign: 'right', fontSize: 12, color: 'rgba(245,240,230,.65)' }}>
-          <div style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Clock3 size={13} /> {tiempo}</div>
+          <div style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Clock3 size={13} /> {horaRecepcion}</div>
+          <div style={{ marginTop: 4, color: urgStyle.color, fontWeight: 800 }}>{urgStyle.label}</div>
           {!tsVerificable && <div style={{ marginTop: 4, color: '#ffcf7a', fontSize: 11 }}>Posición FIFO no verificable</div>}
           <div style={{ marginTop: 4, color: '#f5a623', fontWeight: 700 }}>{comanda.areaNombre}</div>
         </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10, fontSize: 12 }}>
+        <span style={{ padding: '4px 8px', borderRadius: 999, background: 'rgba(255,255,255,.05)', color: '#efe3d2' }}><TimerReset size={12} style={{ verticalAlign: 'middle' }} /> Total: {formatDuracion(totalMin)}</span>
+        {comanda.estado === 'EN_PREPARACION' && <span style={{ padding: '4px 8px', borderRadius: 999, background: 'rgba(255,255,255,.05)', color: '#efe3d2' }}>Preparación: {formatDuracion(prepMin)}</span>}
+        {comanda.estado === 'LISTO' && <span style={{ padding: '4px 8px', borderRadius: 999, background: 'rgba(46,204,113,.12)', color: '#9be7b3' }}>Espera lista: {formatDuracion(esperaMin)}</span>}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
@@ -191,7 +214,7 @@ function ComandaCard({ comanda, pending, siguiente, onPreparar, onListo }: { com
         )}
         {comanda.estado === 'LISTO' && (
           <div style={{ width: '100%', textAlign: 'center', fontSize: 12, color: '#9be7b3', fontWeight: 700, padding: '8px 0' }}>
-            <CheckCircle2 size={14} style={{ verticalAlign: 'middle' }} /> {esCancelacion ? 'Cancelación atendida' : 'Lista para entrega'}
+            <CheckCircle2 size={14} style={{ verticalAlign: 'middle' }} /> {esCancelacion ? 'Cancelación atendida' : tipoPedidoCocina(comanda) === 'DOMICILIO' ? 'Lista para despacho' : tipoPedidoCocina(comanda) === 'RETIRO' ? 'Lista para retirar' : 'Lista para servir'}
           </div>
         )}
       </div>
