@@ -1,5 +1,6 @@
 'use client'
-import { RefreshCw, Printer } from 'lucide-react'
+import Link from 'next/link'
+import { RefreshCw, Printer, ChefHat } from 'lucide-react'
 import { hasPermiso, useAuthStore } from '@/features/auth'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
 import { useComandas, useReimprimir } from '../hooks'
@@ -13,12 +14,13 @@ const COLS: { estado: ComandaEstado; label: string; color: string; bg: string }[
 ]
 
 /**
- * Monitor de comandas (solo lectura). La preparación se gestiona desde la aplicación móvil
- * (cocina y mesero); aquí se supervisa y, con permiso, se reimprime una comanda.
+ * Monitor administrativo de comandas. La operación de cocina se realiza en /cocina;
+ * este monitor permite supervisar estados, revisar detalles y reimprimir con permiso.
  */
 export default function ComandasScreen() {
   const user = useAuthStore(state => state.user)
   const puedeReimprimir = hasPermiso(user, 'comandas:reenviar')
+  const puedeAbrirCocina = user?.rol === 'ADMIN' || user?.rol === 'COCINA'
   const comandasQuery = useComandas()
   const { data: comandas = [], isLoading, refetch } = comandasQuery
   const reimprimir = useReimprimir()
@@ -30,9 +32,12 @@ export default function ComandasScreen() {
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:10 }}>
         <div>
           <h1 style={{ fontSize:20, fontWeight:800 }}>Comandas</h1>
-          <p style={{ color:'var(--muted)', fontSize:12, marginTop:4 }}>Monitor de preparación. Cocina y meseros actualizan los estados desde la aplicación móvil.</p>
+          <p style={{ color:'var(--muted)', fontSize:12, marginTop:4 }}>Monitor administrativo de preparación. La operación de cocina se gestiona en el entorno web de cocina o la app móvil, según el rol.</p>
         </div>
-        <button className="btn-ghost" onClick={() => refetch()}><RefreshCw size={15}/> Actualizar</button>
+        <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+          {puedeAbrirCocina && <Link href="/cocina" className="btn-ghost"><ChefHat size={15}/> Abrir cocina</Link>}
+          <button className="btn-ghost" onClick={() => refetch()}><RefreshCw size={15}/> Actualizar</button>
+        </div>
       </div>
 
       <div className="kitchen-kpis">
