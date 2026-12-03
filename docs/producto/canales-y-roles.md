@@ -5,7 +5,7 @@ pendiente. Los permisos exactos están en la [API](../api/README.md).
 
 ## Dos canales
 
-- **Web** ([`frontend`](../../frontend/README.md)): **administrador**, **cajero** y **cocina**. Admin/cajero usan el panel administrativo; cocina usa un entorno web operativo dedicado (`/cocina`, KDS). Una cuenta de otro rol que inicia sesión en la web recibe un aviso y se cierra su sesión.
+- **Web** ([`frontend`](../../frontend/README.md)): **administrador**, **cajero** y **cocina**. Admin/cajero usan el panel administrativo; cocina usa un entorno web operativo dedicado (`/cocina` Resumen y `/cocina/comandas` KDS). Una cuenta de otro rol que inicia sesión en la web recibe un aviso y se cierra su sesión.
 - **Aplicación móvil** ([`mobile`](../../mobile/README.md)): cliente, mesero, cocina y repartidor. Al iniciar sesión, cada usuario entra a su pantalla según sus permisos. La cocina puede operar desde web o móvil.
 
 ## Matriz de roles
@@ -15,7 +15,7 @@ pendiente. Los permisos exactos están en la [API](../api/README.md).
 | **Administrador** | Web | Usuarios y roles, productos y catálogo, **mesas y zonas**, reportes, finanzas, auditoría, aprobación de anulaciones, cuentas y caja, **asignación de repartidores** y entregas, monitor de pedidos y de comandas (con reimpresión). |
 | **Cajero** | Web | Cobro de cuentas, caja (apertura, egresos y cierre), comprobantes, reportes y finanzas, aprobación de anulaciones, consulta de pedidos y comandas. |
 | **Mesero** | Móvil | Elige la mesa por zona y toma el pedido; pestaña **Cocina** (marca las comandas como la cocina); pestaña **Listos** (entrega a la mesa los pedidos servidos, entrega los pedidos de retiro y **envía los domicilios a entrega**). |
-| **Cocina** (rol `COCINA`) | Web y móvil | **Web `/cocina`**: tablero operativo (pendientes/en preparación/listas), iniciar preparación, marcar lista, enterado de cancelaciones, filtro por área, actualización periódica. **Móvil**: comandas y mostrador (retiro/envío a domicilio). |
+| **Cocina** (rol `COCINA`) | Web y móvil | **Web `/cocina` y `/cocina/comandas`**: resumen operativo y tablero KDS (FIFO, filtros por tipo/área, temporizadores/alertas, iniciar preparación, marcar lista, enterado de cancelaciones, actualización periódica). **Móvil**: comandas y mostrador (retiro/envío a domicilio). |
 | **Repartidor** | Móvil | Pestaña **Disponibles** (toma los domicilios enviados) y **Mis entregas** (lo tomado o asignado, recorridos individuales o de varias entregas con rutas, incidencias, **entrega con el PIN del cliente**). Se registra por API (`/auth/registro-repartidor`) y lo habilita el administrador. |
 | **Cliente** | Móvil | Menú, pedidos para **retirar** o a **domicilio**, seguimiento, historial, direcciones y métodos de pago; en un domicilio ve su **PIN de entrega**. |
 

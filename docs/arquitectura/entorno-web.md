@@ -54,19 +54,20 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 - Control: Anulaciones, Reportes, Auditoría.
 - Filtrado por permisos con `hasPermiso`.
 
-### 3.3 Layout de cocina
+### 3.3 Layout de cocina (Kitchen Pass)
 
 `frontend/src/app/cocina/layout.tsx` es independiente del DashboardShell:
 
 - Usa `Providers` + `AuthGuard`.
-- Renderiza `KitchenScreen` con `KitchenShell` propio.
-- Header con logo, área de cocina, usuario, indicador de conexión, última actualización, reloj, pantalla completa y cerrar sesión.
-- No muestra sidebar administrativo, ventas, caja, reportes financieros, usuarios ni configuración administrativa.
+- El shell de cocina es `frontend/src/features/cocina/components/KitchenShell.tsx`.
+- **Sidebar**: fondo carbón, logo `Estacion-Burger-Logo.png`, marca **Kitchen Pass**, navegación solo con **Resumen** (`/cocina`) y **Comandas** (`/cocina/comandas`), estado activo en ámbar, iconografía gastronómica, opción de contraer/expandir y adaptación para tablet.
+- **Header**: fondo crema, marca Kitchen Pass con tipografía manuscrita, separador, icono de chef, título “Cocina”, indicador de conexión, reloj en tiempo real, última actualización, perfil de usuario, pantalla completa y cierre de sesión.
+- No muestra sidebar administrativo, ventas, caja, reportes financieros, usuarios, inventario, reservas ni configuración administrativa.
 
 ### 3.4 Identidad visual
 
 - Panel administrativo: shell oscuro/carbón, acentos ámbar/magenta, superficies de trabajo crema.
-- Cocina KDS: fondo carbón/negro, acentos ámbar, estados verde/rojo, tarjetas de alta legibilidad, botones grandes para táctil, cantidades destacadas.
+- Cocina KDS: estética gastronómica cálida (crema/papel + carbón), acentos ámbar y detalles magenta discretos, tarjetas tipo ticket/comanda, pizarra operativa, tipografía manuscrita solo en encabezados, cantidades/tiempos/observaciones en tipografía legible. No usa apariencia de dashboard financiero ni gráficas comerciales.
 - Login: composición propia con fondo de marca y formulario crema.
 
 ## 4. Autenticación, sesión y control de acceso
@@ -140,11 +141,12 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 | `/entregas` | `EntregasScreen` | Ubicación/zona, repartidores, asignaciones, seguimiento, confirmaciones. | `delivery:asignaciones-gestionar` y permisos delivery específicos. |
 | `/auditoria` | `AuditoriaScreen` | Consulta de auditoría con filtros. | `auditoria:ver`. |
 
-### 6.2 Ruta operativa de cocina
+### 6.2 Rutas operativas de cocina
 
 | Ruta | Pantalla | Qué ofrece | Control de acceso visible |
 |---|---|---|---|
-| `/cocina` | `KitchenScreen` | KDS con columnas Pendientes/En preparación/Listas, detalle de ítems, extras, ingredientes removidos, observaciones, filtro por área, reloj, última actualización, pantalla completa, acciones de preparación/listo/enterado cancelación. | Roles `COCINA`,`ADMIN`; permiso `comandas:ver`; acciones por `pedidos:estado-preparacion` y `pedidos:estado-listo`. |
+| `/cocina` | `KitchenResumenScreen` | Resumen operativo: pizarra “En la cocina” (pendientes, en preparación, listas, atrasadas cuando el tiempo es verificable), comandas activas ordenadas por FIFO con acción permitida, pedidos listos para salir con espera, estado simple por canal (salón/domicilio/retiro). | Roles `COCINA`,`ADMIN`; permiso `comandas:ver`; acciones por `pedidos:estado-preparacion` y `pedidos:estado-listo`. |
+| `/cocina/comandas` | `KitchenScreen` | Tablero KDS con columnas Pendientes/En preparación/Listas, orden FIFO determinista, filtros internos por tipo de pedido y área, indicador FIFO, contador de activas, última actualización, actualización manual y pantalla completa. Cada tarjeta muestra tipo de pedido, origen, hora real de recepción, temporizadores, urgencia, cantidades, extras, ingredientes removidos, observaciones, área y acción autorizada. | Roles `COCINA`,`ADMIN`; permiso `comandas:ver`; acciones por `pedidos:estado-preparacion` y `pedidos:estado-listo`. |
 
 ## 7. Flujos principales
 
@@ -157,11 +159,12 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 
 ### 7.2 Cocina
 
-1. COCINA inicia sesión en web y entra a `/cocina`.
-2. El tablero consulta comandas activas y se actualiza periódicamente (polling React Query).
-3. COCINA puede iniciar preparación, marcar lista o dar enterado en cancelaciones según estado real.
-4. Mutaciones invalidan consultas; ante error/conflicto se refresca y se informa.
-5. Cambios realizados desde móvil son visibles al siguiente refresco/poll.
+1. COCINA inicia sesión en web y entra a `/cocina` (Resumen).
+2. Desde Resumen puede revisar pizarra operativa, comandas activas FIFO y pedidos listos para salir; puede iniciar preparación/marcar lista cuando la regla de negocio y permisos lo permiten.
+3. En `/cocina/comandas` opera el tablero KDS por columnas (Pendientes, En preparación, Listas), con filtros internos por tipo y área.
+4. El tablero consulta comandas activas y se actualiza periódicamente (polling React Query cada 5 s) y al recuperar foco.
+5. Mutaciones invalidan consultas; ante error/conflicto se refresca y se informa. Las acciones se deshabilitan cuando no hay conexión confiable.
+6. Cambios realizados desde móvil son visibles al siguiente refresco/poll.
 
 ### 7.3 Administración/caja
 
@@ -170,13 +173,88 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 3. ADMIN gestiona catálogo, usuarios, entregas, reportes, auditoría.
 4. Comandas administrativas son monitor; operación de cocina se hace en `/cocina`.
 
-## 8. Observaciones y pendientes
+## 8. Cocina: FIFO, tiempos, tipos y reglas operativas
 
-- **DTO de comandas sin timestamp de creación**: la UI de cocina no inventa hora/tiempo transcurrido; muestra “tiempo no disponible” hasta que el backend exponga el dato.
-- **Guardas UI y backend**: hay control central en frontend, pero la autorización definitiva sigue en backend. Mantener `@PreAuthorize` en toda operación sensible.
-- **Identidad técnica de impresión**: no se encontró rol `IMPRESION` en migraciones actuales ni agente en repo; existe dependencia externa potencial por endpoints de impresión. Se agregó defensa backend para no asignar roles técnicos.
-- **Pruebas completas de backend**: compilación backend verificada con `-DskipTests`; ejecución completa de tests puede requerir entorno con Docker/Testcontainers.
-- **Rediseño visual admin**: no realizado; solo preparación/organización funcional mínima.
+### 8.1 Navegación y rutas
+
+- `/cocina`: Resumen operativo (vista rápida).
+- `/cocina/comandas`: tablero KDS operativo.
+- `/comandas`: monitor administrativo (no es la pantalla operativa de cocina).
+- Política centralizada en `frontend/src/shared/lib/rbac.ts`.
+
+### 8.2 Sistema FIFO
+
+- Orden determinista por **hora real de recepción** (`createdAt` de comanda), de más antigua a más reciente.
+- Criterio secundario estable: `id` de comanda cuando el timestamp es igual.
+- Se aplica a Pendientes, En preparación y Listas; se mantiene tras polling y filtros.
+- Indicador visible: **“Orden FIFO · Más antiguas primero”**.
+- Si no hay timestamp verificable, la UI muestra “Hora no disponible / Posición FIFO no verificable” y no simula posición FIFO.
+- FIFO es guía operativa visual; no se bloquea preparación simultánea ni atención de distintas áreas cuando la regla de negocio actual lo permite.
+
+### 8.3 Origen real de timestamps
+
+- `createdAt`: fecha de creación de la comanda (`AuditableEntity.createdAt`), expuesta en `ComandaResponse.createdAt`. Representa la recepción/creación real de la comanda en cocina.
+- `iniciadoPreparacionAt`: se registra en backend al pasar a `EN_PREPARACION` (primera transición real); null si no disponible.
+- `listoAt`: se registra en backend al pasar a `LISTO`; null si no disponible.
+- Migración no destructiva: `backend/src/main/resources/db/migration/V30__comandas_timestamps_cocina.sql` agrega columnas `iniciado_preparacion_at` y `listo_at`. No se inventan fechas históricas.
+- La UI no usa hora de carga/polling/login/navegador como hora de recepción.
+
+### 8.4 Tipos de pedido y colores
+
+| Tipo | Color | Icono | Etiqueta | Información |
+|---|---|---|---|---|
+| Salón | Ámbar `#f5a623` / `#b45309` en UI | Cubiertos/mesa | Servir en salón | Mesa |
+| Domicilio | Azul `#2563eb` | Moto/reparto | Domicilio | Código de pedido |
+| Retiro | Violeta `#7c3aed` | Bolsa | Retiro en local | Código de pedido |
+
+- No se usa rojo para tipo de pedido; rojo se reserva para alertas/cancelaciones.
+- No se depende solo del color: siempre hay etiqueta textual e icono.
+- Filtros internos en Comandas: Todas, Salón, Domicilio, Retiro. No rompen FIFO.
+
+### 8.5 Temporizadores y umbrales (provisionales)
+
+Configuración centralizada en `frontend/src/features/cocina/lib/kitchenConfig.ts`. **Pendientes de confirmación por el restaurante**:
+
+| Umbral | Valor provisional |
+|---|---|
+| Aviso de preparación | 10 min |
+| Retraso de preparación | 15 min |
+| Aviso de espera después de LISTO | 5 min |
+| Retraso después de LISTO | 10 min |
+
+- Verde/neutro: en tiempo. Ámbar: próximo al límite. Rojo: excedido. Gris: tiempo no disponible.
+- Se muestra hora real de recepción, tiempo total, tiempo en preparación y espera en LISTO cuando hay datos.
+- Temporizadores se actualizan localmente cada 30 s; el polling de comandas se mantiene en 5 s.
+
+### 8.6 Preparación lista vs pedido servido
+
+- `LISTO` significa preparación completada en cocina.
+- La UI diferencia salida por origen: “Lista para servir”, “Lista para retirar”, “Lista para despacho”.
+- No se asume que LISTO fue servido/entregado sin evidencia de dominio. El flujo de entrega/servicio depende del estado del pedido y roles correspondientes.
+- La cocina no recibe permisos de cobro, cambio de precios ni confirmaciones de entrega ajenas a su rol.
+
+### 8.7 Permisos y sincronización
+
+- Rutas cocina: `COCINA` y `ADMIN` con `comandas:ver`.
+- Acciones: `pedidos:estado-preparacion` (iniciar), `pedidos:estado-listo` (marcar lista/enterado cancelación).
+- CAJERO no recibe permisos adicionales de cocina.
+- Polling 5 s, refetch al recuperar foco, invalidación tras mutaciones, manejo de errores/conflictos con refresco, conservación de últimos datos válidos ante fallo temporal, acciones deshabilitadas con conexión no confiable, limpieza de intervalos al desmontar.
+- Backend mantiene autorización definitiva (`@PreAuthorize`) y bloqueo optimista/concurrencia en comandas.
+
+### 8.8 Pruebas
+
+- Frontend: `cd frontend && npx tsc --noEmit && npm run lint && npm run build`.
+- Backend: `cd backend && .\mvnw.cmd -DskipTests compile` y pruebas unitarias focalizadas `.\mvnw.cmd "-Dtest=ComandaTest,ComandaServiceOrigenTest" test`.
+- Pruebas de integración/Testcontainers requieren Docker.
+- Verificación visual manual recomendada en `/cocina` y `/cocina/comandas` con estados pendientes/en preparación/listos, filtros, pantalla completa, desconexión/recuperación y responsive.
+
+### 8.9 Observaciones y pendientes
+
+- **Comandas históricas sin timestamps de preparación/listo**: pueden quedar en null; la UI muestra “tiempo no disponible”.
+- **Servido/entregado real**: el DTO de comanda no expone confirmación de entrega/servicio del pedido; se evita afirmarlo.
+- **Umbrales provisionales**: pendientes de validación por operación del restaurante.
+- **Identidad técnica de impresión**: no se encontró rol `IMPRESION` en migraciones actuales ni agente en repo; defensa backend existente.
+- **Pruebas completas de backend/E2E navegador**: no ejecutadas completamente en este entorno; ver reporte final.
 
 ## 9. Referencias
 
