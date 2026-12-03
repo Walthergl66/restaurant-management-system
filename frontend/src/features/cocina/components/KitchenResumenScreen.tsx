@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArrowRight, CheckCircle2, Clock3, CookingPot, AlertTriangle } from 'lucide-react'
 import { useComandas } from '@/features/comandas'
 import KitchenShell from './KitchenShell'
+import { ordenarFifo } from '../lib/fifo'
 
 export default function KitchenResumenScreen() {
   const comandasQuery = useComandas({ refetchInterval: 5000, refetchOnWindowFocus: true })
@@ -12,7 +13,7 @@ export default function KitchenResumenScreen() {
   const pendientes = comandas.filter((c) => c.estado === 'PENDIENTE')
   const preparacion = comandas.filter((c) => c.estado === 'EN_PREPARACION')
   const listas = comandas.filter((c) => c.estado === 'LISTO')
-  const activas = comandas.filter((c) => c.estado !== 'LISTO').slice(0, 6)
+  const activas = ordenarFifo(comandas.filter((c) => c.estado !== 'LISTO')).slice(0, 6)
 
   return (
     <KitchenShell lastUpdatedAt={comandasQuery.dataUpdatedAt} isFetching={comandasQuery.isFetching} isError={comandasQuery.isError}>
@@ -33,7 +34,7 @@ export default function KitchenResumenScreen() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
             <div>
               <h2 style={{ margin: 0, fontSize: 20, color: '#fff7eb' }}>Comandas activas</h2>
-              <p style={{ margin: '4px 0 0', color: '#b8ab9c', fontSize: 13 }}>Vista rápida de la operación actual</p>
+              <p style={{ margin: '4px 0 0', color: '#b8ab9c', fontSize: 13 }}>Orden FIFO · Más antiguas primero</p>
             </div>
             <Link href="/cocina/comandas" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#171412', background: '#f5a623', textDecoration: 'none', padding: '10px 14px', borderRadius: 12, fontWeight: 800, fontSize: 13 }}>
               Ver comandas <ArrowRight size={16} />

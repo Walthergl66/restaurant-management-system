@@ -6,6 +6,7 @@ import { useAreas } from '@/features/catalogo'
 import { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista } from '@/features/comandas'
 import type { ComandaResponse } from '@/features/comandas/types'
 import KitchenShell from './KitchenShell'
+import { ordenarFifo, tieneTimestampVerificable } from '../lib/fifo'
 
 type Columna = 'PENDIENTE' | 'EN_PREPARACION' | 'LISTO'
 
@@ -28,12 +29,15 @@ export default function KitchenScreen() {
   }, [comandasQuery.data, areaId])
 
   const porEstado = useMemo(() => {
-    const map: Record<Columna, ComandaResponse[]> = { PENDIENTE: [], EN_PREPARACION: [], LISTO: [] }
-    for (const c of comandas) map[c.estado].push(c)
-    for (const k of Object.keys(map) as Columna[]) {
-      map[k].sort((a, b) => a.numeroComanda - b.numeroComanda)
+    const base: Record<Columna, ComandaResponse[]> = { PENDIENTE: [], EN_PREPARACION: [], LISTO: [] }
+    for (const c of comandas) {
+      if (c.estado === 'PENDIENTE' || c.estado === 'EN_PREPARACION' || c.estado === 'LISTO') base[c.estado].push(c)
     }
-    return map
+    return {
+      PENDIENTE: ordenarFifo(base.PENDIENTE),
+      EN_PREPARACION: ordenarFifo(base.EN_PREPARACION),
+      LISTO: ordenarFifo(base.LISTO),
+    }
   }, [comandas])
 
   const isPendingAction = (id: number) => (preparar.isPending && preparar.variables === id) || (listo.isPending && listo.variables === id)
@@ -44,6 +48,7 @@ export default function KitchenScreen() {
         <div>
           <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800 }}>Tablero de comandas</h1>
           <p style={{ margin: '4px 0 0', color: 'rgba(245,240,230,.72)' }}>Vista operativa en tiempo real para cocina. No muestra información administrativa o financiera.</p>
+          <p style={{ margin: '6px 0 0', color: '#f5a623', fontSize: 12, fontWeight: 800, letterSpacing: '.03em' }}>Orden FIFO · Más antiguas primero</p>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', padding: '10px 12px', borderRadius: 12 }}>
@@ -82,8 +87,8 @@ export default function KitchenScreen() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 12 }}>
                 {porEstado[col.key].length === 0 ? (
                   <div style={{ padding: 18, borderRadius: 12, border: '1px dashed rgba(255,255,255,.12)', color: 'rgba(245,240,230,.55)', textAlign: 'center', fontSize: 13 }}>Sin comandas</div>
-                ) : porEstado[col.key].map(c => (
-                  <ComandaCard key={c.id} comanda={c} pending={isPendingAction(c.id)} onPreparar={() => preparar.mutate(c.id)} onListo={() => listo.mutate(c.id)} />
+                ) : porEstado[col.key].map((c, idx) => (
+                  <ComandaCard key={c.id} comanda={c} pending={isPendingAction(c.id)} siguiente={col.key === 'PENDIENTE' && idx === 0} onPreparar={() => preparar.mutate(c.id)} onListo={() => listo.mutate(c.id)} />
                 ))}
               </div>
             </section>
@@ -94,12 +99,15 @@ export default function KitchenScreen() {
   )
 }
 
-function ComandaCard({ comanda, pending, onPreparar, onListo }: { comanda: ComandaResponse; pending: boolean; onPreparar: () => void; onListo: () => void }) {
+function ComandaCard({ comanda, pending, siguiente, onPreparar, onListo }: { comanda: ComandaResponse; pending: boolean; siguiente?: boolean; onPreparar: () => void; onListo: () => void }) {
   const esCancelacion = comanda.tipo === 'CANCELACION'
   const borde = esCancelacion ? 'rgba(231,76,60,.55)' : 'rgba(255,255,255,.08)'
   const fondo = esCancelacion ? 'rgba(60,20,20,.55)' : 'rgba(27,25,23,.95)'
   const origen = origenComanda(comanda)
-  const tiempo = tiempoTranscurrido() // el DTO actual no expone hora de creación; se evita inventar datos
+  const tsVerificable = tieneTimestampVerificable(comanda)
+  const tiempo = tsVerificable && comanda.createdAt
+    ? new Date(comanda.createdAt).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })
+    : 'Hora no disponible'
 
   return (
     <article style={{ background: fondo, border: `1px solid ${borde}`, borderRadius: 16, padding: 14, boxShadow: '0 8px 24px rgba(0,0,0,.18)' }}>
@@ -107,12 +115,14 @@ function ComandaCard({ comanda, pending, onPreparar, onListo }: { comanda: Coman
         <div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <strong style={{ fontSize: 20, color: '#f5f0e6' }}>Comanda #{comanda.numeroComanda}</strong>
+            {siguiente && !esCancelacion && <span style={{ fontSize: 11, fontWeight: 800, color: '#171412', background: '#f5a623', padding: '3px 8px', borderRadius: 999 }}>SIGUIENTE</span>}
             {esCancelacion && <span style={{ fontSize: 11, fontWeight: 800, color: '#ffb4ab', background: 'rgba(231,76,60,.18)', padding: '3px 8px', borderRadius: 999, display: 'inline-flex', gap: 4, alignItems: 'center' }}><AlertTriangle size={12} /> CANCELACIÓN</span>}
           </div>
           <div style={{ fontSize: 13, color: 'rgba(245,240,230,.72)', marginTop: 2 }}>Pedido {comanda.pedidoCodigo} · {origen}</div>
         </div>
         <div style={{ textAlign: 'right', fontSize: 12, color: 'rgba(245,240,230,.65)' }}>
           <div style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Clock3 size={13} /> {tiempo}</div>
+          {!tsVerificable && <div style={{ marginTop: 4, color: '#ffcf7a', fontSize: 11 }}>Posición FIFO no verificable</div>}
           <div style={{ marginTop: 4, color: '#f5a623', fontWeight: 700 }}>{comanda.areaNombre}</div>
         </div>
       </div>
@@ -163,10 +173,6 @@ function origenComanda(c: ComandaResponse) {
   if (c.canal === 'APP') return c.entrega === 'DOMICILIO' ? 'Domicilio' : 'Retiro'
   if (c.mesaNumero != null) return `Mesa ${c.mesaNumero}`
   return 'Salón'
-}
-
-function tiempoTranscurrido() {
-  return 'tiempo no disponible'
 }
 
 function PanelEstado({ mensaje, detalle, error, onRetry }: { mensaje: string; detalle?: string; error?: boolean; onRetry?: () => void }) {
