@@ -222,19 +222,27 @@ public class UsuarioService implements Usuarios {
     }
 
     /**
-     * El administrador solo puede crear y asignar los roles marcados como
-     * asignables en la base de datos: ADMIN tiene una sola cuenta y las
-     * cuentas de CLIENTE y DELIVERY nacen por auto-registro.
+     * El administrador solo puede crear y asignar roles humanos marcados como
+     * asignables en la base de datos. Los roles técnicos/servicio y los roles
+     * no asignables se rechazan aunque lleguen por API directa.
      */
     private void exigirRolAsignable(Rol rol) {
+        if (esRolTecnico(rol.getCodigo())) {
+            throw new BusinessRuleException(
+                    "El rol " + rol.getCodigo() + " es una identidad técnica y no se asigna a personal");
+        }
         if (rol.isAsignablePorAdmin()) {
             return;
         }
         String motivo = "AUTO_REGISTRO".equals(rol.getOrigen())
                 ? "las cuentas con ese rol nacen por auto-registro"
-                : "hay una sola cuenta con ese rol";
+                : "no se asigna desde el panel de usuarios";
         throw new BusinessRuleException(
                 "El rol " + rol.getCodigo() + " no se asigna desde el panel: " + motivo);
+    }
+
+    private boolean esRolTecnico(String codigoRol) {
+        return "IMPRESION".equals(codigoRol);
     }
 
     /**
