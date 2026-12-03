@@ -984,3 +984,73 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .sidebar-toggle, .dashboard-app-shell .sidebar { transition: none; }
 }
+
+/* ===== Kitchen Pass (cocina) - scoped tokens ===== */
+.kitchen-root {
+  --k-cream: #f7f1e7;
+  --k-cream-2: #efe4d4;
+  --k-paper: #fffaf2;
+  --k-ink: #1f1a17;
+  --k-muted: #6f6257;
+  --k-charcoal: #171412;
+  --k-charcoal-2: #1f1b18;
+  --k-amber: #f5a623;
+  --k-amber-deep: #d8890b;
+  --k-magenta: #e83e8c;
+  --k-green: #2f8f5b;
+  --k-red: #d94b4b;
+  --k-border: #d8c7b4;
+  background: var(--k-cream);
+  color: var(--k-ink);
+}
+.kitchen-script {
+  font-family: 'Brush Script MT', 'Segoe Script', 'Segoe Print', cursive;
+  font-style: italic;
+  font-weight: 500;
+}
+.kitchen-root .k-btn {
+  border: 1px solid #3a332c;
+  background: #2a2521;
+  color: #f4eadf;
+  border-radius: 10px;
+  min-height: 38px;
+  min-width: 38px;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+.kitchen-root .k-btn:hover { background: #35302b; }
+.kitchen-root .k-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.kitchen-root .k-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 14px;
+  color: #efe3d2;
+  border: 1px solid transparent;
+}
+.kitchen-root .k-sidebar-link:hover { background: rgba(245,166,35,.08); color: #fff6e8; }
+.kitchen-root .k-sidebar-link.active { background: var(--k-amber); color: #1a1511; border-color: var(--k-amber); }
+.kitchen-root .k-sidebar-link:focus-visible,
+.kitchen-root .k-btn:focus-visible,
+.kitchen-root button:focus-visible,
+.kitchen-root a:focus-visible { outline: 2px solid var(--k-amber); outline-offset: 2px; }
+@media (max-width: 1024px) {
+  .kitchen-root .kitchen-main { padding: 16px; }
+}
+@media (max-width: 900px) {
+  .kitchen-root .kitchen-header { padding: 12px 14px; }
+}

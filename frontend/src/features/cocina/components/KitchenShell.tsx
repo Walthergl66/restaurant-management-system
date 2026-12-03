@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { ChefHat, ClipboardList, LayoutDashboard, LogOut, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Wifi, WifiOff, Clock3 } from 'lucide-react'
+import { ChefHat, ClipboardList, Clock3, LogOut, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, UtensilsCrossed, Wifi, WifiOff, LayoutDashboard } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuthStore } from '@/features/auth'
 
@@ -60,63 +60,52 @@ export default function KitchenShell({
   const connectionOk = !isError
 
   return (
-    <div style={{ minHeight: '100dvh', display: 'flex', background: '#171412', color: '#f7f1e7' }}>
+    <div className="kitchen-root" style={{ minHeight: '100dvh', display: 'flex' }}>
       <aside
         style={{
-          width: collapsed ? 76 : 240,
+          width: collapsed ? 78 : 248,
           flexShrink: 0,
-          background: '#12100e',
-          borderRight: '1px solid #332b24',
+          background: 'linear-gradient(180deg, #171412 0%, #12100e 100%)',
+          borderRight: '1px solid #2f2923',
           display: 'flex',
           flexDirection: 'column',
           padding: collapsed ? '16px 10px' : '20px 14px',
           gap: 18,
           transition: 'width .2s ease',
+          position: 'sticky',
+          top: 0,
+          height: '100dvh',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'space-between', gap: 8 }}>
-          {!collapsed && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-              <Image src="/brand-logo.png" alt="Estación Burger" width={44} height={44} style={{ borderRadius: 8 }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            <Image src="/Estacion-Burger-Logo.png" alt="Estación Burger" width={collapsed ? 42 : 48} height={collapsed ? 42 : 48} style={{ borderRadius: 10, background: '#fff7ee' }} />
+            {!collapsed && (
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: '#f5a623', letterSpacing: '.04em', textTransform: 'uppercase' }}>Kitchen Pass</div>
-                <div style={{ fontSize: 11, color: '#b8ab9c' }}>Estación Burger</div>
+                <div className="kitchen-script" style={{ fontSize: 30, lineHeight: 0.9, color: '#f5a623' }}>Kitchen Pass</div>
+                <div style={{ fontSize: 11, color: '#cbbcab', letterSpacing: '.05em', textTransform: 'uppercase' }}>Estación Burger</div>
               </div>
-            </div>
+            )}
+          </div>
+          {!collapsed && (
+            <button className="k-btn" onClick={() => setCollapsed(true)} title="Contraer menú" aria-label="Contraer menú">
+              <PanelLeftClose size={18} />
+            </button>
           )}
-          {collapsed && <Image src="/brand-logo.png" alt="Estación Burger" width={38} height={38} style={{ borderRadius: 8 }} />}
-          <button
-            onClick={() => setCollapsed((v) => !v)}
-            title={collapsed ? 'Expandir menú' : 'Contraer menú'}
-            style={{ background: 'transparent', border: '1px solid #3a3129', color: '#d4c7b7', borderRadius: 10, width: 36, height: 36, display: 'grid', placeItems: 'center', cursor: 'pointer', flexShrink: 0 }}
-          >
-            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-          </button>
         </div>
+        {collapsed && (
+          <button className="k-btn" onClick={() => setCollapsed(false)} title="Expandir menú" aria-label="Expandir menú" style={{ alignSelf: 'center' }}>
+            <PanelLeftOpen size={18} />
+          </button>
+        )}
+
+        <div style={{ height: 1, background: 'linear-gradient(90deg, rgba(245,166,35,.7), rgba(232,62,140,.35), transparent)' }} />
 
         <nav style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {NAV.map(({ href, label, Icon, exact }) => {
             const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
             return (
-              <Link
-                key={href}
-                href={href}
-                title={label}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  justifyContent: collapsed ? 'center' : 'flex-start',
-                  padding: '11px 12px',
-                  borderRadius: 12,
-                  textDecoration: 'none',
-                  fontWeight: 700,
-                  fontSize: 14,
-                  color: active ? '#171412' : '#efe3d2',
-                  background: active ? '#f5a623' : 'transparent',
-                  border: active ? '1px solid #f5a623' : '1px solid transparent',
-                }}
-              >
+              <Link key={href} href={href} title={label} className={`k-sidebar-link${active ? ' active' : ''}`} style={{ justifyContent: collapsed ? 'center' : 'flex-start' }}>
                 <Icon size={18} />
                 {!collapsed && <span>{label}</span>}
               </Link>
@@ -124,64 +113,74 @@ export default function KitchenShell({
           })}
         </nav>
 
-        <div style={{ marginTop: 'auto', display: collapsed ? 'none' : 'flex', flexDirection: 'column', gap: 8, color: '#b8ab9c', fontSize: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ChefHat size={16} color="#f5a623" />
-            <span>Estación de cocina</span>
+        <div style={{ marginTop: 'auto', display: collapsed ? 'none' : 'flex', flexDirection: 'column', gap: 10, color: '#b8ab9c', fontSize: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#f0dfc9' }}>
+            <UtensilsCrossed size={16} color="#f5a623" />
+            <span>Estación de pase</span>
+          </div>
+          <div style={{ border: '1px dashed rgba(245,166,35,.35)', borderRadius: 14, padding: 12, background: 'rgba(255,255,255,.02)' }}>
+            <div style={{ fontSize: 11, color: '#d8c7b4', lineHeight: 1.4 }}>Cocina artesanal, comandas claras y salida a tiempo.</div>
           </div>
         </div>
       </aside>
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <header
+          className="kitchen-header"
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 16,
-            padding: '14px 20px',
-            borderBottom: '1px solid #332b24',
-            background: '#1c1815',
+            padding: '14px 22px',
+            borderBottom: '1px solid #dccdb9',
+            background: 'linear-gradient(180deg, #fbf5ec 0%, #f3e8d8 100%)',
             position: 'sticky',
             top: 0,
             zIndex: 20,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-            <div style={{ width: 38, height: 38, borderRadius: 12, background: 'rgba(245,166,35,.14)', display: 'grid', placeItems: 'center', color: '#f5a623', flexShrink: 0 }}>
-              <ChefHat size={20} />
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 12, color: '#f5a623', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.08em' }}>Kitchen Pass</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: '#fff7eb', lineHeight: 1.1 }}>Cocina</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <span className="kitchen-script" style={{ fontSize: 44, lineHeight: 0.9, color: '#1f1a17' }}>Kitchen Pass</span>
+                <span style={{ width: 1, height: 28, background: '#cdb89e' }} />
+                <span style={{ display: 'inline-grid', placeItems: 'center', width: 34, height: 34, borderRadius: 999, background: 'rgba(245,166,35,.16)', color: '#b45309' }}><ChefHat size={18} /></span>
+                <span style={{ fontSize: 28, fontWeight: 800, color: '#1f1a17', letterSpacing: '-.02em' }}>Cocina</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
+                <span style={{ height: 3, width: 72, background: '#f5a623', borderRadius: 999 }} />
+                <span style={{ height: 6, width: 6, background: '#e83e8c', borderRadius: 999 }} />
+                <span style={{ fontSize: 12, color: '#6f6257' }}>Estación de pase · preparación y control</span>
+              </div>
             </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            <div title={connectionOk ? 'Conexión activa' : 'Error de conexión'} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 10px', borderRadius: 999, background: connectionOk ? 'rgba(46,204,113,.12)' : 'rgba(239,68,68,.12)', color: connectionOk ? '#7ee2a0' : '#ff9b9b', fontSize: 12, fontWeight: 700 }}>
+            <div className="k-pill" title={connectionOk ? 'Conexión activa' : 'Error de conexión'} style={{ background: connectionOk ? 'rgba(47,143,91,.12)' : 'rgba(217,75,75,.12)', color: connectionOk ? '#1f7a4d' : '#b33a3a', border: `1px solid ${connectionOk ? 'rgba(47,143,91,.25)' : 'rgba(217,75,75,.25)'}` }}>
               {connectionOk ? <Wifi size={14} /> : <WifiOff size={14} />}
               {connectionOk ? (isFetching ? 'Actualizando' : 'Conectado') : 'Sin conexión'}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 10px', borderRadius: 999, background: '#25201b', color: '#d9ccbe', fontSize: 12, fontWeight: 700 }}>
+            <div className="k-pill" style={{ background: '#fffaf2', color: '#3d332b', border: '1px solid #d8c7b4' }}>
               <Clock3 size={14} />
               {now.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
             </div>
-            <div style={{ fontSize: 12, color: '#b8ab9c', minWidth: 140, textAlign: 'right' }}>
+            <div style={{ fontSize: 12, color: '#6f6257', minWidth: 140, textAlign: 'right' }}>
               {lastUpdated ? `Actualizado ${lastUpdated.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : 'Sin actualizar'}
             </div>
-            <div style={{ padding: '7px 10px', borderRadius: 10, background: '#25201b', color: '#efe3d2', fontSize: 12, fontWeight: 700 }}>
+            <div className="k-pill" style={{ background: '#fffaf2', color: '#1f1a17', border: '1px solid #d8c7b4' }}>
               {user?.username ?? 'Usuario'}
             </div>
-            <button onClick={toggleFullscreen} title={fullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'} style={{ background: '#25201b', border: '1px solid #3a3129', color: '#efe3d2', borderRadius: 10, width: 38, height: 38, display: 'grid', placeItems: 'center', cursor: 'pointer' }}>
+            <button className="k-btn" onClick={toggleFullscreen} title={fullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'} aria-label={fullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'} style={{ background: '#fffaf2', color: '#1f1a17', borderColor: '#d8c7b4' }}>
               {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
             </button>
-            <button onClick={handleLogout} title="Cerrar sesión" style={{ background: '#25201b', border: '1px solid #3a3129', color: '#ffb4b4', borderRadius: 10, width: 38, height: 38, display: 'grid', placeItems: 'center', cursor: 'pointer' }}>
+            <button className="k-btn" onClick={handleLogout} title="Cerrar sesión" aria-label="Cerrar sesión" style={{ background: '#fffaf2', color: '#b33a3a', borderColor: '#d8c7b4' }}>
               <LogOut size={16} />
             </button>
           </div>
         </header>
 
-        <main style={{ flex: 1, minWidth: 0, padding: 20 }}>{children}</main>
+        <main className="kitchen-main" style={{ flex: 1, minWidth: 0, padding: 22, background: 'radial-gradient(circle at top right, rgba(245,166,35,.08), transparent 28%), linear-gradient(180deg, #f7f1e7 0%, #f2e8da 100%)' }}>{children}</main>
       </div>
     </div>
   )
