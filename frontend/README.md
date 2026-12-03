@@ -182,7 +182,7 @@ de contraseña y recuperación tienen áreas táctiles amplias.
 ### Pedidos y comandas en la web
 
 - **Pedidos:** monitor de solo lectura (lista, filtros por estado y detalle con el código de mesa). Los pedidos se toman desde la app del mesero.
-- **Comandas** (`/comandas`): monitor administrativo con pendientes, en preparación y listas recientes (`GET /comandas?activas=true`), origen, cancelaciones y reimpresión con `comandas:reenviar`.
+- **Comandas** (`/comandas`): monitor administrativo con pendientes, en preparación y listas recientes (`GET /comandas?activas=true`), origen, cancelaciones y reimpresión con `comandas:reenviar`. Cada tarjeta muestra el estado de impresión (`impresion`): **"No se imprimió"** si falló y **"Imprimiendo…"** mientras está en cola; tras reimprimir, la lista se actualiza.
 - **Cocina** (`/cocina`): entorno operativo KDS independiente para roles autorizados (`COCINA`, `ADMIN`). Permite iniciar preparación, marcar lista, dar enterado en cancelaciones, filtrar por área y actualización casi en tiempo real por polling.
 - **Cuentas:** se consultan y se cobran en **efectivo o transferencia** (la pantalla de cobro ofrece solo los métodos
   que el backend tiene habilitados; la tarjeta queda para la pasarela de pagos); las adiciones a una cuenta las

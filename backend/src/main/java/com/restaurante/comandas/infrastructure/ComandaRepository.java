@@ -51,6 +51,10 @@ public interface ComandaRepository extends JpaRepository<Comanda, Long> {
     @Query("select c from Comanda c where c.id = :id")
     Optional<Comanda> findByIdConLineas(Long id);
 
+    @EntityGraph(attributePaths = "lineas")
+    @Query("select c from Comanda c where c.numeroComanda = :numeroComanda order by c.id")
+    List<Comanda> findByNumeroComandaConLineas(@Param("numeroComanda") int numeroComanda);
+
     boolean existsByPedidoCodigoAndAreaId(String pedidoCodigo, Long areaId);
 
     /**

@@ -14,7 +14,7 @@ feature con un barrel (`index.ts`) como única superficie pública, rutas
 ```
 src/
 ├── app/                        # Expo Router (cada archivo = ruta fina)
-│   ├── (tabs)/                 # Menú, Carrito, Pedidos, Perfil
+│   ├── (tabs)/                 # Menú, Carrito, Pedidos y perfil accesible desde el encabezado
 │   ├── (waiter)/               # Mesero: pestañas Mesas, Cocina y Listos; armado de pedido y producto
 │   ├── (kitchen)/              # Cocina (rol COCINA): pestañas Comandas y Mostrador
 │   ├── checkout.tsx            # Flujo de pedido idempotente
@@ -60,16 +60,7 @@ Reglas:
 
 ### Acceso móvil
 
-El login presenta el logo sobre el fondo del mostrador y un formulario crema
-con un borde inclinado ámbar y un título manuscrito, en continuidad con la web.
-Permite ingresar con
-correo o usuario y contraseña, mostrar la contraseña, recuperar el acceso y
-crear una cuenta. La entrada inicia a oscuras, enciende el logo de neón y hace
-parpadear dos veces el foco sobre el mostrador antes de revelar el formulario;
-el foco queda encendido y el formulario aparece con la paleta crema y ámbar.
-Si el dispositivo solicita reducir movimiento, se muestra la pantalla final
-sin animación.
-Durante el ingreso, el botón muestra un indicador de carga.
+El login usa un fondo oscuro con el logo, un fondo gris oscuro uniforme, campos crema y acceso a ayuda, recuperación y registro. El registro mantiene el mismo fondo gris y un panel crema. Admite correo o usuario y contraseña. El registro de clientes se organiza en dos pasos: datos personales y datos de acceso; al finalizar dirige a la verificación de correo. La recuperación de contraseña usa el mismo fondo oscuro y campos crema: solicita el código y luego permite ingresar el código y la nueva contraseña. La flecha vuelve al paso anterior o al inicio de sesión si no hay historial. Los formularios muestran errores y el botón indica la carga durante la solicitud.
 
 Copia `mobile/.env.example` a `mobile/.env`. En Expo Go, la IP del servidor se detecta automáticamente, así que no hace falta definir la URL. Para builds standalone configura `EXPO_PUBLIC_API_URL` con una dirección accesible desde el teléfono. `EXPO_PUBLIC_MAPBOX_TOKEN` se usa para mapas; es un valor público que queda dentro de la app. No pongas secretos del backend en el móvil.
 
@@ -133,6 +124,10 @@ en `app.json`. El token Mapbox puede definirse como `EXPO_PUBLIC_MAPBOX_TOKEN`
 en el mismo archivo; es configuración pública incluida en el cliente. No pongas
 secretos del backend en el entorno móvil.
 
+
+## Pantallas del cliente
+
+El cliente dispone de tres pestañas: Menú, Carrito y Pedidos. El perfil se abre desde el botón superior y permite volver al menú. El menú muestra categorías y productos reales, destaca un producto y permite abrir su detalle o agregar productos al carrito. El carrito conserva cantidades, extras y los ingredientes retirados y permite continuar al checkout.
 
 ## Pantalla del mesero
 
@@ -263,7 +258,7 @@ reparto:
 
 Entra aquí quien tiene el permiso `delivery:mis-entregas` (rol `DELIVERY`). Todo el código está en
 `src/features/delivery` y las rutas en `src/app/(delivery)`. Tiene dos pestañas, **Mis entregas** y **Disponibles**;
-el detalle, el recorrido y la multientrega ocultan la barra mientras se usan.
+el detalle, el recorrido y la multientrega ocultan la barra mientras se usan. La interfaz usa fondo gris oscuro, tarjetas crema, acciones naranjas y una cabecera con logo y perfil; el detalle presenta el mapa y los datos del pedido.
 
 | Pantalla | Qué hace |
 |---|---|

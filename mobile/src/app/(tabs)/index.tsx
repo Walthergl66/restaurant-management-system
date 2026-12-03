@@ -1,383 +1,51 @@
-/**
- * Estación Burger — Pantalla de Menú/Home
- * Con efectos neón y profundidad basados en referencia
- */
-
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  RefreshControl,
-  ActivityIndicator,
-  Image,
-  TouchableOpacity,
-  Dimensions,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useFonts } from 'expo-font';
-import { colors } from '@/theme/colors';
+import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ClientHeader } from '@/components/ClientHeader';
+import { ProductCard } from '@/components/ProductCard';
+import { useAuth } from '@/features/auth';
 import { menuService } from '@/features/menu';
 import type { MenuDto, ProductoMenu } from '@/features/menu';
-import { ProductCard } from '@/components/ProductCard';
-import { Header } from '@/components/Header';
-import { useCart } from '@/features/carrito';
-import { useAuth } from '@/features/auth';
 
 export default function MenuScreen() {
-  const [fontsLoaded] = useFonts({
-    KaushanScript: require('../../../assets/KaushanScript-Regular.ttf'),
-  });
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { totalItems } = useCart();
   const { usuario } = useAuth();
   const [menu, setMenu] = useState<MenuDto | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const categorias = menu?.categorias ?? [];
-  const productos = menu
-    ? menu.categorias.flatMap(categoria => categoria.productos)
-    : [];
-
   const loadMenu = useCallback(async () => {
-    try {
-      setError(null);
-      const data = await menuService.getMenu();
-      setMenu(data);
-    } catch (err: any) {
-      setError(err.message || 'Error al cargar el menú');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+    try { setError(null); setMenu(await menuService.getMenu()); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Error al cargar el menú'); }
+    finally { setLoading(false); setRefreshing(false); }
   }, []);
-
-  useEffect(() => {
-    loadMenu();
-  }, [loadMenu]);
-
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    loadMenu();
-  }, [loadMenu]);
-
-  const filteredProducts: ProductoMenu[] = selectedCategory
-    ? menu?.categorias.find(c => c.id === selectedCategory)
-        ?.productos ?? []
-    : productos;
-
-  // Producto destacado del banner: el primero con imagen (o el primero).
-  const productoDestacado =
-    productos.find(p => p.imagenUrl) ?? productos[0] ?? null;
-  const categoriaDestacada = productoDestacado
-    ? menu?.categorias.find(c =>
-        c.productos.some(p => p.id === productoDestacado.id)
-      )?.nombre
-    : undefined;
-
-  const renderProduct = ({ item }: { item: ProductoMenu }) => (
-    <ProductCard
-      producto={item}
-      onPress={() => router.push(`/product/${item.id}`)}
-    />
-  );
-
-  if (loading) {
-    return (
-      <View style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color={colors.neonOrange} />
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={[styles.container, styles.centered]}>
-        <Text style={styles.errorText}>{error}</Text>
-      </View>
-    );
-  }
-
-  return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <Header title="Estación Burger" nombre={usuario?.nombre} />
-
-      <FlatList
-        data={filteredProducts}
-        renderItem={renderProduct}
-        keyExtractor={item => item.id.toString()}
-        numColumns={2}
-        contentContainerStyle={styles.listContent}
-        columnWrapperStyle={styles.row}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.neonOrange}
-            colors={[colors.neonOrange]}
-          />
-        }
-        ListHeaderComponent={
-          <>
-            {/* Destacado del menú (datos reales) con imagen y overlay */}
-            {productoDestacado && (
-              <View style={styles.promoCard}>
-                <Image
-                  source={{
-                    uri:
-                      productoDestacado.imagenUrl ??
-                      'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600',
-                  }}
-                  style={styles.promoImage}
-                  resizeMode="cover"
-                />
-                <View style={styles.promoContent}>
-                  <View style={styles.promoBadge}>
-                    <Text style={styles.promoBadgeText}>
-                      {(categoriaDestacada ?? 'Destacado').toUpperCase()}
-                    </Text>
-                  </View>
-                  <Text style={styles.promoTitle} numberOfLines={2}>
-                    {productoDestacado.nombre}
-                  </Text>
-                  {productoDestacado.descripcion ? (
-                    <Text style={styles.promoDesc} numberOfLines={2}>
-                      {productoDestacado.descripcion}
-                    </Text>
-                  ) : null}
-                  <View style={styles.promoFooter}>
-                    <Text style={styles.promoPrice}>
-                      ${productoDestacado.precio.toFixed(2)}
-                    </Text>
-                    <TouchableOpacity
-                      style={styles.promoButton}
-                      onPress={() =>
-                        router.push(`/product/${productoDestacado.id}`)
-                      }
-                    >
-                      <Text style={styles.promoButtonText}>Pedir</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              </View>
-            )}
-
-            {/* Category Pills con glow */}
-            <View style={styles.pillsContainer}>
-              <TouchableOpacity
-                onPress={() => setSelectedCategory(null)}
-                style={[
-                  styles.pill,
-                  selectedCategory === null && styles.pillActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.pillText,
-                    selectedCategory === null && styles.pillTextActive,
-                  ]}
-                >
-                  Todos
-                </Text>
-              </TouchableOpacity>
-              {categorias.map(cat => (
-                <TouchableOpacity
-                  key={cat.id}
-                  onPress={() => setSelectedCategory(cat.id)}
-                  style={[
-                    styles.pill,
-                    selectedCategory === cat.id && styles.pillActive,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.pillText,
-                      selectedCategory === cat.id && styles.pillTextActive,
-                    ]}
-                  >
-                    {cat.nombre}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            {/* Section Title */}
-            <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, fontsLoaded && { fontFamily: 'KaushanScript' }]}>Más Populares</Text>
-              <TouchableOpacity onPress={() => setSelectedCategory(null)}>
-                <Text style={styles.seeAll}>Ver Todo</Text>
-              </TouchableOpacity>
-            </View>
-          </>
-        }
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>No hay productos</Text>
-          </View>
-        }
-      />
-    </View>
-  );
+  useEffect(() => { void loadMenu(); }, [loadMenu]);
+  const productos = menu?.categorias.flatMap(c => c.productos) ?? [];
+  const filtered = selectedCategory === null ? productos : menu?.categorias.find(c => c.id === selectedCategory)?.productos ?? [];
+  const destacado = selectedCategory === null ? (productos.find(p => p.imagenUrl) ?? productos[0]) : undefined;
+  const grid = destacado ? filtered.filter(p => p.id !== destacado.id) : filtered;
+  const open = (producto: ProductoMenu) => router.push(`/product/${producto.id}`);
+  return <View style={[styles.screen, { paddingTop: insets.top }]}>
+    <ClientHeader showLogo />
+    {loading ? <View style={styles.center}><ActivityIndicator size="large" color="#FFA000" /></View> : error ? <View style={styles.center}><Text style={styles.error}>{error}</Text><Pressable accessibilityRole="button" onPress={() => { setLoading(true); void loadMenu(); }} style={styles.retry}><Text style={styles.buttonText}>Reintentar</Text></Pressable></View> :
+    <FlatList data={grid} numColumns={2} keyExtractor={p => String(p.id)} columnWrapperStyle={styles.row} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void loadMenu(); }} tintColor="#FFA000" />} renderItem={({ item }) => <ProductCard producto={item} onPress={() => open(item)} />} ListHeaderComponent={<>
+      <Text style={styles.greeting}>{usuario?.nombre ? `Hola, ${usuario.nombre}` : 'Hola'}</Text>
+      <Text style={styles.heading}>¿Qué te gustaría pedir?</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: selectedCategory === null }} onPress={() => setSelectedCategory(null)} style={[styles.chip, selectedCategory === null && styles.chipActive]}><Text style={styles.chipText}>Todos</Text></Pressable>
+        {menu?.categorias.map(c => <Pressable key={c.id} accessibilityRole="button" accessibilityState={{ selected: selectedCategory === c.id }} onPress={() => setSelectedCategory(c.id)} style={[styles.chip, selectedCategory === c.id && styles.chipActive]}><Text style={styles.chipText}>{c.nombre}</Text></Pressable>)}
+      </ScrollView>
+      {destacado && <Pressable accessibilityRole="button" accessibilityLabel={`Ver ${destacado.nombre}`} onPress={() => open(destacado)} style={styles.featured}>
+        <View style={styles.featuredImage}>{destacado.imagenUrl ? <Image source={{ uri: destacado.imagenUrl }} style={styles.image} resizeMode="cover" /> : <Ionicons name="fast-food-outline" size={48} color="#A87635" />}</View>
+        <View style={styles.featuredDetails}><Text style={styles.featuredName} numberOfLines={3}>{destacado.nombre}</Text><Text style={styles.price}>${destacado.precio.toFixed(2)}</Text><View style={styles.featuredButton}><Text style={styles.buttonText}>Ver producto</Text></View></View>
+      </Pressable>}
+    </>} ListEmptyComponent={!destacado ? <Text style={styles.empty}>No hay productos disponibles.</Text> : undefined} />}
+  </View>;
 }
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  centered: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  listContent: {
-    padding: 16,
-    paddingBottom: 100,
-  },
-  row: {
-    justifyContent: 'flex-start',
-    gap: 16,
-    marginBottom: 16,
-  },
-  empty: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
-  },
-  emptyText: {
-    color: colors.textMuted,
-    fontSize: 16,
-  },
-  errorText: {
-    color: colors.error,
-    fontSize: 16,
-    textAlign: 'center',
-    paddingHorizontal: 32,
-  },
-  promoCard: {
-    borderRadius: 18,
-    marginBottom: 20,
-    overflow: 'hidden',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  promoImage: {
-    width: '100%',
-    height: 170,
-  },
-  promoContent: {
-    padding: 14,
-    gap: 6,
-  },
-  promoBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.neonPinkAlpha,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    marginBottom: 4,
-  },
-  promoBadgeText: {
-    color: colors.neonPink,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  promoTitle: {
-    color: colors.textOnSurface,
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  promoDesc: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  promoFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 8,
-  },
-  promoPrice: {
-    color: colors.neonOrange,
-    fontSize: 24,
-    fontWeight: '900',
-  },
-  promoButton: {
-    backgroundColor: colors.neonOrange,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-  },
-  promoButtonText: {
-    color: colors.background,
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  pillsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 20,
-  },
-  pill: {
-    minHeight: 40,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: colors.surfaceLight,
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pillActive: {
-    backgroundColor: colors.neonOrange,
-    borderColor: colors.neonOrange,
-    shadowColor: colors.neonOrange,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  pillText: {
-    color: colors.textOnSurface,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  pillTextActive: {
-    color: colors.background,
-    fontWeight: '800',
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  sectionTitle: {
-    color: colors.textPrimary,
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  seeAll: {
-    color: colors.neonPink,
-    fontSize: 13,
-    fontWeight: '700',
-  },
+  screen: { flex: 1, backgroundColor: '#202022' }, center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }, error: { color: '#F8EEE2', textAlign: 'center' }, retry: { backgroundColor: '#FFA000', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, marginTop: 16 }, list: { paddingHorizontal: 16, paddingBottom: 24 }, greeting: { color: '#F8EEE2', fontSize: 20, fontWeight: '700', marginTop: 4 }, heading: { color: '#F8EEE2', fontSize: 24, fontWeight: '800', marginTop: 4 }, categories: { gap: 8, paddingVertical: 20 }, chip: { minHeight: 44, borderRadius: 24, backgroundColor: '#F8EEE2', justifyContent: 'center', paddingHorizontal: 18 }, chipActive: { backgroundColor: '#FFA000' }, chipText: { color: '#171717', fontSize: 14, fontWeight: '700' }, featured: { minHeight: 180, borderRadius: 18, backgroundColor: '#F8EEE2', flexDirection: 'row', overflow: 'hidden', marginBottom: 14 }, featuredImage: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EFE1D2' }, image: { width: '100%', height: '100%' }, featuredDetails: { flex: 1, padding: 16, justifyContent: 'center', gap: 10 }, featuredName: { color: '#171717', fontSize: 18, fontWeight: '800' }, price: { color: '#171717', fontSize: 17, fontWeight: '600' }, featuredButton: { backgroundColor: '#FFA000', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center' }, buttonText: { color: '#171717', fontSize: 14, fontWeight: '800' }, row: { gap: 12, marginBottom: 12 }, empty: { color: '#E8DDD0', textAlign: 'center', paddingVertical: 36 },
 });

@@ -23,7 +23,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/theme/colors';
 import { useAuth } from '@/features/auth';
 import { Button } from '@/components/ui/Button';
-import { Header } from '@/components/Header';
+import { ClientHeader } from '@/components/ClientHeader';
 import { clientesService } from '@/features/clientes';
 import type { ClientePerfil } from '@/features/clientes';
 import { ApiError } from '@/shared/api/apiError';
@@ -137,7 +137,7 @@ export default function ProfileScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={[styles.wrapper, { paddingTop: insets.top }]}>
-        <Header title="Perfil" />
+        <ClientHeader title="Perfil" back />
 
         <ScrollView
           contentContainerStyle={styles.content}

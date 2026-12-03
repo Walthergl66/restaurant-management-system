@@ -7,7 +7,7 @@ const { outputText } = ts.transpileModule(readFileSync(new URL('../../shared/lib
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 })
 const rbac = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
-const { puedeUsarWeb, MENSAJE_SOLO_MOVIL, SoloMovilError, resolverRutaInicial } = rbac
+const { ROLES_WEB, puedeUsarWeb, MENSAJE_SOLO_MOVIL, SoloMovilError, resolverRutaInicial } = rbac
 
 test('el administrador y el cajero pueden usar la web', () => {
   assert.equal(puedeUsarWeb('ADMIN'), true)
@@ -22,6 +22,12 @@ test('mesero, repartidor y cliente usan la app móvil', () => {
 
 test('cocina puede usar la web y la app móvil', () => {
   assert.equal(puedeUsarWeb('COCINA'), true)
+  assert.ok(ROLES_WEB.includes('COCINA'))
+})
+
+test('la cuenta técnica de impresión no entra a la web', () => {
+  assert.equal(puedeUsarWeb('IMPRESION'), false)
+  assert.deepEqual(ROLES_WEB, ['ADMIN', 'CAJERO', 'COCINA'])
 })
 
 test('un mesero no entra a la web aunque tenga permisos de administración marcados', () => {

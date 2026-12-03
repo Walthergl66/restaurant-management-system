@@ -57,8 +57,7 @@ export default function EntregaCard({
             <Text style={styles.soltar}>Soltar pedido</Text>
           </TouchableOpacity>
         )}
-        <Text style={styles.verDetalle}>Ver detalle</Text>
-        <Ionicons name="chevron-forward" size={18} color={colors.neonPink} />
+        <View style={styles.detailButton}><Text style={styles.verDetalle}>Ver entrega</Text></View>
       </View>
     </TouchableOpacity>
   );
@@ -78,7 +77,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   direccion: { color: colors.textSecondary, fontSize: 13, flex: 1, lineHeight: 18 },
   cliente: { color: colors.textMuted, fontSize: 12 },
-  cobro: { color: colors.neonOrange, fontSize: 13, fontWeight: '800' },
+  cobro: { color: '#744600', fontSize: 13, fontWeight: '800' },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -89,6 +88,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.surfaceBorder,
   },
-  verDetalle: { color: colors.neonPink, fontSize: 12, fontWeight: '800' },
+  detailButton: { backgroundColor: '#FFA000', borderRadius: 10, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  verDetalle: { color: '#171717', fontSize: 14, fontWeight: '800' },
   soltar: { color: colors.textMuted, fontSize: 12, fontWeight: '700', marginRight: 'auto' },
 });

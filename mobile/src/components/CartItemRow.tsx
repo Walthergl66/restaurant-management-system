@@ -47,7 +47,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 
       <View style={styles.content}>
         <View style={styles.header}>
-          <Text style={styles.name} numberOfLines={1}>
+          <Text style={styles.name} numberOfLines={2}>
             {item.producto.nombre}
           </Text>
           <TouchableOpacity
@@ -127,7 +127,10 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   removeButton: {
-    padding: 4,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   extras: {
     color: colors.neonPink,
@@ -141,7 +144,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   totalPrice: {
-    color: colors.neonOrange,
+    color: colors.textOnSurface,
     fontSize: 17,
     fontWeight: '800',
   },

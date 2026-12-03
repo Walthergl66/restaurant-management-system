@@ -17,6 +17,7 @@ DocumentaciÃ³n basada en la implementaciÃ³n del monorepo de gestiÃ³n de re
 - [Patrón de traducción de pedidos](api/patrones-traduccion-pedidos.md)
 - [Despliegue](operacion/despliegue.md)
 - [Pruebas de carga](operacion/pruebas-carga.md)
+- [Impresión de comandas: agente, instalación y formato del ticket](operacion/impresion.md)
 - [Decisiones de escalado](arquitectura/decisiones/escalado.md)
 
 ## Por componente

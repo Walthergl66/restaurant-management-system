@@ -31,6 +31,15 @@ public interface OutboxRepository extends JpaRepository<EventoOutbox, Long> {
      */
     Optional<EventoOutbox> findByTipoAndId(String tipo, Long id);
 
+    /**
+     * La orden más reciente (id mayor) de cada agregado del tipo dado: una sola consulta
+     * para conocer el estado actual de varios agregados a la vez.
+     */
+    @Query("select o from EventoOutbox o where o.tipo = :tipo and o.agregadoId in :agregadoIds"
+            + " and o.id = (select max(o2.id) from EventoOutbox o2"
+            + " where o2.tipo = o.tipo and o2.agregadoId = o.agregadoId)")
+    List<EventoOutbox> buscarPorTipoYAgregados(String tipo, Collection<String> agregadoIds);
+
     /** Órdenes en un estado con antigüedad mayor o igual al corte (monitoreo). */
     @Query("select count(o) from EventoOutbox o where o.estado = :estado and o.creadaAt <= :corte")
     long contarPorEstadoAntesDe(EstadoOutbox estado, Instant corte);

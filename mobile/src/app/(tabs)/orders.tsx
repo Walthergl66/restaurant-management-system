@@ -31,7 +31,7 @@ import {
 import { useAuth } from '@/features/auth';
 import { authStorage } from '@/shared/storage/authStorage';
 import { OrderCard } from '@/components/OrderCard';
-import { Header } from '@/components/Header';
+import { ClientHeader } from '@/components/ClientHeader';
 
 /** Un pedido es "activo" mientras no esté cerrado (ENTREGADO/ANULADO). */
 function esActivo(p: PedidoCliente): boolean {
@@ -155,7 +155,7 @@ export default function OrdersScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <Header title="Mis Pedidos" />
+      <ClientHeader title="Mis pedidos" />
 
       {params.nuevo && (
         <View style={styles.banner}>
@@ -240,7 +240,7 @@ export default function OrdersScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: '#202022',
   },
   centered: {
     alignItems: 'center',

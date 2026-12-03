@@ -36,6 +36,11 @@ export default function ComandasScreen() {
         </div>
         <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
           {puedeAbrirCocina && <Link href="/cocina" className="btn-ghost"><ChefHat size={15}/> Abrir cocina</Link>}
+          {sinImprimir > 0 && (
+            <span role="alert" style={{ color:'var(--error)', fontSize:13, fontWeight:700 }}>
+              {sinImprimir === 1 ? '1 comanda sin imprimir' : `${sinImprimir} comandas sin imprimir`}
+            </span>
+          )}
           <button className="btn-ghost" onClick={() => refetch()}><RefreshCw size={15}/> Actualizar</button>
         </div>
       </div>

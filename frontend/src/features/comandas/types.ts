@@ -17,4 +17,6 @@ export interface ComandaResponse {
   createdAt?: string | null
   iniciadoPreparacionAt?: string | null
   listoAt?: string | null
+  /** Estado de la orden de impresión; ausente si la comanda no tiene orden. */
+  impresion?: 'PENDIENTE' | 'ENVIADO' | 'FALLIDO' | null
 }

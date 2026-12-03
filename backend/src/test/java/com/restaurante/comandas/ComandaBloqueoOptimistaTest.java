@@ -74,7 +74,8 @@ class ComandaBloqueoOptimistaTest extends AbstractIntegrationTest {
     private long crearComandaEnPreparacion() {
         return transacciones.execute(estado -> {
             Area area = areaRepository.save(new Area("Cocina " + System.nanoTime()));
-            Comanda comanda = new Comanda("PED-LOCK-" + System.nanoTime(), 1, area.getId(), area.getNombre());
+            Comanda comanda = new Comanda("PED-LOCK-" + System.nanoTime(),
+                    comandaRepository.siguienteNumeroComanda().intValue(), area.getId(), area.getNombre());
             comanda.marcarEnPreparacion();
             return comandaRepository.save(comanda).getId();
         });

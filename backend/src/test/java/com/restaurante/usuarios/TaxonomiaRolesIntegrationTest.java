@@ -29,11 +29,13 @@ class TaxonomiaRolesIntegrationTest extends AbstractIntegracionApi {
                 .andExpect(jsonPath("$.categorias[1].codigo").value("CLIENTE"))
                 .andExpect(jsonPath("$.categorias[2].codigo").value("DELIVERY"))
                 .andExpect(jsonPath("$.categorias[3].codigo").value("EMPLEADO"))
-                .andExpect(jsonPath("$.categorias[3].roles.length()").value(3))
+                .andExpect(jsonPath("$.categorias[3].roles.length()").value(4))
                 .andExpect(jsonPath("$.categorias[3].roles[0].codigo").value("CAJERO"))
                 .andExpect(jsonPath("$.categorias[3].roles[1].codigo").value("COCINA"))
-                .andExpect(jsonPath("$.categorias[3].roles[2].codigo").value("MESERO"))
-                .andExpect(jsonPath("$.roles.length()").value(6));
+                // IMPRESION (V29): cuenta técnica del agente de impresión.
+                .andExpect(jsonPath("$.categorias[3].roles[2].codigo").value("IMPRESION"))
+                .andExpect(jsonPath("$.categorias[3].roles[3].codigo").value("MESERO"))
+                .andExpect(jsonPath("$.roles.length()").value(7));
     }
 
     @Test
@@ -59,8 +61,12 @@ class TaxonomiaRolesIntegrationTest extends AbstractIntegracionApi {
                 .andExpect(jsonPath("$.categorias[3].roles[0].configurable").value(true))
                 .andExpect(jsonPath("$.categorias[3].roles[1].asignablePorAdmin").value(true))
                 .andExpect(jsonPath("$.categorias[3].roles[1].configurable").value(true))
+                // IMPRESION: el panel la asigna (para crear la cuenta del agente) pero no se le añaden permisos.
+                .andExpect(jsonPath("$.categorias[3].roles[2].codigo").value("IMPRESION"))
                 .andExpect(jsonPath("$.categorias[3].roles[2].asignablePorAdmin").value(true))
-                .andExpect(jsonPath("$.categorias[3].roles[2].configurable").value(true));
+                .andExpect(jsonPath("$.categorias[3].roles[2].configurable").value(false))
+                .andExpect(jsonPath("$.categorias[3].roles[3].asignablePorAdmin").value(true))
+                .andExpect(jsonPath("$.categorias[3].roles[3].configurable").value(true));
     }
 
     @Test

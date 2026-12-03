@@ -5,6 +5,8 @@ administrativa de un restaurante: productos, mesas, pedidos, comandas por
 área, impresión (patrón outbox), usuarios con permisos por rol, cuenta, anulaciones, cobro, facturación, caja,
 reportes y delivery.
 
+Las comandas se imprimen con el agente local `print-agent/`, que consulta la cola de impresión de este backend con una cuenta de rol `IMPRESION` (ver [docs/operacion/impresion.md](../docs/operacion/impresion.md)).
+
 ## Stack
 
 - **Java 25 (LTS)** + **Spring Boot 4.1.x**

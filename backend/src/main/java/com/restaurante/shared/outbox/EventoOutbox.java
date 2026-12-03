@@ -99,6 +99,17 @@ public class EventoOutbox extends BaseEntity {
         this.error = motivo;
     }
 
+    /**
+     * Un intento fallido que admite reintento: cuenta el intento, guarda el motivo y
+     * solo pasa a {@code FALLIDO} al llegar a {@code maxIntentos}; antes queda
+     * {@code PENDIENTE} para que el agente vuelva a pedirla.
+     */
+    public void reportarFallo(String motivo, int maxIntentos) {
+        this.intentos++;
+        this.error = motivo;
+        this.estado = this.intentos >= maxIntentos ? EstadoOutbox.FALLIDO : EstadoOutbox.PENDIENTE;
+    }
+
     public String getTipo() {
         return tipo;
     }
