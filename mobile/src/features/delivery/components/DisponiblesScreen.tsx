@@ -79,6 +79,8 @@ export default function DisponiblesScreen() {
                   onPress={() => void tomar(pedido.pedidoClienteId)}
                   loading={tomando === pedido.pedidoClienteId}
                   disabled={tomando != null}
+                  style={styles.takeButton}
+                  textStyle={styles.takeText}
                 />
               </View>
             ))}
@@ -89,7 +91,7 @@ export default function DisponiblesScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: '#202022' },
   content: { paddingHorizontal: 16, gap: 14, paddingTop: 12 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   card: {
@@ -100,10 +102,12 @@ const styles = StyleSheet.create({
     borderColor: colors.surfaceBorder,
     gap: 10,
   },
+  takeButton: { minHeight: 52, backgroundColor: '#FFA000', elevation: 0, shadowOpacity: 0 },
+  takeText: { fontSize: 16, color: '#171717' },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'space-between' },
-  codigo: { color: colors.textOnSurface, fontSize: 15, fontWeight: '900', flexShrink: 1 },
+  codigo: { color: colors.textOnSurface, fontSize: 17, fontWeight: '900', flexShrink: 1 },
   cliente: { color: colors.textMuted, fontSize: 13 },
-  direccion: { color: colors.textSecondary, fontSize: 13, flex: 1, lineHeight: 18 },
+  direccion: { color: colors.textOnSurface, fontSize: 14, flex: 1, lineHeight: 18 },
   stateBox: {
     alignItems: 'center',
     gap: 8,
