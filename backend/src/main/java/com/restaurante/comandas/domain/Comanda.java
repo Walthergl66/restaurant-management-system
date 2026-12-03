@@ -47,6 +47,12 @@ public class Comanda extends AuditableEntity {
     @Column(nullable = false, length = 20)
     private ComandaEstado estado = ComandaEstado.PENDIENTE;
 
+    @Column(name = "iniciado_preparacion_at")
+    private java.time.Instant iniciadoPreparacionAt;
+
+    @Column(name = "listo_at")
+    private java.time.Instant listoAt;
+
     /**
      * Versión optimista: dos terminals de cocina pueden mover la misma comanda
      * a la vez. Sin ella, la segunda escritura pisa a la primera sin avisar y
@@ -88,6 +94,9 @@ public class Comanda extends AuditableEntity {
                     "Una comanda " + estado.name().toLowerCase() + " no puede volver a preparación");
         }
         this.estado = ComandaEstado.EN_PREPARACION;
+        if (this.iniciadoPreparacionAt == null) {
+            this.iniciadoPreparacionAt = java.time.Instant.now();
+        }
     }
 
     /**
@@ -101,7 +110,14 @@ public class Comanda extends AuditableEntity {
             throw new BusinessRuleException(
                     "Una comanda " + estado.name().toLowerCase() + " no puede marcarse lista");
         }
+        if (this.iniciadoPreparacionAt == null && estado == ComandaEstado.PENDIENTE && !avisoEnterado) {
+            // No debería ocurrir por la regla de negocio, pero se conserva consistencia.
+            this.iniciadoPreparacionAt = java.time.Instant.now();
+        }
         this.estado = ComandaEstado.LISTO;
+        if (this.listoAt == null) {
+            this.listoAt = java.time.Instant.now();
+        }
     }
 
     public String getPedidoCodigo() {
@@ -130,6 +146,14 @@ public class Comanda extends AuditableEntity {
 
     public Long getAnulacionId() {
         return anulacionId;
+    }
+
+    public java.time.Instant getIniciadoPreparacionAt() {
+        return iniciadoPreparacionAt;
+    }
+
+    public java.time.Instant getListoAt() {
+        return listoAt;
     }
 
     public List<ComandaLinea> getLineas() {

@@ -13,4 +13,8 @@ export interface ComandaResponse {
   canal?: 'SALON' | 'APP'
   /** Solo en pedidos de la app. */
   entrega?: 'RETIRAR' | 'DOMICILIO' | null
+  /** Timestamps ISO 8601 reales del ciclo de cocina. */
+  createdAt?: string | null
+  iniciadoPreparacionAt?: string | null
+  listoAt?: string | null
 }
