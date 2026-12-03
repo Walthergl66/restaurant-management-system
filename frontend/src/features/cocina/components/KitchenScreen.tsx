@@ -62,7 +62,8 @@ export default function KitchenScreen() {
     }
   }, [comandas])
 
-  const isPendingAction = (id: number) => (preparar.isPending && preparar.variables === id) || (listo.isPending && listo.variables === id)
+  const connectionBlocked = comandasQuery.isError
+  const isPendingAction = (id: number) => connectionBlocked || (preparar.isPending && preparar.variables === id) || (listo.isPending && listo.variables === id)
   const activasCount = comandas.filter((c) => c.estado === 'PENDIENTE' || c.estado === 'EN_PREPARACION' || c.estado === 'LISTO').length
   const lastUpdated = comandasQuery.dataUpdatedAt ? new Date(comandasQuery.dataUpdatedAt) : null
 

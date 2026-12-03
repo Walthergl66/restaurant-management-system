@@ -28,7 +28,8 @@ export default function KitchenResumenScreen() {
   const domiciliosActivos = comandas.filter((c) => tipoPedidoCocina(c) === 'DOMICILIO' && c.estado !== 'LISTO').length
   const retirosActivos = comandas.filter((c) => tipoPedidoCocina(c) === 'RETIRO' && c.estado !== 'LISTO').length
 
-  const isPendingAction = (id: number) => (preparar.isPending && preparar.variables === id) || (listo.isPending && listo.variables === id)
+  const connectionBlocked = comandasQuery.isError
+  const isPendingAction = (id: number) => connectionBlocked || (preparar.isPending && preparar.variables === id) || (listo.isPending && listo.variables === id)
 
   return (
     <KitchenShell lastUpdatedAt={comandasQuery.dataUpdatedAt} isFetching={comandasQuery.isFetching} isError={comandasQuery.isError}>
