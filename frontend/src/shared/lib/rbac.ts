@@ -131,6 +131,7 @@ export const PERMISOS_POR_RUTA: RutaPolicy[] = [
   { prefix: '/reportes', permisos: ['reportes:ver'], roles: ['ADMIN', 'CAJERO'] },
   { prefix: '/entregas', permisos: ['delivery:asignaciones-gestionar'], roles: ['ADMIN', 'CAJERO'] },
   { prefix: '/auditoria', permisos: ['auditoria:ver'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/cocina/comandas', permisos: ['comandas:ver'], roles: ['COCINA', 'ADMIN'] },
   { prefix: '/cocina', permisos: ['comandas:ver'], roles: ['COCINA', 'ADMIN'] },
 ]
 

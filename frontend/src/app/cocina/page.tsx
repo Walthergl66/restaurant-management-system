@@ -1,5 +1,5 @@
-import { KitchenScreen } from '@/features/cocina'
+import { KitchenResumenScreen } from '@/features/cocina'
 
 export default function CocinaPage() {
-  return <KitchenScreen />
+  return <KitchenResumenScreen />
 }
