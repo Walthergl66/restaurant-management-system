@@ -423,7 +423,7 @@ function ParadaItem({ parada, esSiguiente, estadoUi, onEntregar, onIncidencia }:
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: '#202022' },
   header: {
     flexDirection: 'row',
     alignItems: 'flex-start',
