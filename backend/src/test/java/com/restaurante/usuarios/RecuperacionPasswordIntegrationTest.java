@@ -6,6 +6,7 @@ import com.restaurante.usuarios.domain.RecuperacionPassword;
 import com.restaurante.usuarios.domain.Usuario;
 import com.restaurante.usuarios.infrastructure.RecuperacionPasswordRepository;
 import com.restaurante.usuarios.infrastructure.UsuarioRepository;
+import com.restaurante.usuarios.infrastructure.security.JwtProperties;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +37,9 @@ class RecuperacionPasswordIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private RecuperacionPasswordRepository recuperacionRepository;
+
+    @Autowired
+    private JwtProperties jwtProperties;
 
     @MockitoBean
     private EmisorCorreo emisorCorreo;
@@ -68,9 +72,10 @@ class RecuperacionPasswordIntegrationTest extends AbstractIntegrationTest {
         registrarYVerificar(username);
 
         Usuario usuario = usuarioRepository.findByUsername(username).orElseThrow();
-        String token = "token-" + System.nanoTime();
+        String token = "12345678";
         recuperacionRepository.save(new RecuperacionPassword(
-                usuario.getId(), RecuperacionPassword.hash(token), Instant.now().plus(Duration.ofMinutes(30))));
+                usuario.getId(), RecuperacionPassword.hash(token, jwtProperties.getSecret()),
+                Instant.now().plus(Duration.ofMinutes(30))));
 
         mockMvc.perform(post("/api/v1/auth/restablecer-password")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -109,7 +114,7 @@ class RecuperacionPasswordIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(post("/api/v1/auth/restablecer-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"token":"token-inexistente","nuevaPassword":"Nueva#Clave1"}
+                                {"token":"00000000","nuevaPassword":"Nueva#Clave1"}
                                 """))
                 .andExpect(status().isUnprocessableEntity());
     }
