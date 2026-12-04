@@ -6,6 +6,8 @@
 export const colors = {
   // Fondo
   background: '#0A0A0A',
+  /** Fondo específico de las pantallas operativas del mesero. */
+  waiterBackground: '#202020',
   surface: '#F8EEE2',
   surfaceLight: '#EFE1D2',
   surfaceBorder: '#D4C1AE',
