@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -295,40 +297,46 @@ export default function RecorridoActivoScreen() {
         animationType="fade"
         onRequestClose={() => setIncidenciaParada(null)}
       >
-        <View style={styles.modalFondo}>
-          <View style={styles.modalCaja}>
-            <Text style={styles.modalTitulo}>Registrar incidencia</Text>
-            <Text style={styles.modalSub}>Indica el motivo por el que no se pudo entregar.</Text>
-            <TextInput
-              style={styles.input}
-              value={motivo}
-              onChangeText={setMotivo}
-              placeholder="Ej. cliente ausente, dirección incorrecta…"
-              placeholderTextColor={colors.textMuted}
-              multiline
-              accessibilityLabel="Motivo de la incidencia"
-            />
-            <View style={styles.modalBotones}>
-              <TouchableOpacity
-                style={[styles.botonSec, styles.modalBoton]}
-                onPress={() => setIncidenciaParada(null)}
-                accessibilityRole="button"
-                accessibilityLabel="Cancelar"
-              >
-                <Text style={styles.botonSecText}>Cancelar</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.boton, styles.modalBoton, motivo.trim().length === 0 && styles.botonOff]}
-                onPress={() => void confirmarIncidencia()}
-                disabled={motivo.trim().length === 0}
-                accessibilityRole="button"
-                accessibilityLabel="Guardar incidencia"
-              >
-                <Text style={styles.botonText}>Guardar</Text>
-              </TouchableOpacity>
+        <KeyboardAvoidingView style={styles.modalFondo} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <ScrollView
+            contentContainerStyle={styles.modalContenido}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="none"
+          >
+            <View style={styles.modalCaja}>
+              <Text style={styles.modalTitulo}>Registrar incidencia</Text>
+              <Text style={styles.modalSub}>Indica el motivo por el que no se pudo entregar.</Text>
+              <TextInput
+                style={styles.input}
+                value={motivo}
+                onChangeText={setMotivo}
+                placeholder="Ej. cliente ausente, dirección incorrecta…"
+                placeholderTextColor={colors.textMuted}
+                multiline
+                accessibilityLabel="Motivo de la incidencia"
+              />
+              <View style={styles.modalBotones}>
+                <TouchableOpacity
+                  style={[styles.botonSec, styles.modalBoton]}
+                  onPress={() => setIncidenciaParada(null)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancelar"
+                >
+                  <Text style={styles.botonSecText}>Cancelar</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.boton, styles.modalBoton, motivo.trim().length === 0 && styles.botonOff]}
+                  onPress={() => void confirmarIncidencia()}
+                  disabled={motivo.trim().length === 0}
+                  accessibilityRole="button"
+                  accessibilityLabel="Guardar incidencia"
+                >
+                  <Text style={styles.botonText}>Guardar</Text>
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
-        </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </Modal>
 
       <PinEntregaModal
@@ -528,10 +536,8 @@ const styles = StyleSheet.create({
   modalFondo: {
     flex: 1,
     backgroundColor: colors.overlay,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
   },
+  modalContenido: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   modalCaja: {
     width: '100%',
     borderRadius: 16,

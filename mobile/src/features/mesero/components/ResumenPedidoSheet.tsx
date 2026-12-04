@@ -50,13 +50,13 @@ export function ResumenPedidoSheet({
 }: ResumenPedidoSheetProps) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.wrapper} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.wrapper} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable style={styles.fondo} onPress={onClose} accessibilityLabel="Cerrar resumen" />
         <View style={styles.hoja}>
           <View style={styles.asa} />
           <Text style={styles.titulo}>Pedido · Mesa {mesaNumero}</Text>
 
-          <ScrollView style={styles.lista} keyboardShouldPersistTaps="handled">
+          <ScrollView style={styles.lista} keyboardShouldPersistTaps="handled" keyboardDismissMode="none">
             {items.length === 0 ? (
               <Text style={styles.vacio}>Todavía no hay productos en el pedido.</Text>
             ) : (

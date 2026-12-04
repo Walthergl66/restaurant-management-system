@@ -193,7 +193,7 @@ export default function CheckoutScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={{ paddingTop: insets.top }}>
         <Header
@@ -231,6 +231,7 @@ export default function CheckoutScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="none"
           nestedScrollEnabled
         >
           {/* Resumen */}

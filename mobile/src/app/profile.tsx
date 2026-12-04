@@ -5,7 +5,7 @@
  * re-verificación). Nombre y cédula son de solo lectura.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -18,7 +18,7 @@ import {
   Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/theme/colors';
 import { useAuth } from '@/features/auth';
@@ -35,6 +35,7 @@ export default function ProfileScreen() {
   const { usuario, logout } = useAuth();
 
   const [loading, setLoading] = useState(false);
+  const [perfilCargando, setPerfilCargando] = useState(true);
   const [perfil, setPerfil] = useState<ClientePerfil | null>(null);
   const [perfilError, setPerfilError] = useState<string | null>(null);
 
@@ -46,17 +47,20 @@ export default function ProfileScreen() {
 
   const cargar = useCallback(async () => {
     try {
+      setPerfilCargando(true);
       setPerfilError(null);
       const p = await clientesService.perfil();
       setPerfil(p);
-    } catch {
-      setPerfilError('No se pudo cargar el perfil');
+    } catch (err) {
+      setPerfilError(err instanceof ApiError ? err.message : 'No se pudo cargar el perfil');
+    } finally {
+      setPerfilCargando(false);
     }
   }, []);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     void cargar();
-  }, [cargar]);
+  }, [cargar]));
 
   const handleLogout = async () => {
     setLoading(true);
@@ -127,14 +131,14 @@ export default function ProfileScreen() {
     }
   };
 
-  const nombre = perfil?.nombre || usuario?.nombre || 'Invitado';
-  const correo = usuario?.username || 'sin sesión';
+  const nombre = perfil?.nombre || usuario?.nombre || 'Cliente';
+  const correo = usuario?.username || 'Correo no disponible';
   const inicial = nombre.charAt(0).toUpperCase();
 
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={[styles.wrapper, { paddingTop: insets.top }]}>
         <ClientHeader title="Perfil" back />
@@ -143,19 +147,35 @@ export default function ProfileScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="none"
         >
           <View style={styles.userCard}>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>{inicial}</Text>
             </View>
-            <Text style={styles.userName}>{nombre.toLocaleUpperCase('es')}</Text>
-            <Text style={styles.userEmail}>@{correo}</Text>
+            <Text style={styles.userName}>{nombre}</Text>
+            <Text style={styles.userEmail}>{correo}</Text>
             {usuario?.rol && (
               <View style={styles.rolBadge}>
                 <Text style={styles.rolText}>{usuario.rol}</Text>
               </View>
             )}
           </View>
+
+          {perfilCargando && (
+            <View style={styles.statusBox} accessibilityLiveRegion="polite">
+              <ActivityIndicator color={colors.neonOrange} />
+              <Text style={styles.statusText}>Cargando tus datos…</Text>
+            </View>
+          )}
+          {!!perfilError && (
+            <View style={styles.errorBox} accessibilityLiveRegion="polite">
+              <Text style={styles.errorText}>{perfilError}</Text>
+              <TouchableOpacity onPress={() => void cargar()} style={styles.retryButton} accessibilityRole="button">
+                <Text style={styles.retryText}>Reintentar</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Información personal</Text>
@@ -166,7 +186,7 @@ export default function ProfileScreen() {
                 <Text style={styles.rowLabel}>Nombre</Text>
               </View>
               <Text style={styles.rowValue} numberOfLines={1}>
-                {nombre.toLocaleUpperCase('es')}
+                {nombre}
               </Text>
             </View>
 
@@ -176,7 +196,7 @@ export default function ProfileScreen() {
                 <Text style={styles.rowLabel}>Cédula</Text>
               </View>
               <Text style={styles.rowValue} numberOfLines={1}>
-                {perfil?.cedula ?? '—'}
+                {perfil?.cedula ?? (perfilCargando ? 'Cargando…' : 'No disponible')}
               </Text>
             </View>
 
@@ -212,7 +232,7 @@ export default function ProfileScreen() {
                 </View>
                 <View style={styles.rowRight}>
                   <Text style={styles.rowValue} numberOfLines={1}>
-                    {perfil?.telefono ?? '—'}
+                    {perfil?.telefono ?? (perfilCargando ? 'Cargando…' : 'No disponible')}
                   </Text>
                   <Ionicons name="pencil" size={14} color={colors.textMuted} />
                 </View>
@@ -393,6 +413,35 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 14,
   },
+  statusBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 16,
+  },
+  statusText: { color: colors.textOnSurface, fontSize: 14 },
+  errorBox: {
+    backgroundColor: '#FCE8E6',
+    borderColor: colors.error,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 16,
+    gap: 10,
+  },
+  errorText: { color: '#7F1D1D', fontSize: 14 },
+  retryButton: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.neonOrange,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+  },
+  retryText: { color: colors.textOnSurface, fontWeight: '700' },
   rolBadge: {
     marginTop: 10,
     backgroundColor: colors.neonOrangeAlpha,

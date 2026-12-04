@@ -9,7 +9,7 @@ export function ClientHeader({ title, showLogo = false, back = false }: { title?
   return <View style={styles.header}>
     {back ? <Pressable accessibilityRole="button" accessibilityLabel="Volver al menú" onPress={() => router.replace('/(tabs)')} style={styles.icon}><Ionicons name="arrow-back" size={24} color="#F8EEE2" /></Pressable> : null}
     {showLogo ? <Image source={logo} style={styles.logo} resizeMode="contain" accessibilityLabel="Estación Burger" /> : <Text style={styles.title}>{title}</Text>}
-    {!back && <Pressable accessibilityRole="button" accessibilityLabel="Abrir perfil" onPress={() => router.push('/(tabs)/profile')} style={styles.icon}><Ionicons name="person-circle-outline" size={32} color="#F8EEE2" /></Pressable>}
+    {!back && <Pressable accessibilityRole="button" accessibilityLabel="Abrir perfil" onPress={() => router.push('/profile')} style={styles.icon}><Ionicons name="person-circle-outline" size={32} color="#F8EEE2" /></Pressable>}
   </View>;
 }
 const styles = StyleSheet.create({

@@ -67,6 +67,7 @@ function RootNavigator() {
       <Stack.Screen name="(waiter)" options={{ headerShown: false }} />
       <Stack.Screen name="(kitchen)" options={{ headerShown: false }} />
       <Stack.Screen name="(delivery)" options={{ headerShown: false }} />
+      <Stack.Screen name="profile" options={{ headerShown: false }} />
       {/* Las pantallas de auth NO van como presentation:'modal': en Android el
           contenedor modal nativo se reanima al abrir/cambiar el teclado y eso
           le roba el foco al TextInput, haciendo rebotar el foco entre campos.
