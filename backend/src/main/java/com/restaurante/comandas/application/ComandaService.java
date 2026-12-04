@@ -114,11 +114,35 @@ public class ComandaService {
                 GeneradorComandas.EVENTO_REIMPRESION));
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         String usuario = (auth == null || auth.getName() == null) ? "sistema" : auth.getName();
-        String rol = (auth == null) ? null : auth.getAuthorities().stream().map(a -> a.getAuthority()).sorted().collect(Collectors.joining(","));
+        String rol = rolSolicitante(auth);
         reimpresionRepository.save(new ReimpresionComanda(
                 comanda.getId(), comanda.getNumeroComanda(), comanda.getPedidoCodigo(),
                 usuario, rol, motivo, evento.getId()));
         return unaRespuesta(comanda);
+    }
+
+    /** Longitud de auditoria.reimpresiones_comanda.rol_solicitante (V34). */
+    private static final int ROL_SOLICITANTE_MAX = 100;
+
+    /**
+     * Rol de quien pide la reimpresión, para la auditoría: solo los {@code ROLE_*} (sin el prefijo), ordenados y
+     * unidos con coma, y nunca más de {@value #ROL_SOLICITANTE_MAX} caracteres. Las autoridades de un usuario son
+     * sus permisos MÁS su rol: guardarlas todas desbordaba la columna y la BD rechazaba el insert (409).
+     */
+    static String rolSolicitante(Authentication auth) {
+        if (auth == null) {
+            return null;
+        }
+        String roles = auth.getAuthorities().stream()
+                .map(a -> a.getAuthority())
+                .filter(a -> a != null && a.startsWith("ROLE_"))
+                .map(a -> a.substring("ROLE_".length()))
+                .sorted()
+                .collect(Collectors.joining(","));
+        if (roles.isEmpty()) {
+            return null;
+        }
+        return roles.length() > ROL_SOLICITANTE_MAX ? roles.substring(0, ROL_SOLICITANTE_MAX) : roles;
     }
 
     @Transactional(readOnly = true)

@@ -115,7 +115,7 @@ Mesas (`/api/v1/mesas`):
   `POST /api/v1/comandas/impresion/{id}/error` (`{"motivo": "..."}`) cuenta un intento fallido: la orden sigue
   `PENDIENTE` (y el agente la vuelve a recibir en `pendientes`, con `intentos` incrementado) hasta que `intentos`
   alcanza `app.impresion.reintentos-max` (3 por defecto); entonces pasa a `FALLIDO` y deja de entregarse.
-  `POST /comandas/{id}/reimprimir` crea una orden nueva `PENDIENTE`.
+  `POST /comandas/{id}/reimprimir` crea una orden nueva `PENDIENTE`. Cada reimpresión queda auditada en `auditoria.reimpresiones_comanda`; `rol_solicitante` guarda solo el rol de quien la pidió (sin permisos, máximo 100 caracteres).
 - Cada comanda (listados, `GET /comandas/{id}` y respuestas de las transiciones) incluye `impresion`: el estado de su
   orden de impresión más reciente (`PENDIENTE`, `ENVIADO` o `FALLIDO`); se omite si la comanda no tiene orden. Permite
   mostrar las comandas que no se imprimieron (`FALLIDO`) y reimprimirlas. En los listados se calcula con una sola
