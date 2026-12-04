@@ -68,10 +68,15 @@ export default function ProductDetailScreen() {
     );
   };
 
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)');
+  };
+
   const handleAddToCart = () => {
     if (!producto) return;
     addItem(producto, cantidad, selectedExtras, ingredientesRemovidos);
-    router.back();
+    goBack();
   };
 
   if (loading) {
@@ -86,7 +91,7 @@ export default function ProductDetailScreen() {
     return (
       <View style={[styles.container, styles.centered]}>
         <Text style={styles.errorText}>{error || 'Producto no encontrado'}</Text>
-        <Button title="Volver" onPress={() => router.back()} />
+        <Button title="Volver" onPress={goBack} />
       </View>
     );
   }
@@ -100,16 +105,25 @@ export default function ProductDetailScreen() {
 
   return (
     <View style={styles.container}>
+      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+        <TouchableOpacity onPress={goBack} accessibilityRole="button" accessibilityLabel="Volver" style={styles.topAction}>
+          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+        </TouchableOpacity>
+        <Text style={styles.topTitle}>Detalle del producto</Text>
+        {!puedeAtenderMesas(usuario) && <TouchableOpacity onPress={() => router.push('/(tabs)/cart')} accessibilityRole="button" accessibilityLabel="Abrir carrito" style={styles.topAction}>
+          <Ionicons name="cart-outline" size={24} color={colors.textPrimary} />
+        </TouchableOpacity>}
+      </View>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.hero, { height: heroHeight + insets.top }]}>
+        <View style={[styles.hero, { height: heroHeight }]}>
           {producto.imagenUrl ? (
             <Image
               source={{ uri: producto.imagenUrl }}
               style={styles.image}
-              resizeMode="contain"
+              resizeMode="cover"
             />
           ) : (
             <View style={styles.imagePlaceholder}>
@@ -117,39 +131,15 @@ export default function ProductDetailScreen() {
               <Text style={styles.placeholderText}>Estación Burger</Text>
             </View>
           )}
-          <View style={[styles.heroControls, { paddingTop: insets.top + 10 }]}>
-            <TouchableOpacity
-              onPress={() => router.back()}
-              style={styles.backBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Volver al menú"
-            >
-              <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
-            </TouchableOpacity>
-            <View style={styles.heroTag}>
-              <Ionicons name="fast-food-outline" size={14} color={colors.neonOrange} />
-              <Text style={styles.heroTagText}>DETALLE DEL MENÚ</Text>
-            </View>
-          </View>
+
         </View>
 
         <View style={styles.contentCard}>
-          <Text style={styles.eyebrow}>PREPARADO PARA TI</Text>
           <Text style={styles.name}>{producto.nombre}</Text>
 
-          <View style={styles.priceRow}>
-            <View>
-              <Text style={styles.priceLabel}>Precio base</Text>
-              <Text style={styles.price}>${producto.precio.toFixed(2)}</Text>
-            </View>
-            <View style={styles.menuBadge}>
-              <Ionicons name="checkmark-circle" size={16} color="#805000" />
-              <Text style={styles.menuBadgeText}>Del menú</Text>
-            </View>
-          </View>
+          <View style={styles.pricePill}><Text style={styles.price}>${producto.precio.toFixed(2)}</Text></View>
 
           <View style={styles.descriptionBlock}>
-            <Text style={styles.sectionTitle}>Descripción</Text>
             <Text style={styles.description}>
               {producto.descripcion?.trim() || 'Aún no hay una descripción disponible para este producto.'}
             </Text>
@@ -254,12 +244,8 @@ export default function ProductDetailScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
-        <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Total</Text>
-          <Text style={styles.totalValue}>${totalPrice.toFixed(2)}</Text>
-        </View>
         <Button
-          title="Agregar al carrito"
+          title={`Agregar al carrito · $${totalPrice.toFixed(2)}`}
           onPress={handleAddToCart}
           size="lg"
           icon={<Ionicons name="bag-add" size={20} color={colors.background} />}
@@ -278,6 +264,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  topBar: { backgroundColor: '#202022', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8 },
+  topAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  topTitle: { flex: 1, color: colors.textPrimary, fontSize: 18, fontWeight: '800', marginLeft: 8 },
+  pricePill: { alignSelf: 'flex-start', backgroundColor: '#FFA000', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 12, marginVertical: 14 },
   hero: { width: '100%', backgroundColor: colors.surfaceLight, position: 'relative' },
   heroControls: {
     position: 'absolute',
@@ -321,8 +311,8 @@ const styles = StyleSheet.create({
   },
   placeholderText: { color: colors.textPrimary, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 },
   contentCard: {
-    marginHorizontal: 12,
-    marginTop: -22,
+    marginHorizontal: 0,
+    marginTop: -18,
     padding: 20,
     borderRadius: 24,
     backgroundColor: colors.surface,
@@ -342,7 +332,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceLight,
   },
   priceLabel: { color: colors.textSecondary, fontSize: 12, fontWeight: '700' },
-  price: { color: '#9A5E00', fontSize: 25, fontWeight: '900', marginTop: 2 },
+  price: { color: '#171717', fontSize: 22, fontWeight: '900' },
   menuBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 14, backgroundColor: 'rgba(245,166,35,0.18)' },
   menuBadgeText: { color: '#805000', fontSize: 11, fontWeight: '800' },
   descriptionBlock: { marginBottom: 22 },
