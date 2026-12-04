@@ -380,3 +380,5 @@ key no se necesita para abrir el proyecto en Expo Go.
   rellena al elegir un resultado de la búsqueda) y gestionar las direcciones guardadas desde el checkout.
 - Cobro de los pedidos de la app (efectivo contra entrega en el domicilio, caja en el retiro). El pago con
   tarjeta queda pendiente de la pasarela de pagos.
+
+La ficha de producto del cliente se abre en una pantalla independiente con imagen, descripción, extras disponibles y cantidad. El botón + de la tarjeta agrega directamente al carrito.
