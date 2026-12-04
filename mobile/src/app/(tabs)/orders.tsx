@@ -157,7 +157,7 @@ export default function OrdersScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <ClientHeader title="Mis pedidos" />
 
-      {params.nuevo && (
+      {!!params.nuevo && (
         <View style={styles.banner}>
           <Ionicons name="checkmark-circle" size={18} color={colors.success} />
           <Text style={styles.bannerText}>
@@ -166,7 +166,7 @@ export default function OrdersScreen() {
         </View>
       )}
 
-      {error && (
+      {!!error && (
         <View style={styles.banner}>
           <Ionicons name="alert-circle" size={18} color={colors.error} />
           <Text style={[styles.bannerText, { color: colors.error }]}>
@@ -175,7 +175,7 @@ export default function OrdersScreen() {
         </View>
       )}
 
-      {alertaCodigo && (
+      {!!alertaCodigo && (
         <View
           style={styles.alertaLlegada}
           accessibilityRole="button"
