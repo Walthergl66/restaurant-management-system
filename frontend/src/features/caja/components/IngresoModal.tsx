@@ -1,0 +1,29 @@
+'use client'
+import { useState } from 'react'
+import { useIngresoManual } from '../hooks'
+import { SimpleModal, Field, ModalFooter } from './ModalBase'
+
+export default function IngresoModal({ cajaId, onClose }: { cajaId: number; onClose: () => void }) {
+  const [concepto, setConcepto] = useState('')
+  const [monto, setMonto] = useState('')
+  const [metodo, setMetodo] = useState('EFECTIVO')
+  const m = useIngresoManual({ onRegistrado: onClose })
+  const value = parseFloat(monto)
+  const valid = !!concepto.trim() && Number.isFinite(value) && value > 0
+
+  return (
+    <SimpleModal title="Registrar ingreso" onClose={onClose}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>Registra un ingreso extraordinario de efectivo. No lo uses para volver a cobrar una venta ya registrada.</p>
+        <Field label="CONCEPTO"><input value={concepto} onChange={e => setConcepto(e.target.value)} className="input" placeholder="Ej: Reposición de cambio" /></Field>
+        <Field label="MONTO"><input type="number" min="0.01" step="0.01" value={monto} onChange={e => setMonto(e.target.value)} className="input" placeholder="0.00" /></Field>
+        <Field label="MÉTODO">
+          <select value={metodo} onChange={e => setMetodo(e.target.value)} className="input">
+            {['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'].map(x => <option key={x}>{x}</option>)}
+          </select>
+        </Field>
+      </div>
+      <ModalFooter onClose={onClose} onSave={() => m.mutate({ cajaId, payload: { concepto: concepto.trim(), monto: value, metodo } })} loading={m.isPending} disabled={!valid} label="Registrar ingreso" />
+    </SimpleModal>
+  )
+}

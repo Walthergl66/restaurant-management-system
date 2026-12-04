@@ -10,6 +10,7 @@ import {
   abrirCaja,
   cerrarCaja,
   registrarEgreso,
+  registrarIngresoManual,
 } from './api'
 import type { CajaResponse, MovimientoResponse } from './types'
 
@@ -72,6 +73,23 @@ export function useEgreso(opts: { onRegistrado?: () => void } = {}) {
     onSuccess: (_data, variables) => {
       toast.success('Egreso registrado')
       queryClient.invalidateQueries({ queryKey: ['caja', 'movimientos', variables.cajaId] })
+      opts.onRegistrado?.()
+    },
+    onError: (e: unknown) => toast.error(errMsg(e, 'Error')),
+  })
+}
+
+export function useIngresoManual(opts: { onRegistrado?: () => void } = {}) {
+  return useMutation<
+    void,
+    unknown,
+    { cajaId: number; payload: { concepto: string; monto: number; metodo: string } }
+  >({
+    mutationFn: ({ cajaId, payload }) => registrarIngresoManual(cajaId, payload),
+    onSuccess: (_data, variables) => {
+      toast.success('Ingreso registrado')
+      queryClient.invalidateQueries({ queryKey: ['caja', 'movimientos', variables.cajaId] })
+      queryClient.invalidateQueries({ queryKey: ['caja', 'abierta'] })
       opts.onRegistrado?.()
     },
     onError: (e: unknown) => toast.error(errMsg(e, 'Error')),

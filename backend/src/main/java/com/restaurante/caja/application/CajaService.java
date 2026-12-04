@@ -61,7 +61,13 @@ public class CajaService implements Cajas {
 
     public MovimientoResponse egreso(Long cajaId, String concepto, Money monto, String metodo) {
         Caja caja = cargarAbiertaBloqueada(cajaId);
-        MovimientoCaja movimiento = movimientoRepository.save(new MovimientoCaja(caja.getId(), "EGRESO", concepto, monto, metodo, null));
+        MovimientoCaja movimiento = movimientoRepository.save(new MovimientoCaja(caja.getId(), "EGRESO", concepto, monto, metodo, null, true));
+        return tipoMovimiento(movimiento);
+    }
+
+    public MovimientoResponse ingresoManual(Long cajaId, String concepto, Money monto, String metodo) {
+        cargarAbiertaBloqueada(cajaId);
+        MovimientoCaja movimiento = movimientoRepository.save(new MovimientoCaja(cajaId, "INGRESO", concepto, monto, metodo, null, true));
         return tipoMovimiento(movimiento);
     }
 

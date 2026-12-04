@@ -37,3 +37,10 @@ export async function registrarEgreso(
 ): Promise<void> {
   await api.post(`/cajas/${cajaId}/egresos`, payload)
 }
+
+export async function registrarIngresoManual(
+  cajaId: number,
+  payload: { concepto: string; monto: number; metodo: string },
+): Promise<void> {
+  await api.post(`/cajas/${cajaId}/ingresos`, payload)
+}
