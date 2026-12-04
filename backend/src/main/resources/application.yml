@@ -28,6 +28,11 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:restaurante}?sslmode=${DB_SSLMODE:require}&connectTimeout=10&socketTimeout=60
     username: ${DB_USER:restaurante}
     password: ${DB_PASSWORD}
+    hikari:
+      # Desarrollo local puede compartir la BD remota con otras instancias.
+      # Mantén un pool pequeño; application-prod.yml define el pool de producción.
+      maximum-pool-size: 3
+      minimum-idle: 1
   jpa:
     open-in-view: false
     hibernate:

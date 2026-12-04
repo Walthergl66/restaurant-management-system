@@ -11,6 +11,12 @@ levanta únicamente PostgreSQL en Docker. `database/run-backend-dev.ps1` inicia 
 servicio y ejecuta el backend con Maven, usando `database/.env.dev` sin cambiar
 la conexión de la VM guardada en `backend/.env`.
 
+Al ejecutar el backend directamente con Maven (por ejemplo, desde WSL), el perfil
+base limita Hikari a 3 conexiones máximas y 1 ociosa para reducir el consumo sobre
+una base compartida. El perfil `prod` conserva 20 máximas y 5 ociosas. Estos
+límites son por instancia; varias instancias pueden sumar sus conexiones contra
+el límite del servidor PostgreSQL. Véase también [README del backend](../../backend/README.md).
+
 ## Inicio
 
 1. Crear una base PostgreSQL accesible y un usuario con permisos para migraciones.
@@ -61,8 +67,12 @@ respaldo (`database/backup.sh`) y, si puedes, pruébalas primero en una copia
 | `V24__pedido_cliente_enviado_y_pin.sql` | Añade el estado `ENVIADO` y las columnas `pin_entrega` e `intentos_pin` a `comercial.pedidos_clientes`; pasa a `ENTREGADO` los domicilios que el repartidor ya entregó (seguían en `LISTO`) y genera un PIN a los domicilios en curso. Idempotente. |
 | `V25__permiso_despachar.sql` | Crea el permiso `pedidos:despachar` y lo concede a `ADMIN`, `COCINA` y `MESERO`. |
 | `V26__radio_cobertura.sql` | Añade `delivery.config_restaurante.radio_max_km` (nulo = sin límite, máximo 500). |
-| `V28__permisos_rendiciones.sql` | Permisos `pagos:rendiciones` (`ADMIN`, `CAJERO`) y `pagos:rendiciones-ver` (`ADMIN`, `CAJERO`, `MESERO`). |
 | `V27__cobros_pedido_app.sql` | Crea `tesoreria.cobros_pedido_app`: el cobro de los pedidos de la app (uno por pedido; en caja o contra entrega). |
+| `V28__permisos_rendiciones.sql` | Permisos `pagos:rendiciones` (`ADMIN`, `CAJERO`) y `pagos:rendiciones-ver` (`ADMIN`, `CAJERO`, `MESERO`). |
+| `V29__rol_impresion.sql` | Crea el rol técnico `IMPRESION` con permiso `comandas:ver` y concede `comandas:reenviar` a `CAJERO`. |
+| `V30__indice_numero_comanda.sql` | Añade un índice por `numero_comanda` para la búsqueda de comandas del agente de impresión. |
+| `V31__indice_outbox_agregado.sql` | Añade un índice para consultar órdenes de impresión por tipo y agregado. |
+| `V32__comandas_timestamps_cocina.sql` | Añade timestamps de inicio de preparación y fin, e índice de recepción de comandas para cocina/FIFO. |
 
 Una migración ya aplicada no se edita: si hay que corregirla, se restaura la base desde el respaldo o se
 crea una versión nueva.

@@ -197,7 +197,7 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 - `createdAt`: fecha de creación de la comanda (`AuditableEntity.createdAt`), expuesta en `ComandaResponse.createdAt`. Representa la recepción/creación real de la comanda en cocina.
 - `iniciadoPreparacionAt`: se registra en backend al pasar a `EN_PREPARACION` (primera transición real); null si no disponible.
 - `listoAt`: se registra en backend al pasar a `LISTO`; null si no disponible.
-- Migración no destructiva: `backend/src/main/resources/db/migration/V30__comandas_timestamps_cocina.sql` agrega columnas `iniciado_preparacion_at` y `listo_at`. No se inventan fechas históricas.
+- Migración no destructiva: `backend/src/main/resources/db/migration/V32__comandas_timestamps_cocina.sql` agrega columnas `iniciado_preparacion_at` y `listo_at`. No se inventan fechas históricas.
 - La UI no usa hora de carga/polling/login/navegador como hora de recepción.
 
 ### 8.4 Tipos de pedido y colores

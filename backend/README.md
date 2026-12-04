@@ -60,18 +60,21 @@ para la VM. Véase [database/README.md](../database/README.md).
 
 ### Opción 2: De forma nativa con Maven
 
-Desde la raíz del repositorio utilizando el script utilitario (que carga automáticamente `.env` y el JDK):
-
-```bash
-./scripts/run-backend.sh
-```
-
-O directamente dentro del directorio `backend/`:
+Desde WSL o Linux, ejecuta el wrapper dentro de `backend/`:
 
 ```bash
 cd backend
+./mvnw spring-boot:run
+```
+
+El archivo `backend/mvnw` se conserva con finales LF para que su shebang
+`#!/bin/sh` funcione desde WSL. En Windows nativo se usa `mvnw.cmd`.
+
+Para empaquetar y ejecutar el JAR manualmente:
+
+```bash
 ./mvnw -q clean package -DskipTests
-java -jar target/*.jar        # o: ./mvnw spring-boot:run
+java -jar target/*.jar
 ```
 
 La aplicación queda en `http://localhost:8080` (health real:
@@ -84,7 +87,7 @@ La aplicación arma la URL JDBC con `DB_HOST`, `DB_PORT` y `DB_NAME`, y lee el
 archivo `.env` **por sí sola**: `spring.config.import` busca `./.env` y
 `./backend/.env`, así que funciona arrancando desde `backend/` o desde la raíz.
 El archivo pertenece al backend y se comparte con las utilidades de base de datos.
-Para desarrollo se puede usar `./scripts/run-backend.sh`, que exporta las variables.
+Spring Boot carga esta configuración desde `backend/.env` al ejecutar desde `backend/`.
 
 Ojo con el perfil: `SPRING_PROFILES_ACTIVE` **no activa el perfil si está dentro
 de `.env`** (verificado: el perfil se decide antes de procesar los archivos
@@ -117,6 +120,7 @@ base de datos.
 | `DB_USER` | `restaurante` | Usuario de BD |
 | `DB_PASSWORD` | *(obligatoria en el entorno)* | Contraseña de BD |
 | `DB_SSLMODE` | `require` | Modo TLS de PostgreSQL; `disable` para servidores sin TLS |
+| Pool Hikari (perfil base) | 3 conexiones máximo, 1 ociosa | Reduce el consumo al ejecutar una instancia local contra una BD compartida; `prod` usa 20/5. |
 | `SERVER_PORT` | `8080` | Puerto HTTP |
 | `JWT_SECRET` | *(obligatorio en todos los perfiles)* | Secreto de firma HS512, mínimo 32 chars (64+ recomendado). Sin él la app no arranca. |
 | `JWT_EXPIRATION_MS` | `3600000` | Expiración del access token (1 hora) |
