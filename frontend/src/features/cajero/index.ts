@@ -5,3 +5,4 @@ export { default as CajeroCuentasScreen } from './components/CajeroCuentasScreen
 export { default as CajeroCobrosAppScreen } from './components/CajeroCobrosAppScreen'
 export { default as CajeroComandasScreen } from './components/CajeroComandasScreen'
 export { default as CajeroTurnoScreen } from './components/CajeroTurnoScreen'
+export { default as CajeroHistorialScreen } from './components/CajeroHistorialScreen'

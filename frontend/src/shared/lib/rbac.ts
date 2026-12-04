@@ -136,6 +136,7 @@ export const PERMISOS_POR_RUTA: RutaPolicy[] = [
   { prefix: '/cajero/cobros-app', permisos: ['pagos:cobrar', 'pagos:rendiciones-ver'], roles: ['CAJERO', 'ADMIN'] },
   { prefix: '/cajero/comandas', permisos: ['comandas:ver'], roles: ['CAJERO', 'ADMIN'] },
   { prefix: '/cajero/turno', permisos: ['caja:movimientos'], roles: ['CAJERO', 'ADMIN'] },
+  { prefix: '/cajero/historial', permisos: ['caja:movimientos', 'cuentas:ver', 'comandas:ver'], roles: ['CAJERO', 'ADMIN'] },
   { prefix: '/cajero', permisos: ['caja:movimientos', 'pagos:cobrar', 'cuentas:ver'], roles: ['CAJERO', 'ADMIN'] },
   { prefix: '/cocina/comandas', permisos: ['comandas:ver'], roles: ['COCINA', 'ADMIN'] },
   { prefix: '/cocina', permisos: ['comandas:ver'], roles: ['COCINA', 'ADMIN'] },

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Banknote, ClipboardList, Clock3, CreditCard, HandCoins, LayoutDashboard, LogOut, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Receipt, ShoppingBag, Wallet, Wifi, WifiOff } from 'lucide-react'
+import { Banknote, ClipboardList, Clock3, CreditCard, HandCoins, History, LayoutDashboard, LogOut, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Receipt, ShoppingBag, Wallet, Wifi, WifiOff } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuthStore } from '@/features/auth'
 
@@ -15,6 +15,7 @@ const NAV = [
   { href: '/cajero/cobros-app', label: 'Cobros app', Icon: HandCoins, exact: false },
   { href: '/cajero/comandas', label: 'Comandas', Icon: ClipboardList, exact: false },
   { href: '/cajero/turno', label: 'Caja del turno', Icon: Wallet, exact: false },
+  { href: '/cajero/historial', label: 'Historial', Icon: History, exact: false },
 ]
 
 export default function CashierShell({
