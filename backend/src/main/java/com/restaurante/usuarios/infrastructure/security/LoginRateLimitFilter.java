@@ -18,9 +18,8 @@ import java.net.URI;
 import java.util.Arrays;
 
 /**
- * Filtro que limita intentos de login y renovación de sesión por IP — RNF-07.
- * A-07: aplica el mismo límite a refresh para no dejar una vía abierta de
- * fuerza bruta junto al login.
+ * Filtro que limita intentos de login, renovación y recuperación por IP — RNF-07.
+ * Aplica el mismo límite a las rutas de autenticación expuestas a fuerza bruta.
  */
 @Component
 public class LoginRateLimitFilter extends OncePerRequestFilter {
@@ -48,7 +47,9 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
         }
         if ("POST".equalsIgnoreCase(request.getMethod())
                 && ("/api/v1/auth/login".equals(request.getRequestURI())
-                || "/api/v1/auth/refresh".equals(request.getRequestURI()))) {
+                || "/api/v1/auth/refresh".equals(request.getRequestURI())
+                || "/api/v1/auth/solicitar-recuperacion".equals(request.getRequestURI())
+                || "/api/v1/auth/restablecer-password".equals(request.getRequestURI()))) {
             String ip = request.getRemoteAddr();
             String key = ip != null ? ip : "unknown";
             // X-Forwarded-For solo se confía tras ForwardedHeaderFilter con proxy confiable; por defecto se ignora para evitar spoof
@@ -61,7 +62,7 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
                 } catch (Exception ignored) {
                 }
                 ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
-                        "Demasiados intentos de login, intente más tarde");
+                        "Demasiadas solicitudes de autenticación o recuperación, intente más tarde");
                 problem.setType(URI.create("urn:problem:restaurante:rate-limit"));
                 problem.setTitle("Too Many Requests");
                 problem.setProperty("path", request.getRequestURI());
