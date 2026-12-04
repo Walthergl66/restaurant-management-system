@@ -31,7 +31,7 @@ o servicio de gateway independiente y estable.
    docker compose --env-file gateway/.env -f gateway/compose.yml up -d
    ```
 
-Por defecto, Docker publica Caddy en `127.0.0.1:8081`. El listener interno es
+Por defecto, Docker publica Caddy en `127.0.0.1:2323`. El listener interno es
 HTTP en el puerto `8080`; termina TLS en el ingress del entorno, por ejemplo
 Tailscale Serve, Caddy/Traefik externo o un balanceador del proveedor. Si el
 ingress no corre en el mismo host, configura `API_GATEWAY_BIND_ADDRESS` con
