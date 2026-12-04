@@ -21,11 +21,22 @@ public interface Cajas {
                           String metodo, Long pagoId);
 
     /**
+     * Registra un ingreso indicando si afecta el efectivo f?sico esperado.
+     */
+    default void registrarIngreso(Long cajaId, String concepto, BigDecimal monto,
+                                  String metodo, Long pagoId, boolean afectaEfectivo) {
+        registrarIngreso(cajaId, concepto, monto, metodo, pagoId);
+    }
+
+    /**
      * Movimientos (ingresos y egresos) entre dos instantes, para finanzas.
      */
     List<MovimientoRegistro> movimientosEnPeriodo(Instant desde, Instant hasta);
 
     record MovimientoRegistro(String tipo, String metodo, BigDecimal monto,
-                              Long pagoId, Instant fecha) {
+                              Long pagoId, boolean afectaEfectivo, Instant fecha) {
+        public MovimientoRegistro(String tipo, String metodo, BigDecimal monto, Long pagoId, Instant fecha) {
+            this(tipo, metodo, monto, pagoId, true, fecha);
+        }
     }
 }

@@ -9,5 +9,5 @@ export interface CajaResponse {
 
 export interface MovimientoResponse {
   id: number; cajaId: number; tipo: 'INGRESO'|'EGRESO'; concepto: string
-  monto: number; metodo?: string | null; pagoId?: number | null; created_at: string
+  monto: number; metodo?: string | null; pagoId?: number | null; afectaEfectivo?: boolean | null; created_at: string
 }
