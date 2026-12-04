@@ -14,8 +14,10 @@ export interface Config {
   httpTimeoutMs: number;
   /** Tope de cada impresión (proceso PowerShell o puerto COM). */
   impresionTimeoutMs: number;
-  /** Clave = areaNombre tal como llega del backend. */
+  /** Excepciones por área. Clave = areaNombre tal como llega del backend. Puede estar vacío. */
   areas: Record<string, DestinoImpresora>;
+  /** Impresora general: recibe toda área sin entrada propia en `areas`. */
+  impresoraPorDefecto?: DestinoImpresora;
 }
 
 function requerida(env: NodeJS.ProcessEnv, nombre: string): string {
@@ -32,22 +34,36 @@ function entero(env: NodeJS.ProcessEnv, nombre: string, defecto: number): number
   return n;
 }
 
-export function leerConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  let areas: unknown;
+function json(env: NodeJS.ProcessEnv, nombre: string): unknown {
+  const texto = env[nombre]?.trim();
+  if (!texto) return undefined;
   try {
-    areas = JSON.parse(requerida(env, 'AREAS'));
-  } catch (e) {
-    if (e instanceof SyntaxError) throw new Error('AREAS no es un JSON válido');
-    throw e;
+    return JSON.parse(texto);
+  } catch {
+    throw new Error(`${nombre} no es un JSON válido`);
   }
-  if (typeof areas !== 'object' || areas === null || Array.isArray(areas)) {
+}
+
+function destino(d: unknown, etiqueta: string): DestinoImpresora {
+  const x = (typeof d === 'object' && d !== null ? d : {}) as Partial<DestinoImpresora>;
+  if ((x.tipo !== 'usb' && x.tipo !== 'com') || !x.valor) {
+    throw new Error(`${etiqueta} necesita tipo "usb" o "com" y un valor`);
+  }
+  return { tipo: x.tipo, valor: x.valor };
+}
+
+export function leerConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const rawAreas = json(env, 'AREAS');
+  if (rawAreas !== undefined && (typeof rawAreas !== 'object' || rawAreas === null || Array.isArray(rawAreas))) {
     throw new Error('AREAS debe ser un objeto { "<área>": { "tipo": "usb"|"com", "valor": "..." } }');
   }
-  for (const [area, d] of Object.entries(areas)) {
-    const destino = d as Partial<DestinoImpresora>;
-    if ((destino.tipo !== 'usb' && destino.tipo !== 'com') || !destino.valor) {
-      throw new Error(`AREAS["${area}"] necesita tipo "usb" o "com" y un valor`);
-    }
+  const areas = Object.fromEntries(
+    Object.entries(rawAreas ?? {}).map(([area, d]) => [area, destino(d, `AREAS["${area}"]`)]),
+  );
+  const rawGeneral = json(env, 'IMPRESORA_POR_DEFECTO');
+  const impresoraPorDefecto = rawGeneral === undefined ? undefined : destino(rawGeneral, 'IMPRESORA_POR_DEFECTO');
+  if (!impresoraPorDefecto && Object.keys(areas).length === 0) {
+    throw new Error('Falta IMPRESORA_POR_DEFECTO (o al menos un área en AREAS) en el .env');
   }
   return {
     backendUrl: requerida(env, 'BACKEND_URL').replace(/\/+$/, ''),
@@ -57,6 +73,7 @@ export function leerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     reintentoMs: entero(env, 'REINTENTO_MS', 5000),
     httpTimeoutMs: entero(env, 'HTTP_TIMEOUT_MS', 10000),
     impresionTimeoutMs: entero(env, 'IMPRESION_TIMEOUT_MS', 15000),
-    areas: areas as Record<string, DestinoImpresora>,
+    areas,
+    impresoraPorDefecto,
   };
 }

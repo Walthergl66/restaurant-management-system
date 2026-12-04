@@ -10,6 +10,8 @@ export interface DepsAgente {
   api: ApiBackend;
   /** Clave = areaNombre tal como llega del backend. */
   impresoras: Record<string, Impresora>;
+  /** Impresora general para las áreas sin entrada en `impresoras`. */
+  impresoraPorDefecto?: Impresora;
   reintentoMs: number;
   /** Tope de cada impresión: una impresora colgada no debe bloquear el ciclo (por defecto 15 s). */
   impresionTimeoutMs?: number;
@@ -41,7 +43,7 @@ export function crearAgente(deps: DepsAgente): { ciclo(): Promise<void> } {
 
   async function procesar(o: OrdenImpresion): Promise<void> {
     if (!impresasSinConfirmar.has(o.id)) {
-      const impresora = deps.impresoras[o.areaNombre];
+      const impresora = deps.impresoras[o.areaNombre] ?? deps.impresoraPorDefecto;
       if (!impresora) {
         await reportarError(o.id, `No hay impresora configurada para el área "${o.areaNombre}"`);
         return;

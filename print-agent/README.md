@@ -13,6 +13,10 @@ npm start
 
 Otros scripts: `npm test` (pruebas), `npm run typecheck`.
 
+### Prueba de impresión local (sin backend)
+
+`npm run prueba-local -- "Nombre de la impresora"` imprime un ticket de ejemplo con el mismo código del agente (`construirTicket` y la salida USB por Windows RAW), para confirmar impresora, cola de Windows y caracteres antes de conectar el backend. El nombre debe ser exactamente el de la cola de Windows (`Get-Printer`). Con `-- "Nombre" simple` envía solo texto ASCII y el corte, para separar problemas de conexión de problemas de formato (tildes, tamaños).
+
 ## Configuración (`.env`)
 
 | Variable | Descripción | Defecto |
@@ -21,9 +25,10 @@ Otros scripts: `npm test` (pruebas), `npm run typecheck`.
 | `AGENTE_USUARIO` / `AGENTE_CLAVE` | Cuenta con el rol `IMPRESION` | requeridas |
 | `SONDEO_MS` | Cada cuánto consulta pendientes | `3000` |
 | `REINTENTO_MS` | Espera local antes de reintentar una orden que falló | `5000` |
-| `AREAS` | JSON `área -> destino` | requerida |
+| `IMPRESORA_POR_DEFECTO` | JSON `{ "tipo": "usb" \| "com", "valor": "..." }`: impresora general para cualquier área | requerida si no hay `AREAS` |
+| `AREAS` | JSON opcional `área -> destino` con excepciones por área | opcional |
 
-`AREAS` usa como clave el nombre del área tal como se llama en el sistema, y como valor `{ "tipo": "usb" | "com", "valor": "..." }`: `usb` es el nombre de la impresora instalada en Windows (se envía en modo RAW) y `com` es un puerto serie (`COM3`). Una orden de un área sin entrada se reporta al backend como error con el nombre del área.
+`usb` es el nombre exacto de la cola de impresora de Windows (`Get-Printer`; se envía en modo RAW) y `com` es un puerto serie (`COM3`). Toda comanda sale por `IMPRESORA_POR_DEFECTO`, de modo que crear, renombrar o desactivar áreas en el sistema no pierde comandas. `AREAS` (clave = nombre del área tal como llega del backend) sirve para enviar un área concreta a otra impresora y tiene prioridad. Si no hay impresora general ni entrada para el área, la orden se reporta al backend como error con el nombre del área. Se necesita al menos una de las dos variables.
 
 El `.env` real está git-ignorado: no se sube al repositorio.
 

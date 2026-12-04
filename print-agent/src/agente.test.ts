@@ -265,3 +265,32 @@ test('el429TieneMensajePropioDistintoDeCredencialesRechazadas', async () => {
     return true;
   });
 });
+
+test('unAreaSinEntradaSaleXLaImpresoraPorDefecto', async () => {
+  const { api, enviados, errores } = backendSimulado([orden(1, { areaNombre: 'Bar' })]);
+  const { impresora, impresiones } = impresoraSimulada();
+  const agente = crearAgente({ api, impresoras: {}, impresoraPorDefecto: impresora, reintentoMs: 5000, log: silencio });
+  await agente.ciclo();
+  assert.equal(impresiones.length, 1);
+  assert.deepEqual(enviados, [1]);
+  assert.deepEqual(errores, []);
+});
+
+test('unaEntradaDeAreasGanaSobreLaImpresoraPorDefecto', async () => {
+  const { api } = backendSimulado([orden(1, { areaNombre: 'Cocina' })]);
+  const propia = impresoraSimulada();
+  const general = impresoraSimulada();
+  const agente = crearAgente({
+    api, impresoras: { Cocina: propia.impresora }, impresoraPorDefecto: general.impresora, reintentoMs: 5000, log: silencio,
+  });
+  await agente.ciclo();
+  assert.equal(propia.impresiones.length, 1);
+  assert.equal(general.impresiones.length, 0);
+});
+
+test('sinImpresoraDelAreaNiPorDefectoReportaError', async () => {
+  const { api, errores } = backendSimulado([orden(1, { areaNombre: 'Bar' })]);
+  const agente = crearAgente({ api, impresoras: {}, reintentoMs: 5000, log: silencio });
+  await agente.ciclo();
+  assert.match(errores[0].motivo, /No hay impresora configurada para el área "Bar"/);
+});

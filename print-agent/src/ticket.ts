@@ -75,7 +75,7 @@ export function construirTicket(orden: OrdenImpresion): Uint8Array {
 
   bytes(alinear(1), negrita(true));
   linea('ESTACION BURGER');
-  linea('COMANDA DE COCINA');
+  linea('COMANDA');
   bytes(negrita(false));
 
   // Encabezado: ǭrea y nǧmero en doble tama��o (16 columnas efectivas)

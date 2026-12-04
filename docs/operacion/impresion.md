@@ -4,7 +4,7 @@ Documento de operación de la impresión de comandas: instalación y operación 
 
 ## Cómo se ve el ticket
 
-Impresora térmica POS58C3 de 58 mm: 32 columnas en tamaño normal (16 en doble tamaño), ESC/POS genérico, tabla de caracteres CP858 (`ESC t 19`). El ticket no lleva precios. El número de comanda va con ceros a 4 dígitos y la fecha como `dd/MM/yyyy HH:mm` en la zona horaria del equipo donde corre el agente. Un carácter que la tabla no puede representar se imprime como `?`.
+Impresora térmica de 58 mm (modelo POS58C3 en la instalación actual; cola de Windows `Restonia-Termica.`, controlador Generic / Text Only): 32 columnas en tamaño normal (16 en doble tamaño), ESC/POS genérico, tabla de caracteres CP858 (`ESC t 19`). El ticket no lleva precios. El número de comanda va con ceros a 4 dígitos y la fecha como `dd/MM/yyyy HH:mm` en la zona horaria del equipo donde corre el agente. Un carácter que la tabla no puede representar se imprime como `?`.
 
 Los extras salen cada uno en su línea con `+` y cada ingrediente removido con `- Sin ...`. El backend entrega varios extras (o ingredientes) de una línea como un solo texto separado por el carácter de control `U+001F`; el agente lo separa.
 
@@ -84,7 +84,7 @@ Quien tiene el permiso `comandas:reenviar` ve siempre el botón **Reimprimir** e
 
 Es un programa Node 24+ que corre en el PC conectado a las impresoras. Cada `SONDEO_MS` (3 s) pide al backend las órdenes pendientes (las más antiguas primero, máximo 50), las imprime en ese orden y confirma cada una (`enviado`). Si una impresión falla, avisa al backend (`error` con el motivo); el backend la mantiene pendiente hasta 3 intentos y después la marca como fallida (la web muestra "No se imprimió"). Una orden con error espera `REINTENTO_MS` (5 s) antes de que el agente la vuelva a intentar y no bloquea a las demás. Si el backend no responde o hay un error de red, el agente lo registra y sigue en el siguiente ciclo; si el token vence (dura 1 h) vuelve a iniciar sesión solo.
 
-> Estado de verificación: la lógica del agente (ciclo, errores, reintentos, re-login) tiene pruebas automáticas con un backend y una impresora simulados. Las salidas reales a la impresora (USB por Windows RAW y COM por `serialport`) **no se han verificado con hardware**: la POS58C3 aún no está instalada en Windows; se confirmarán al instalar la impresora. Hasta entonces no debe considerarse probada la impresión física.
+> Estado de verificación: la lógica del agente (ciclo, errores, reintentos, re-login) tiene pruebas automáticas con un backend y una impresora simulados. Las salidas reales a la impresora (USB por Windows RAW y COM por `serialport`) **no se han verificado con hardware**: la prueba local (`npm run prueba-local`) imprimió el ticket completo correctamente por la cola `Restonia-Termica.` (tildes, ñ y 32 columnas), pero el flujo completo con el backend y la salida COM siguen pendientes de verificar.
 
 ### Entrega al menos una vez y duplicados
 
@@ -142,13 +142,15 @@ La sentencia se comprobó con `BEGIN ... ROLLBACK` en la base de desarrollo (sin
 | `REINTENTO_MS` | Espera local antes de reintentar una orden fallida | `5000` |
 | `HTTP_TIMEOUT_MS` | Tope de cada llamada al backend | `10000` |
 | `IMPRESION_TIMEOUT_MS` | Tope de cada impresión | `15000` |
-| `AREAS` | JSON `área -> destino` | requerida |
+| `IMPRESORA_POR_DEFECTO` | JSON con la impresora general (cualquier área) | requerida si no hay `AREAS` |
+| `AREAS` | JSON opcional `área -> destino` (excepciones por área) | opcional |
 
 ```
-AREAS={"Cocina":{"tipo":"usb","valor":"POS58C3"},"Barra":{"tipo":"com","valor":"COM3"}}
+IMPRESORA_POR_DEFECTO={"tipo":"usb","valor":"Restonia-Termica."}
+AREAS={"Barra":{"tipo":"com","valor":"COM3"}}
 ```
 
-La clave es el nombre del área exactamente como llega del backend (`areaNombre`, respetando mayúsculas y tildes). `tipo` es `usb` (valor: nombre de la impresora de Windows, enviado en RAW) o `com` (valor: puerto serie). Si llega una orden de un área que no está en `AREAS`, no se imprime ni se descarta: se reporta como error indicando el área; se corrige agregándola al `.env` y reiniciando el agente. El `.env` real contiene la clave y no se sube al repositorio.
+Decisión actual: una sola impresora general. Toda comanda sale por `IMPRESORA_POR_DEFECTO`, así que crear, renombrar o desactivar áreas (las administra el administrador desde la web) no pierde comandas. `tipo` es `usb` (valor: nombre exacto de la cola de Windows, `Get-Printer`, enviado en RAW) o `com` (valor: puerto serie). `AREAS` es opcional: la clave es el nombre del área exactamente como llega del backend (`areaNombre`, mayúsculas y tildes) y tiene prioridad sobre la impresora general. Si no hay impresora general ni entrada para el área, la orden no se descarta: se reporta como error indicando el área; se corrige en el `.env` y se reinicia el agente. El título del ticket es `COMANDA` y el área va en letras grandes. El `.env` real contiene la clave y no se sube al repositorio.
 
 ### Ejecutarlo al iniciar Windows
 
@@ -169,7 +171,7 @@ Para detenerlo, finalizar la tarea desde el Programador de tareas. Esta configur
 - **Riesgo conocido (impresora apagada)**: con la cola RAW del spooler de Windows, `WritePrinter` suele aceptar el trabajo aunque la impresora USB esté apagada; el agente lo confirmaría como `ENVIADO` y la web no avisaría (el ticket saldría al encender la impresora o se perdería si se purga la cola). Si al verificar ocurre esto, comprobar el estado de la impresora antes y después de enviar (`Get-Printer`: `PrinterStatus`, `WorkOffline`) o seguir el trabajo con `Get-PrintJob` hasta que salga de la cola, y fallar si no se imprime.
 - **"Login rechazado" o "el servidor limita los intentos de inicio de sesión"**: tras un login fallido el agente no vuelve a intentarlo antes de 30 s, luego 60 s, 120 s... hasta 5 min (se reinicia con un login correcto), para no agotar el límite de logins por IP del backend (5 por minuto) que comparte con el personal. "Login rechazado (HTTP 401/403)" indica clave incorrecta o cuenta inactiva; "limita los intentos" (HTTP 429) indica que el límite del backend está agotado y se resuelve solo. Revisar `AGENTE_USUARIO` y `AGENTE_CLAVE`, y que la cuenta tenga el rol IMPRESION y esté activa. El token vence cada hora y el agente lo renueva solo; si el error persiste, probablemente cambió la clave.
 - **Backend caído**: el log muestra "No se pudo consultar el backend"; el agente no se cierra y continúa cuando el backend vuelve. Revisar `BACKEND_URL` y la red.
-- **"No hay impresora configurada para el área ..."**: agregar el área en `AREAS` (nombre idéntico) y reiniciar el agente.
+- **"No hay impresora configurada para el área ..."**: definir `IMPRESORA_POR_DEFECTO` (o agregar el área en `AREAS` con nombre idéntico) y reiniciar el agente.
 - **Comanda "No se imprimió" en la web**: confirmar que el agente esté en ejecución (tarea programada y `agente.log`), que la impresora esté encendida y con papel, y pulsar **Reimprimir**.
 
 ## Verificación con hardware (pendiente)
@@ -181,7 +183,7 @@ Para detenerlo, finalizar la tarea desde el Programador de tareas. Esta configur
 Pendiente de ejecutar cuando se conecte la POS58C3 por USB (base de desarrollo con `.\database\run-backend-dev.ps1`). No está realizada.
 
 - [ ] 1. Crear desde la web el usuario `caja-impresion` con rol `IMPRESION`.
-- [ ] 2. Arrancar el agente con esas credenciales y `AREAS` mapeando Cocina y Barra a la misma impresora.
+- [ ] 2. Arrancar el agente con esas credenciales y `IMPRESORA_POR_DEFECTO` apuntando a la cola de la impresora.
 - [ ] 3. Pedido de salón con un producto de cada área: salen dos tickets.
 - [ ] 4. Pedido de la app a domicilio: sale el ticket con `Domicilio`.
 - [ ] 5. Anular una línea y aprobarla: sale el ticket `*** CANCELADO ***`.
@@ -195,4 +197,4 @@ Pendiente de ejecutar cuando se conecte la POS58C3 por USB (base de desarrollo c
 Fuera del alcance actual, pendiente de diseño y priorización:
 
 - Pantalla de administración de impresoras en el dashboard: estado del agente (en línea, última consulta, errores recientes).
-- Mapa área -> impresora guardado en base de datos y editable desde la web, en lugar del `AREAS` del `.env` del agente.
+- Separación de comandas por impresora de área: mapa área -> impresora guardado en base de datos y editable desde la web, en lugar del `AREAS` del `.env` del agente.

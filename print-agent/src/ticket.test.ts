@@ -65,6 +65,13 @@ test('ticketDeCocinaIncluyeEncabezadoMesaLineasExtrasYNotas', () => {
   assert.deepEqual([...b.slice(-3)], [0x1d, 0x56, 0x00]);
 });
 
+test('elTituloEsComandaYConservaElAreaEnGrande', () => {
+  const t = texto(construirTicket(orden({ areaNombre: 'Bar' })));
+  assert.ok(t.includes('COMANDA'));
+  assert.ok(!t.includes('COMANDA DE COCINA'));
+  assert.ok(t.includes('BAR'));
+});
+
 test('ticketDeCocinaFormateaLaFechaEnZonaLocal', () => {
   const d = new Date('2026-12-01T18:30:00Z');
   const p = (n: number) => String(n).padStart(2, '0');
