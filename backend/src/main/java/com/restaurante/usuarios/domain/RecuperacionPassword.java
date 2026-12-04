@@ -9,8 +9,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * Token de recuperación de contraseña (RF-45): un solo uso, con expiración y
- * guardado hasheado (SHA-256) igual que el token de refresco.
+ * Código de recuperación de contraseña (RF-45): un solo uso, con expiración y
+ * guardado como HMAC-SHA-256 para evitar ataques por diccionario contra el código corto.
  */
 @Entity
 @Table(name = "recuperacion_password", schema = "seguridad")
@@ -63,8 +63,17 @@ public class RecuperacionPassword extends BaseEntity {
         this.usado = true;
     }
 
-    /** Hashea el token crudo; es el valor que se guarda y se compara. */
-    public static String hash(String token) {
-        return RefreshToken.sha256(token);
+    /** Calcula un HMAC determinista para almacenar de forma segura el código corto. */
+    public static String hash(String token, String secret) {
+        try {
+            var mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            var key = new javax.crypto.spec.SecretKeySpec(
+                    secret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256");
+            mac.init(key);
+            return java.util.HexFormat.of().formatHex(
+                    mac.doFinal(token.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException("HMAC-SHA-256 no disponible", e);
+        }
     }
 }
