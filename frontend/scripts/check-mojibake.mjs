@@ -7,6 +7,8 @@ const roots = [
   'src/features/comandas/components/ComandasScreen.tsx',
   'src/features/cobros/components/CobrosScreen.tsx',
   'src/features/caja/components/ModalBase.tsx',
+  'src/shared/lib/utils.ts',
+  'src/features/cajero/ui',
 ]
 
 const badPatterns = [

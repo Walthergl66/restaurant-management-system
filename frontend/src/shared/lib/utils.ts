@@ -1,4 +1,4 @@
-import type { AxiosError } from 'axios'
+import axios from 'axios'
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 
@@ -29,18 +29,34 @@ export function getTurno() {
  * El backend responde `{ title, detail, fieldErrors? }`; los errores de
  * validación traen los detalles en `fieldErrors`.
  */
-export function errMsg(e: unknown, fallback = 'Ocurrió un error'): string {
-  const data = (e as AxiosError<{
-    detail?: string
-    title?: string
-    fieldErrors?: Record<string, string>
-  }>)?.response?.data
-  if (!data) return fallback
-  const fieldErrors = data.fieldErrors
-  if (fieldErrors && Object.keys(fieldErrors).length > 0) {
-    return Object.values(fieldErrors).join('. ')
+export function isNetworkError(e: unknown): boolean {
+  return axios.isAxiosError(e) && !e.response && (e.code === 'ERR_NETWORK' || e.message === 'Network Error')
+}
+
+export function errMsg(e: unknown, fallback = 'Ocurrió un problema al cargar la información.'): string {
+  if (axios.isAxiosError(e)) {
+    const status = e.response?.status
+    const data = e.response?.data as { detail?: string; title?: string; fieldErrors?: Record<string, string> } | undefined
+    const fieldErrors = data?.fieldErrors
+    if (fieldErrors && Object.keys(fieldErrors).length > 0) {
+      return Object.values(fieldErrors).join('. ')
+    }
+    if (status === 401) return 'Tu sesión ha expirado. Vuelve a iniciar sesión.'
+    if (status === 403) return 'No tienes permisos para realizar esta operación.'
+    if (status === 404) {
+      const detail = String(data?.detail || data?.title || '')
+      if (/no static resource|not found/i.test(detail) || !detail) return 'Esta función no está disponible en este momento.'
+      return 'No se encontró la información solicitada.'
+    }
+    if (status && status >= 500) return 'No pudimos completar la consulta. Intenta nuevamente en unos momentos.'
+    if (isNetworkError(e)) return 'No se pudo establecer comunicación con el servidor. Comprueba la conexión e inténtalo nuevamente.'
+    if (status === 400 || status === 409 || status === 422) {
+      const detail = data?.detail || data?.title
+      if (detail && !/exception|stacktrace|sql|org\.|java\./i.test(String(detail))) return String(detail)
+      return fallback
+    }
   }
-  return data.detail || data.title || fallback
+  return fallback
 }
 
 export const ESTADO_PEDIDO: Record<string, { label: string; badge: string }> = {

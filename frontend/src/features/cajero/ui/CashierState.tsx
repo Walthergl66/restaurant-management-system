@@ -21,16 +21,28 @@ export function CashierEmptyState({ title, description, icon }: { title: string;
   )
 }
 
-export function CashierErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function CashierErrorState({
+  title = 'No pudimos completar la consulta',
+  message,
+  onRetry,
+  retryLabel = 'Reintentar',
+}: {
+  title?: string
+  message: string
+  onRetry?: () => void
+  retryLabel?: string
+}) {
   return (
-    <div style={{ padding: 24, textAlign: 'center', color: '#B83232' }}>
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
-        <AlertCircle size={18} /> {message}
+    <div style={{ padding: 24, textAlign: 'center', color: '#66584B' }}>
+      <div style={{ display: 'inline-grid', placeItems: 'center', width: 52, height: 52, borderRadius: 16, background: '#FFF1F2', color: '#B83232', margin: '0 auto 10px' }}>
+        <AlertCircle size={24} />
       </div>
+      <div style={{ fontWeight: 800, color: '#211A14', fontSize: 15 }}>{title}</div>
+      <div style={{ marginTop: 6, fontSize: 13, color: '#66584B', maxWidth: 520, marginLeft: 'auto', marginRight: 'auto' }}>{message}</div>
       {onRetry && (
         <div style={{ marginTop: 12 }}>
           <button className="c-action-secondary" onClick={onRetry} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <RefreshCw size={15} /> Reintentar
+            <RefreshCw size={15} /> {retryLabel}
           </button>
         </div>
       )}
