@@ -368,6 +368,12 @@ se puede editar cuando quiera; **sin radio no hay límite**.
 | Fijar o quitar el radio | `PUT /api/v1/delivery/config-restaurante/cobertura` `{radioKm}` (`null` quita el límite) | `delivery:config-gestionar` |
 | Condiciones de entrega para el checkout | `GET /api/v1/clientes/entrega/condiciones` → `{recargoDomicilio, radioKm, origenLat, origenLng, metodosPagoHabilitados}` | `clientes:carrito-gestionar` |
 | ¿Se entrega en este punto del mapa? | `GET /api/v1/clientes/entrega/cobertura?lat=&lng=` → `{dentro, distanciaKm, radioKm}` | `clientes:carrito-gestionar` |
+| Ruta vial estimada para el checkout | `POST /api/v1/clientes/entrega/ruta` `{lat, lng}` → `{geometria, distanciaM, duracionS, origenLat, origenLng}` | `clientes:carrito-gestionar` |
+
+La ruta estimada usa la ubicación configurada del restaurante y el destino del cliente. ORS se consulta desde el
+backend y su geometría se conserva en caché; la clave no se expone al cliente. Si ORS no está configurado, no hay
+origen de restaurante o el proveedor no responde, la vista previa devuelve **503**; si el destino queda fuera de la
+zona activa, devuelve **422**. Esto no sustituye la validación de cobertura al crear y confirmar el domicilio.
 
 Reglas:
 
