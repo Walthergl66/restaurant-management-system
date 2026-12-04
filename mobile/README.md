@@ -136,12 +136,12 @@ El cliente dispone de tres pestañas: Menú, Carrito y Pedidos. El perfil es una
 
 El mesero (permiso `pedidos:crear`) entra directamente a su grupo de rutas `(waiter)`:
 
-1. **Seleccionar mesa.** Las mesas se agrupan en pestañas por **zona**, en el orden que define el
-   administrador en la web (las zonas sin mesas habilitadas no se muestran). Cada mesa se dibuja con
-   sus sillas según su capacidad y una mesa **ocupada** (`mesa.estado = OCUPADA`, mientras tenga una cuenta abierta) lleva un
-   check. Se actualiza cada 30 s y con *pull to refresh*. Una mesa ocupada sigue
-   siendo seleccionable: el pedido se suma a su cuenta. El ícono de perfil abre el panel con el
-   nombre, el correo y el rol, y el botón **Cerrar sesión**.
+1. **Mesas.** La cabecera muestra el logo vigente, un resumen del turno y el acceso al perfil. Las
+   mesas se agrupan en zonas en el orden que define el administrador; un resumen cuenta las mesas
+   libres, ocupadas y reservadas de la zona activa, y un mosaico compacto muestra el estado real que
+   entrega el backend. Se actualiza cada 30 s y con *pull to refresh*. Una mesa ocupada sigue
+   siendo seleccionable: el pedido se suma a su cuenta. El panel de perfil muestra nombre, correo,
+   rol y **Cerrar sesión**.
 2. **Pedido · Mesa N.** Pestañas de categoría, lista de productos con stepper −/+ (agrega sin
    personalización) y chevron para elegir extras e ingredientes. Una barra inferior muestra
    "N productos seleccionados · Ver pedido".
@@ -174,15 +174,15 @@ Muestra las comandas de `GET /comandas?activas=true` y se actualiza cada 8 s y c
 comandas pendientes nuevas vibra brevemente.
 
 - **Filtro por área** de preparación (Todas, Cocina, Barra…) y pestañas **Pendientes / Preparando / Listos**
-  con su contador.
-- Cada tarjeta indica el número de comanda, el origen (**Mesa N**, **Retiro**, **Domicilio** o *Pedido app*), el
-  área, el código del pedido y las líneas con extras, ingredientes removidos y observaciones.
+  con su contador. En la pestaña del mesero, la cabecera también resume cuántas comandas están pendientes.
+- Cada tarjeta destaca mesa u origen, estado, área y código del pedido; muestra las líneas con extras,
+  ingredientes removidos y observaciones.
 - Acciones: **Preparar**, **Listo** (desde Pendiente encadena preparación y listo) y **Enterado** para las
   comandas de **cancelación** (aviso de que una anulación aprobada cambia lo que se preparaba), que se muestran
   primero y en rojo.
 - Si una acción falla (por ejemplo, sin conexión) se avisa y la tarjeta no cambia: el backend es la fuente de verdad.
 - La pantalla es la misma para el rol COCINA (con perfil y cierre de sesión) y para la pestaña Cocina del
-  mesero. *Pendiente:* contador de pendientes en el ícono de la pestaña.
+  mesero.
 
 ## Mostrador: entrega de pedidos listos
 
@@ -196,6 +196,8 @@ Pantalla compartida donde se entrega lo que cocina ya dejó listo. Se llama **Li
 
 - Cada tarjeta muestra el código, "Mesa N", "Retiro · nombre" o "Domicilio · nombre" y las líneas del pedido. Antes
   de registrar la entrega o el envío se pide confirmación.
+- En la app del mesero, filtros por **Todos / Mesas / Recoger / Domicilio** ayudan a encontrar el siguiente pedido;
+  los contadores corresponden a los pedidos cargados y las acciones conservan las reglas de entrega existentes.
 - La entrega de retiro **no lleva PIN** (el cliente está presente), pero **solo se entrega pagado**: mientras no se
   cobre en caja la tarjeta muestra "Por cobrar en caja" en lugar del botón (`pagado` de `GET /clientes/operacion/pedidos`;
   el backend responde 422 si se intenta entregar sin pagar).
@@ -213,8 +215,8 @@ Pantalla compartida donde se entrega lo que cocina ya dejó listo. Se llama **Li
 ### Efectivo de los repartidores (mesero, solo lectura)
 
 Con el permiso `pagos:rendiciones-ver` el mesero ve la pestaña **Efectivo**: lo que cada repartidor cobró contra entrega y
-aún no rinde al cajero, con el total (`GET /cobros/rendiciones/pendientes`; se actualiza cada 20 s). Es solo lectura: el cajero
-recibe el dinero desde la web (*Cobros de la app*).
+aún no rinde al cajero, agrupado por repartidor y pedido, con el total (`GET /cobros/rendiciones/pendientes`; se actualiza
+cada 20 s). Es solo lectura: el cajero recibe el dinero desde la web (*Cobros de la app*).
 
 ## Pedido a domicilio (cliente)
 
