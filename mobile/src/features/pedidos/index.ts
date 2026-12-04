@@ -31,5 +31,6 @@ export type {
   Page,
   PedidoCliente,
   PinEntrega,
+  RutaPreviaEntrega,
   SeguimientoEntrega,
 } from './types'
