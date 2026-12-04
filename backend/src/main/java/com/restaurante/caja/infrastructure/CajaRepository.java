@@ -24,4 +24,10 @@ public interface CajaRepository extends JpaRepository<Caja, Long> {
     List<Caja> findAllByOrderByAbiertaAtDesc();
 
     Page<Caja> findAllByOrderByAbiertaAtDesc(Pageable pageable);
+
+    Optional<Caja> findFirstByEstadoOrderByCerradaAtDesc(EstadoCaja estado);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Caja c WHERE c.id = :id AND c.estado = com.restaurante.caja.domain.EstadoCaja.CERRADA")
+    Optional<Caja> findCerradaByIdParaActualizar(@Param("id") Long id);
 }

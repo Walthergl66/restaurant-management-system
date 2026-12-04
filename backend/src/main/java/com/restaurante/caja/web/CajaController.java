@@ -7,6 +7,7 @@ import com.restaurante.caja.web.dto.ArqueoResponse;
 import com.restaurante.caja.web.dto.CajaResponse;
 import com.restaurante.caja.web.dto.CierreRequest;
 import com.restaurante.caja.web.dto.EgresoRequest;
+import com.restaurante.caja.web.dto.FondoSugeridoResponse;
 import com.restaurante.caja.web.dto.IngresoManualRequest;
 import com.restaurante.caja.web.dto.MovimientoResponse;
 import com.restaurante.caja.web.dto.PreCierreResponse;
@@ -99,12 +100,19 @@ public class CajaController {
         return cajaService.movimientos(id);
     }
 
+    @GetMapping("/fondo-sugerido")
+    @PreAuthorize("hasAuthority('" + PermisoCodigo.CAJA_APERTURA + "')")
+    @Operation(summary = "Obtiene el fondo sugerido para la pr?xima apertura de caja")
+    public FondoSugeridoResponse fondoSugerido() {
+        return cajaService.fondoSugerido();
+    }
+
     @PostMapping("/apertura")
     @PreAuthorize("hasAuthority('" + PermisoCodigo.CAJA_APERTURA + "')")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Abre una caja (solo una a la vez)")
     public CajaResponse apertura(@Valid @RequestBody AperturaRequest request) {
-        return cajaService.apertura(Money.of(request.montoInicial()));
+        return cajaService.apertura(Money.of(request.montoInicial()), request.ajusteMotivo());
     }
 
     @PostMapping("/{id}/egresos")
@@ -149,6 +157,8 @@ public class CajaController {
     @PreAuthorize("hasAuthority('" + PermisoCodigo.CAJA_CIERRE + "')")
     @Operation(summary = "Cierra la caja conciliando el monto real")
     public CajaResponse cierre(@PathVariable Long id, @Valid @RequestBody CierreRequest request) {
-        return cajaService.cierre(id, Money.of(request.montoReal()));
+        Money retiro = request.retiroRecaudacion() == null ? null : Money.of(request.retiroRecaudacion());
+        Money fondo = request.fondoRestante() == null ? null : Money.of(request.fondoRestante());
+        return cajaService.cierre(id, Money.of(request.montoReal()), retiro, fondo);
     }
 }

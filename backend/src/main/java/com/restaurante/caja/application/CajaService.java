@@ -15,8 +15,10 @@ import com.restaurante.caja.web.dto.ArqueoDenominacionRequest;
 import com.restaurante.caja.web.dto.ArqueoRequest;
 import com.restaurante.caja.web.dto.ArqueoResponse;
 import com.restaurante.caja.web.dto.CajaResponse;
+import com.restaurante.caja.web.dto.FondoSugeridoResponse;
 import com.restaurante.caja.web.dto.MovimientoResponse;
 import com.restaurante.caja.web.dto.PreCierreResponse;
+import com.restaurante.configuracion.Parametros;
 import com.restaurante.shared.domain.Money;
 import com.restaurante.shared.domain.exception.BusinessRuleException;
 import com.restaurante.shared.domain.exception.NotFoundException;
@@ -27,6 +29,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -34,29 +37,127 @@ import java.util.Optional;
 /**
  * Caja del establecimiento (RF-32 a RF-35): apertura, movimientos (ingresos
  * por cobros y egresos manuales) y cierre conciliado con diferencia. Una sola
- * caja abierta a la vez (índice único parcial en la base) y {@code @Version}
- * optimista contra cierres simultáneos.
+ * caja abierta a la vez (?ndice ?nico parcial en la base) y {@code @Version}
+ * optimista contra cierres simult?neos.
  */
 @Service
 @Transactional
 public class CajaService implements Cajas {
 
+    private static final String CFG_FONDO_PREDETERMINADO = "caja.fondo_predeterminado";
+    private static final String CFG_ARRASTRE_AUTOMATICO = "caja.arrastre_automatico";
+    private static final String CFG_PERMITIR_AJUSTE_APERTURA = "caja.permitir_ajuste_apertura";
+    private static final String CFG_SUGERIR_RETIRO_CIERRE = "caja.sugerir_retiro_cierre";
+    private static final BigDecimal FONDO_PREDETERMINADO_DEFAULT = new BigDecimal("20.00");
+
     private final CajaRepository cajaRepository;
     private final MovimientoCajaRepository movimientoRepository;
     private final ArqueoCajaRepository arqueoRepository;
+    private final Parametros parametros;
 
-    public CajaService(CajaRepository cajaRepository, MovimientoCajaRepository movimientoRepository, ArqueoCajaRepository arqueoRepository) {
+    public CajaService(CajaRepository cajaRepository, MovimientoCajaRepository movimientoRepository,
+                       ArqueoCajaRepository arqueoRepository, Parametros parametros) {
         this.cajaRepository = cajaRepository;
         this.movimientoRepository = movimientoRepository;
         this.arqueoRepository = arqueoRepository;
+        this.parametros = parametros;
     }
 
     public CajaResponse apertura(Money aperturaInicial) {
+        return apertura(aperturaInicial, null);
+    }
+
+    public CajaResponse apertura(Money aperturaInicial, String ajusteMotivo) {
         cajaRepository.findByEstado(EstadoCaja.ABIERTA).ifPresent(c -> {
             throw new BusinessRuleException("Ya existe una caja abierta (id " + c.getId() + ")");
         });
-        Caja caja = cajaRepository.save(new Caja(aperturaInicial, usuarioActual()));
-        return CajaResponse.from(caja);
+        FondoSugeridoResponse sugerido = calcularFondoSugerido();
+
+        Caja turnoAnterior = null;
+        if (sugerido.turnoAnteriorId() != null) {
+            turnoAnterior = cajaRepository.findCerradaByIdParaActualizar(sugerido.turnoAnteriorId()).orElse(null);
+        }
+
+        BigDecimal montoSugerido = sugerido.montoSugerido();
+        Money montoSugeridoMoney = montoSugerido == null ? null : Money.of(montoSugerido);
+        boolean hayAjuste = montoSugeridoMoney != null && aperturaInicial.compareTo(montoSugeridoMoney) != 0;
+
+        if (hayAjuste) {
+            if (!sugerido.permiteAjuste()) {
+                throw new BusinessRuleException("El ajuste del fondo inicial no est? permitido por configuraci?n");
+            }
+            if (ajusteMotivo == null || ajusteMotivo.isBlank()) {
+                throw new BusinessRuleException("Debe indicar un motivo para ajustar el fondo inicial sugerido");
+            }
+        }
+
+        Caja caja = new Caja(aperturaInicial, usuarioActual());
+        caja.registrarOrigenFondo(
+                montoSugeridoMoney,
+                sugerido.origen(),
+                sugerido.turnoAnteriorId(),
+                hayAjuste ? montoSugeridoMoney : null,
+                hayAjuste ? ajusteMotivo.trim() : null);
+        Caja guardada = cajaRepository.save(caja);
+        return CajaResponse.from(guardada);
+    }
+
+    @Transactional(readOnly = true)
+    public FondoSugeridoResponse fondoSugerido() {
+        return calcularFondoSugerido();
+    }
+
+    private FondoSugeridoResponse calcularFondoSugerido() {
+        BigDecimal fondoPredeterminado = obtenerFondoPredeterminado();
+        boolean arrastre = obtenerBoolean(CFG_ARRASTRE_AUTOMATICO, true);
+        boolean permiteAjuste = obtenerBoolean(CFG_PERMITIR_AJUSTE_APERTURA, true);
+
+        Optional<Caja> ultimoCierre = cajaRepository.findFirstByEstadoOrderByCerradaAtDesc(EstadoCaja.CERRADA);
+        if (arrastre && ultimoCierre.isPresent()) {
+            Caja anterior = ultimoCierre.get();
+            if (anterior.getFondoRestante() != null) {
+                return new FondoSugeridoResponse(
+                        anterior.getFondoRestante().getAmount(),
+                        "TURNO_ANTERIOR",
+                        anterior.getId(),
+                        fondoPredeterminado,
+                        anterior.getCerradaAt(),
+                        permiteAjuste);
+            }
+        }
+        if (fondoPredeterminado != null) {
+            return new FondoSugeridoResponse(
+                    fondoPredeterminado,
+                    "PREDETERMINADO",
+                    ultimoCierre.map(Caja::getId).orElse(null),
+                    fondoPredeterminado,
+                    ultimoCierre.map(Caja::getCerradaAt).orElse(null),
+                    permiteAjuste);
+        }
+        return new FondoSugeridoResponse(
+                null,
+                "MANUAL",
+                ultimoCierre.map(Caja::getId).orElse(null),
+                null,
+                ultimoCierre.map(Caja::getCerradaAt).orElse(null),
+                true);
+    }
+
+    private BigDecimal obtenerFondoPredeterminado() {
+        return parametros.obtener(CFG_FONDO_PREDETERMINADO)
+                .filter(v -> !v.isBlank())
+                .map(v -> {
+                    try { return new BigDecimal(v.trim()); }
+                    catch (NumberFormatException e) { return FONDO_PREDETERMINADO_DEFAULT; }
+                })
+                .filter(v -> v.compareTo(BigDecimal.ZERO) >= 0)
+                .orElse(FONDO_PREDETERMINADO_DEFAULT);
+    }
+
+    private boolean obtenerBoolean(String clave, boolean defecto) {
+        return parametros.obtener(clave)
+                .map(v -> "true".equalsIgnoreCase(v.trim()) || "1".equals(v.trim()))
+                .orElse(defecto);
     }
 
     public MovimientoResponse egreso(Long cajaId, String concepto, Money monto, String metodo) {
@@ -72,10 +173,38 @@ public class CajaService implements Cajas {
     }
 
     public CajaResponse cierre(Long id, Money montoReal) {
+        return cierre(id, montoReal, null, null);
+    }
+
+    public CajaResponse cierre(Long id, Money montoReal, Money retiroRecaudacion, Money fondoRestante) {
         Caja caja = cargarBloqueada(id);
+        if (caja.getEstado() != EstadoCaja.ABIERTA) {
+            throw new BusinessRuleException("La caja ya est? cerrada");
+        }
         Money esperado = calcularEsperado(caja);
-        caja.cerrar(montoReal, esperado, usuarioActual());
+
+        Money retiro = retiroRecaudacion != null ? retiroRecaudacion : Money.ZERO;
+        Money restante = fondoRestante != null ? fondoRestante : montoReal.subtract(retiro);
+
+        if (retiro.isLessThan(Money.ZERO) || restante.isLessThan(Money.ZERO)) {
+            throw new BusinessRuleException("El retiro y el fondo restante no pueden ser negativos");
+        }
+        // Validaci?n de consistencia: contado = retiro + fondo restante
+        if (retiro.add(restante).compareTo(montoReal) != 0) {
+            throw new BusinessRuleException("El efectivo contado debe ser igual al retiro de recaudaci?n m?s el fondo restante");
+        }
+        if (retiro.isGreaterThan(montoReal)) {
+            throw new BusinessRuleException("El retiro de recaudaci?n no puede ser mayor que el efectivo contado");
+        }
+
+        caja.cerrar(montoReal, esperado, usuarioActual(), retiro, restante);
         cajaRepository.save(caja);
+
+        if (retiro.isGreaterThan(Money.ZERO)) {
+            // Movimiento auditable post-conteo. No afecta el cierreEsperado ya persistido.
+            movimientoRepository.save(new MovimientoCaja(caja.getId(), "EGRESO", "Retiro de recaudaci?n al cierre", retiro, "EFECTIVO", null, false));
+        }
+
         return CajaResponse.from(caja);
     }
 
@@ -147,13 +276,13 @@ public class CajaService implements Cajas {
     }
 
     @Override
-    public void registrarIngreso(Long cajaId, String concepto, java.math.BigDecimal monto,
+    public void registrarIngreso(Long cajaId, String concepto, BigDecimal monto,
                                  String metodo, Long pagoId) {
         registrarIngreso(cajaId, concepto, Money.of(monto), metodo, pagoId, metodoAfectaEfectivo(metodo));
     }
 
     @Override
-    public void registrarIngreso(Long cajaId, String concepto, java.math.BigDecimal monto,
+    public void registrarIngreso(Long cajaId, String concepto, BigDecimal monto,
                                  String metodo, Long pagoId, boolean afectaEfectivo) {
         registrarIngreso(cajaId, concepto, Money.of(monto), metodo, pagoId, afectaEfectivo);
     }
@@ -181,10 +310,6 @@ public class CajaService implements Cajas {
                 .orElseThrow(() -> new NotFoundException("Caja " + id + " no encontrada"));
     }
 
-    /** A-02: lecturas para mutar o cerrar la caja bloquean la fila. Un egreso,
-     *  ingreso o cierre concurrente espera y vuelve a leer el estado: el que
-     *  cierra primero deja la caja CERRADA y el movimiento posterior se rechaza,
-     *  de modo que no quedan movimientos fuera de la conciliación calculada. */
     private Caja cargarBloqueada(Long id) {
         return cajaRepository.findByIdParaActualizar(id)
                 .orElseThrow(() -> new NotFoundException("Caja " + id + " no encontrada"));
@@ -193,15 +318,7 @@ public class CajaService implements Cajas {
     private Caja cargarAbiertaBloqueada(Long id) {
         Caja caja = cargarBloqueada(id);
         if (caja.getEstado() != EstadoCaja.ABIERTA) {
-            throw new BusinessRuleException("La caja " + id + " está cerrada");
-        }
-        return caja;
-    }
-
-    private Caja cargarAbierta(Long id) {
-        Caja caja = cargar(id);
-        if (caja.getEstado() != EstadoCaja.ABIERTA) {
-            throw new BusinessRuleException("La caja " + id + " está cerrada");
+            throw new BusinessRuleException("La caja " + id + " est? cerrada");
         }
         return caja;
     }
@@ -217,7 +334,12 @@ public class CajaService implements Cajas {
                 caja.getAbiertaPor(),
                 caja.getCerradaPor(),
                 caja.getAbiertaAt(),
-                caja.getCerradaAt());
+                caja.getCerradaAt(),
+                caja.getRetiroRecaudacion() == null ? null : caja.getRetiroRecaudacion().getAmount(),
+                caja.getFondoRestante() == null ? null : caja.getFondoRestante().getAmount(),
+                caja.getFondoSugerido() == null ? null : caja.getFondoSugerido().getAmount(),
+                caja.getFondoOrigen(),
+                caja.getTurnoAnteriorId());
     }
 
     private MovimientoResponse tipoMovimiento(MovimientoCaja m) {
@@ -225,8 +347,6 @@ public class CajaService implements Cajas {
                 m.getId(), m.getCajaId(), m.getTipo(), m.getConcepto(),
                 m.getMonto().getAmount(), m.getMetodo(), m.getPagoId(), m.isAfectaEfectivo(), m.getCreatedAt());
     }
-
-
 
     public ArqueoResponse registrarArqueo(Long cajaId, ArqueoRequest request) {
         Caja caja = cargarAbiertaBloqueada(cajaId);
@@ -270,7 +390,6 @@ public class CajaService implements Cajas {
         return ArqueoResponse.from(arqueoRepository.save(arqueo));
     }
 
-
     @Transactional(readOnly = true)
     public PreCierreResponse preCierre(Long cajaId) {
         Caja caja = cargar(cajaId);
@@ -278,6 +397,7 @@ public class CajaService implements Cajas {
         Money ingresos = Money.ZERO;
         Money egresos = Money.ZERO;
         for (MovimientoCaja m : movs) {
+            if (!m.isAfectaEfectivo()) continue;
             if ("INGRESO".equals(m.getTipo())) ingresos = ingresos.add(m.getMonto());
             else egresos = egresos.add(m.getMonto());
         }
@@ -293,6 +413,7 @@ public class CajaService implements Cajas {
         return new PreCierreResponse(caja.getId(), caja.getAperturaInicial().getAmount(),
                 ingresos.getAmount(), egresos.getAmount(), esperado.getAmount(), advertencias, bloqueos);
     }
+
     @Transactional(readOnly = true)
     public List<ArqueoResponse> arqueos(Long cajaId) {
         cargar(cajaId);
@@ -308,6 +429,7 @@ public class CajaService implements Cajas {
         }
         return total;
     }
+
     private String blankToNull(String s) {
         return (s == null || s.isBlank()) ? null : s.trim();
     }

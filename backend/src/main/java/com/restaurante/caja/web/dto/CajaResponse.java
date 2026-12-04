@@ -17,7 +17,14 @@ public record CajaResponse(
         String abiertaPor,
         String cerradaPor,
         Instant abiertaAt,
-        Instant cerradaAt) {
+        Instant cerradaAt,
+        BigDecimal retiroRecaudacion,
+        BigDecimal fondoRestante,
+        BigDecimal fondoSugerido,
+        String fondoOrigen,
+        Long turnoAnteriorId,
+        BigDecimal ajusteAperturaMontoSugerido,
+        String ajusteAperturaMotivo) {
 
     public static CajaResponse from(Caja caja) {
         return new CajaResponse(
@@ -31,7 +38,14 @@ public record CajaResponse(
                 caja.getAbiertaPor(),
                 caja.getCerradaPor(),
                 caja.getAbiertaAt(),
-                caja.getCerradaAt());
+                caja.getCerradaAt(),
+                caja.getRetiroRecaudacion() == null ? null : caja.getRetiroRecaudacion().getAmount(),
+                caja.getFondoRestante() == null ? null : caja.getFondoRestante().getAmount(),
+                caja.getFondoSugerido() == null ? null : caja.getFondoSugerido().getAmount(),
+                caja.getFondoOrigen(),
+                caja.getTurnoAnteriorId(),
+                caja.getAjusteAperturaMontoSugerido() == null ? null : caja.getAjusteAperturaMontoSugerido().getAmount(),
+                caja.getAjusteAperturaMotivo());
     }
 
     public static CajaResponse from(CajaResumen resumen) {
@@ -39,6 +53,9 @@ public record CajaResponse(
                 resumen.id(), resumen.estado(), resumen.aperturaInicial(),
                 resumen.cierreEsperado(), resumen.cierreReal(), resumen.diferencia(),
                 null, resumen.abiertaPor(), resumen.cerradaPor(),
-                resumen.abiertaAt(), resumen.cerradaAt());
+                resumen.abiertaAt(), resumen.cerradaAt(),
+                resumen.retiroRecaudacion(), resumen.fondoRestante(),
+                resumen.fondoSugerido(), resumen.fondoOrigen(), resumen.turnoAnteriorId(),
+                null, null);
     }
 }
