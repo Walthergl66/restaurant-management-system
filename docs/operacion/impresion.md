@@ -128,7 +128,7 @@ La sentencia se comprobó con `BEGIN ... ROLLBACK` en la base de desarrollo (sin
 
 1. Instalar Node 24 o superior en el PC de la impresora.
 2. Instalar la impresora en Windows y anotar su nombre exacto (Configuración > Impresoras) o su puerto COM.
-3. Desde la web, con un usuario administrador, crear la cuenta del agente con el rol **IMPRESION** (por ejemplo, usuario `caja-impresion`) y una clave segura.
+3. Generar la clave del agente (una sola vez): `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Quien administra el backend la define como `AGENTE_IMPRESION_CLAVE` en `backend/.env` y reinicia el backend; la misma clave va como `AGENTE_CLAVE` en el `.env` del agente. Se comparte por un canal privado, nunca por git. No hace falta crear ningún usuario: el rol técnico `IMPRESION` no se puede asignar desde el panel.
 4. En la carpeta `print-agent/`: `npm ci`, copiar `.env.example` a `.env` y completarlo.
 5. Probar con `npm start`; debe mostrar "Agente de impresión iniciado". Detener con Ctrl+C (termina la impresión en curso).
 
@@ -137,7 +137,8 @@ La sentencia se comprobó con `BEGIN ... ROLLBACK` en la base de desarrollo (sin
 | Variable | Descripción | Defecto |
 | --- | --- | --- |
 | `BACKEND_URL` | URL base del backend, sin barra final | requerida |
-| `AGENTE_USUARIO`, `AGENTE_CLAVE` | Cuenta del rol IMPRESION | requeridas |
+| `AGENTE_CLAVE` | Clave del agente (= `AGENTE_IMPRESION_CLAVE` del backend); se envía en `X-Agente-Clave`, sin iniciar sesión | requerida |
+| `AGENTE_USUARIO` | Opcional (modo anterior): inicia sesión con esa cuenta y `AGENTE_CLAVE` es su contraseña | opcional |
 | `SONDEO_MS` | Intervalo de consulta | `3000` |
 | `REINTENTO_MS` | Espera local antes de reintentar una orden fallida | `5000` |
 | `HTTP_TIMEOUT_MS` | Tope de cada llamada al backend | `10000` |
@@ -169,7 +170,8 @@ Para detenerlo, finalizar la tarea desde el Programador de tareas. Esta configur
 - **Impresora apagada o desconectada** (*pendiente de verificar con la impresora real*): el agente registra "Falló la impresión: ..." y reintenta cada 5 s; al encender la impresora la orden sale sola. Tras 3 intentos fallidos el backend la marca como fallida y la web muestra "No se imprimió"; se recupera con **Reimprimir**.
 - **Sin papel o tapa abierta** (*pendiente de verificar con la impresora real*): igual que el caso anterior; poner papel y, si ya se agotaron los intentos, pulsar **Reimprimir** en la web. Pendiente de validar con hardware si la impresora informa este estado al driver.
 - **Riesgo conocido (impresora apagada)**: con la cola RAW del spooler de Windows, `WritePrinter` suele aceptar el trabajo aunque la impresora USB esté apagada; el agente lo confirmaría como `ENVIADO` y la web no avisaría (el ticket saldría al encender la impresora o se perdería si se purga la cola). Si al verificar ocurre esto, comprobar el estado de la impresora antes y después de enviar (`Get-Printer`: `PrinterStatus`, `WorkOffline`) o seguir el trabajo con `Get-PrintJob` hasta que salga de la cola, y fallar si no se imprime.
-- **"Login rechazado" o "el servidor limita los intentos de inicio de sesión"**: tras un login fallido el agente no vuelve a intentarlo antes de 30 s, luego 60 s, 120 s... hasta 5 min (se reinicia con un login correcto), para no agotar el límite de logins por IP del backend (5 por minuto) que comparte con el personal. "Login rechazado (HTTP 401/403)" indica clave incorrecta o cuenta inactiva; "limita los intentos" (HTTP 429) indica que el límite del backend está agotado y se resuelve solo. Revisar `AGENTE_USUARIO` y `AGENTE_CLAVE`, y que la cuenta tenga el rol IMPRESION y esté activa. El token vence cada hora y el agente lo renueva solo; si el error persiste, probablemente cambió la clave.
+- **"Clave de agente rechazada (HTTP 401/403)"**: `AGENTE_CLAVE` no coincide con `AGENTE_IMPRESION_CLAVE` del backend, el backend no la tiene definida (o tiene menos de 32 caracteres: el filtro la ignora y lo avisa en su log) o no se reinició después de definirla. Con la clave el agente no inicia sesión, no hay token que renovar ni límite de logins; la clave no vence, y si se filtra se rota cambiándola en el backend y en el agente.
+- **"Login rechazado" o "el servidor limita los intentos de inicio de sesión"** (solo en el modo anterior, con `AGENTE_USUARIO`): tras un login fallido el agente no vuelve a intentarlo antes de 30 s, luego 60 s, 120 s... hasta 5 min (se reinicia con un login correcto), para no agotar el límite de logins por IP del backend (5 por minuto) que comparte con el personal. "Login rechazado (HTTP 401/403)" indica clave incorrecta o cuenta inactiva; "limita los intentos" (HTTP 429) indica que el límite del backend está agotado y se resuelve solo. Revisar `AGENTE_USUARIO` y `AGENTE_CLAVE`, y que la cuenta tenga el rol IMPRESION y esté activa. El token vence cada hora y el agente lo renueva solo; si el error persiste, probablemente cambió la clave.
 - **Backend caído**: el log muestra "No se pudo consultar el backend"; el agente no se cierra y continúa cuando el backend vuelve. Revisar `BACKEND_URL` y la red.
 - **"No hay impresora configurada para el área ..."**: definir `IMPRESORA_POR_DEFECTO` (o agregar el área en `AREAS` con nombre idéntico) y reiniciar el agente.
 - **Comanda "No se imprimió" en la web**: confirmar que el agente esté en ejecución (tarea programada y `agente.log`), que la impresora esté encendida y con papel, y pulsar **Reimprimir**.

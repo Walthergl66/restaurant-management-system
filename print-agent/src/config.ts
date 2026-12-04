@@ -6,7 +6,9 @@ export interface DestinoImpresora {
 
 export interface Config {
   backendUrl: string;
-  usuario: string;
+  /** Cuenta del agente. Opcional: sin ella, `clave` se usa como clave de agente (X-Agente-Clave), sin iniciar sesión. */
+  usuario?: string;
+  /** Contraseña de `usuario`, o la clave de agente si no hay usuario. */
   clave: string;
   sondeoMs: number;
   reintentoMs: number;
@@ -67,7 +69,7 @@ export function leerConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   return {
     backendUrl: requerida(env, 'BACKEND_URL').replace(/\/+$/, ''),
-    usuario: requerida(env, 'AGENTE_USUARIO'),
+    usuario: env.AGENTE_USUARIO?.trim() || undefined,
     clave: requerida(env, 'AGENTE_CLAVE'),
     sondeoMs: entero(env, 'SONDEO_MS', 3000),
     reintentoMs: entero(env, 'REINTENTO_MS', 5000),

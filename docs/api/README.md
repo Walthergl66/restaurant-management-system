@@ -101,6 +101,7 @@ Mesas (`/api/v1/mesas`):
 - Cada comanda incluye, además de sus líneas: `mesaNumero` (solo en pedidos de salón), `canal`
   (`SALON` o `APP`) y `entrega` (`RETIRAR` o `DOMICILIO`, solo en pedidos de la app). Los campos nulos se
   omiten del JSON.
+- **Autenticación del agente de impresión:** además del JWT de un usuario con `comandas:ver`, el agente puede enviar el encabezado `X-Agente-Clave` con el valor de `AGENTE_IMPRESION_CLAVE` (32+ caracteres, sin usuario ni sesión). La clave autentica a `agente-impresion` con la única autoridad `comandas:ver` y **solo** en `GET /comandas/impresion/pendientes` y `POST /comandas/impresion/{id}/enviado|error`; en cualquier otra ruta, o con una clave incorrecta o ausente, responde 401. Sin `AGENTE_IMPRESION_CLAVE` (o con menos de 32 caracteres) el encabezado se ignora.
 - `GET /api/v1/comandas/impresion/pendientes` (`comandas:ver`): órdenes de impresión para el agente local. Además de
   `{id, pedidoCodigo, numeroComanda, areaId, areaNombre, evento, intentos, creadaAt}`, cada orden trae el contenido del
   ticket: `tipo` (`ORDEN` o `CANCELACION`), `canal` (`SALON` o `APP`), `mesaNumero` (solo salón), `entrega` (`RETIRAR` o

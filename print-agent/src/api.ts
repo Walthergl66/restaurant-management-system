@@ -8,7 +8,8 @@ export interface ApiBackend {
 
 export interface OpcionesApi {
   baseUrl: string;
-  usuario: string;
+  /** Con usuario: login + JWT. Sin usuario: `clave` va como X-Agente-Clave en cada llamada (sin sesión). */
+  usuario?: string;
   clave: string;
   fetch?: typeof fetch;
   /** Tope de cada llamada HTTP (por defecto 10 s). */
@@ -23,7 +24,10 @@ const MOTIVO_MAX = 500; // límite de ErrorImpresionRequest
 const ESPERA_LOGIN_INICIAL_MS = 30_000;
 const ESPERA_LOGIN_MAX_MS = 300_000;
 
-/** Cliente del backend con login propio y re-login automático ante 401 (el token dura 1 h). */
+/**
+ * Cliente del backend. Con `usuario` inicia sesión y renueva el token ante 401 (dura 1 h). Sin `usuario` se identifica
+ * con la clave de agente en el encabezado X-Agente-Clave: no hay login, token ni vencimiento.
+ */
 export function crearApi(op: OpcionesApi): ApiBackend {
   const http = op.fetch ?? fetch;
   const timeoutMs = op.timeoutMs ?? 10_000;
@@ -61,7 +65,26 @@ export function crearApi(op: OpcionesApi): ApiBackend {
     loginBloqueadoHasta = 0;
   }
 
+  async function llamarConClave(metodo: string, ruta: string, cuerpo?: unknown): Promise<Response> {
+    const r = await http(`${op.baseUrl}${ruta}`, {
+      method: metodo,
+      headers: {
+        'X-Agente-Clave': op.clave,
+        ...(cuerpo !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (r.status === 401 || r.status === 403) {
+      throw new Error(
+        `Clave de agente rechazada (HTTP ${r.status}): AGENTE_CLAVE debe ser igual a AGENTE_IMPRESION_CLAVE del backend`);
+    }
+    if (!r.ok) throw new Error(`${metodo} ${ruta} respondió HTTP ${r.status}`);
+    return r;
+  }
+
   async function llamar(metodo: string, ruta: string, cuerpo?: unknown): Promise<Response> {
+    if (!op.usuario) return llamarConClave(metodo, ruta, cuerpo);
     const enviar = () =>
       http(`${op.baseUrl}${ruta}`, {
         method: metodo,

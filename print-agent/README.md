@@ -22,7 +22,8 @@ Otros scripts: `npm test` (pruebas), `npm run typecheck`.
 | Variable | Descripción | Defecto |
 | --- | --- | --- |
 | `BACKEND_URL` | URL base del backend, sin barra final | requerida |
-| `AGENTE_USUARIO` / `AGENTE_CLAVE` | Cuenta con el rol `IMPRESION` | requeridas |
+| `AGENTE_CLAVE` | Clave del agente: igual a `AGENTE_IMPRESION_CLAVE` del backend (32+ caracteres). El agente la envía en el encabezado `X-Agente-Clave`; no inicia sesión | requerida |
+| `AGENTE_USUARIO` | Opcional (modo anterior): si se define, el agente inicia sesión con esa cuenta y `AGENTE_CLAVE` es su contraseña | opcional |
 | `SONDEO_MS` | Cada cuánto consulta pendientes | `3000` |
 | `REINTENTO_MS` | Espera local antes de reintentar una orden que falló | `5000` |
 | `IMPRESORA_POR_DEFECTO` | JSON `{ "tipo": "usb" \| "com", "valor": "..." }`: impresora general para cualquier área | requerida si no hay `AREAS` |

@@ -28,3 +28,15 @@ test('impresoraPorDefectoMalFormadaFalla', () => {
     /IMPRESORA_POR_DEFECTO necesita tipo "usb" o "com" y un valor/,
   );
 });
+
+test('sinAgenteUsuarioLaConfigEsValidaYUsaLaClave', () => {
+  const { AGENTE_USUARIO: _omitido, ...sinUsuario } = base;
+  const c = leerConfig({ ...sinUsuario, IMPRESORA_POR_DEFECTO: general });
+  assert.equal(c.usuario, undefined);
+  assert.equal(c.clave, 'c');
+});
+
+test('sinAgenteClaveFalla', () => {
+  const { AGENTE_CLAVE: _omitida, ...sinClave } = base;
+  assert.throws(() => leerConfig({ ...sinClave, IMPRESORA_POR_DEFECTO: general }), /AGENTE_CLAVE/);
+});
