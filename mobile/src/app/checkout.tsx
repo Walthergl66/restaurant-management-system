@@ -391,7 +391,8 @@ export default function CheckoutScreen() {
                       </View>
                     </View>
                   )}
-                </View>                {(esDomicilio || (!domicilioDisponible && condiciones?.tipoCobertura !== 'DESACTIVADA')) ? (
+                </View>
+                {(esDomicilio || (!domicilioDisponible && condiciones?.tipoCobertura !== 'DESACTIVADA')) ? (
                   <View style={styles.section}>
                     <Text style={styles.sectionTitle}>{esDomicilio ? '¿A dónde lo llevamos?' : 'Comprueba tu dirección de entrega'}</Text>
                     <Text style={styles.sectionHint}>Busca tu dirección, marca el punto y confirma la ubicación.</Text>
