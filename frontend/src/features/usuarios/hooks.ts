@@ -3,7 +3,7 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { queryClient } from '@/shared/api/queryClient'
 import { errMsg } from '@/shared/lib/utils'
-import { listarUsuarios, listarTaxonomiaRoles, listarPermisos, eliminarUsuario, cambiarEstadoUsuario, crearUsuario, actualizarUsuario } from './api'
+import { listarUsuarios, listarTaxonomiaRoles, listarPermisos, eliminarUsuario, cambiarEstadoUsuario, crearUsuario, actualizarUsuario, cambiarPasswordUsuario } from './api'
 import type { ActualizarUsuarioPayload, CrearUsuarioPayload, PermisoDto, RolDto, TaxonomiaRolesDto, UsuarioAdminResponse } from './types'
 
 export function useUsuarios() {
@@ -83,5 +83,16 @@ export function useActualizarUsuario(opts: { onSaved?: () => void } = {}) {
       opts.onSaved?.()
     },
     onError: (e: unknown) => toast.error(errMsg(e, 'Error')),
+  })
+}
+
+export function useCambiarPasswordUsuario(opts: { onSaved?: () => void } = {}) {
+  return useMutation<void, unknown, { id: number; nuevaPassword: string }>({
+    mutationFn: ({ id, nuevaPassword }) => cambiarPasswordUsuario(id, nuevaPassword),
+    onSuccess: () => {
+      toast.success('Contraseña actualizada. Las sesiones abiertas de esa cuenta se cerraron.')
+      opts.onSaved?.()
+    },
+    onError: (e: unknown) => toast.error(errMsg(e, 'No se pudo cambiar la contraseña')),
   })
 }

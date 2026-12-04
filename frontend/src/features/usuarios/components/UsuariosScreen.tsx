@@ -1,9 +1,10 @@
 'use client'
 import { useState } from 'react'
-import { Plus, Pencil, Trash2, Shield, UserCheck, UserX } from 'lucide-react'
+import { Plus, Pencil, Trash2, Shield, UserCheck, UserX, KeyRound } from 'lucide-react'
 import { useUsuarios, useRoles, useTaxonomiaRoles, useEliminarUsuario, useCambiarEstadoUsuario } from '../hooks'
 import type { UsuarioAdminResponse } from '../types'
 import UsuarioModal from './UsuarioModal'
+import CambiarPasswordModal from './CambiarPasswordModal'
 import ConfirmDialog from '@/shared/ui/ConfirmDialog'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
 import { descripcionRol, esRolTecnico, etiquetaRol } from '@/shared/lib/rbac'
@@ -16,6 +17,7 @@ export default function UsuariosScreen() {
   const [tab, setTab]           = useState<'usuarios' | 'roles'>('usuarios')
   const [filtroRol, setFiltroRol] = useState('TODOS')
   const [confirma, setConfirma] = useState<Confirmacion | null>(null)
+  const [cambiandoPassword, setCambiandoPassword] = useState<UsuarioAdminResponse | null>(null)
 
   const usuariosQuery = useUsuarios()
   const rolesQuery = useRoles()
@@ -97,6 +99,7 @@ export default function UsuariosScreen() {
                       <td>
                         <div style={{ display: 'flex', gap: 6 }}>
                           <button className="btn-ghost" style={{ padding: '6px 8px' }} title="Editar" onClick={() => { setEditing(u); setShowForm(true) }}><Pencil size={13} /></button>
+                          <button className="btn-ghost" style={{ padding: '6px 8px' }} title="Cambiar contraseña" onClick={() => setCambiandoPassword(u)}><KeyRound size={13} /></button>
                           <button
                             className="btn-ghost"
                             style={{ padding: '6px 8px' }}
@@ -195,6 +198,7 @@ export default function UsuariosScreen() {
 
       </QueryBoundary>
       {!hasQueryIssue(queries) && showForm && <UsuarioModal editing={editing} roles={roles} onClose={() => setShowForm(false)} />}
+      {cambiandoPassword && <CambiarPasswordModal usuario={cambiandoPassword} onClose={() => setCambiandoPassword(null)} />}
 
       {confirma?.tipo === 'estado' && (
         <ConfirmDialog

@@ -12,6 +12,9 @@ export type EstadoAsignacion =
 export interface RepartidorResponse {
   id: number
   usuarioId: number
+  username?: string | null
+  nombre?: string | null
+  celular?: string | null
   estado: EstadoRepartidor
   habilitadoPor?: string | null
   habilitadoAt?: string | null

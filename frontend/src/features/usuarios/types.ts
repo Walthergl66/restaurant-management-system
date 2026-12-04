@@ -37,11 +37,14 @@ export interface CrearUsuarioPayload {
   nombre: string
   password: string
   rolCodigo: string
+  /** Obligatorio para el rol DELIVERY (repartidor). */
+  celular?: string
   permisos?: string[]
 }
 
 export interface ActualizarUsuarioPayload {
   nombre: string
+  celular?: string
   rolCodigo: string
   activo: boolean
   permisos?: string[]

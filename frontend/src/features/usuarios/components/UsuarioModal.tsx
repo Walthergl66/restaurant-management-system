@@ -23,6 +23,7 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
   const [username, setUsername] = useState(editing?.username ?? '')
   const [nombre,   setNombre]   = useState(editing?.nombre ?? '')
   const [password, setPassword] = useState('')
+  const [celular,  setCelular]  = useState(editing?.celular ?? '')
   const [showPassword, setShowPassword] = useState(false)
   const [activo,   setActivo]   = useState(editing?.activo ?? true)
   const [rolCodigo, setRolCodigo] = useState(editing?.rol ?? '')
@@ -32,6 +33,9 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
 
   const rolActual = roles.find(r => r.codigo === rolCodigo)
   const esConfigurable = rolActual?.configurable ?? false
+  /* El repartidor necesita un celular de contacto (obligatorio). */
+  const esRepartidor = rolCodigo === 'DELIVERY'
+  const celularFalta = esRepartidor && !celular.trim()
 
   const defaultsDeRol = (codigo: string) => roles.find(r => r.codigo === codigo)?.permisos ?? []
   const [permisos, setPermisos] = useState<string[]>(
@@ -71,13 +75,16 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
     if (editing) {
       actualizar.mutate({
         id: editing.id,
-        payload: esConfigurable
-          ? { nombre, rolCodigo, activo, permisos }
-          : { nombre, rolCodigo, activo },
+        payload: {
+          nombre, rolCodigo, activo,
+          ...(esRepartidor ? { celular: celular.trim() } : {}),
+          ...(esConfigurable ? { permisos } : {}),
+        },
       })
     } else {
       crear.mutate({
         username, nombre, password, rolCodigo,
+        ...(esRepartidor ? { celular: celular.trim() } : {}),
         ...(esConfigurable ? { permisos } : {}),
       })
     }
@@ -172,6 +179,15 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
               </p>
             )}
           </div>
+          {esRepartidor && (
+            <div>
+              <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)', letterSpacing: 1, textTransform: 'uppercase', display: 'block', marginBottom: 5 }}>CELULAR DE CONTACTO</label>
+              <input type="tel" value={celular} onChange={e => setCelular(e.target.value)} className="input" maxLength={20} />
+              <p style={{ fontSize: 11, color: 'var(--muted)', marginTop: 6 }}>
+                Obligatorio. La cuenta nace habilitada: entrégale el usuario y la contraseña al repartidor. Tú controlas su contraseña, su habilitación y su acceso.
+              </p>
+            </div>
+          )}
           {editing && (
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--muted)', cursor: 'pointer' }}>
               <input type="checkbox" checked={activo} onChange={e => setActivo(e.target.checked)} />
@@ -211,7 +227,7 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
         </div>
         </QueryBoundary>
         <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
-          <button className="btn-yellow" style={{ flex: 1, justifyContent: 'center' }} onClick={guardar} disabled={!datosDisponibles || isPending || !nombre || !rolCodigo || (!editing && !username) || (muestraChecklist && permisos.length === 0)}>
+          <button className="btn-yellow" style={{ flex: 1, justifyContent: 'center' }} onClick={guardar} disabled={!datosDisponibles || isPending || !nombre || !rolCodigo || celularFalta || (!editing && !username) || (muestraChecklist && permisos.length === 0)}>
             <Check size={14} /> {isPending ? 'Guardando…' : 'Guardar'}
           </button>
           <button className="btn-ghost" onClick={onClose}>Cancelar</button>

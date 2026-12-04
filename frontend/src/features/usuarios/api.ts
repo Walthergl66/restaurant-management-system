@@ -30,6 +30,11 @@ export async function crearUsuario(payload: CrearUsuarioPayload): Promise<void> 
   await api.post('/usuarios', payload)
 }
 
+/** El administrador fija una contraseña nueva (cierra las sesiones abiertas del usuario). */
+export async function cambiarPasswordUsuario(id: number, nuevaPassword: string): Promise<void> {
+  await api.patch(`/usuarios/${id}/password`, { nuevaPassword })
+}
+
 export async function actualizarUsuario(id: number, payload: ActualizarUsuarioPayload): Promise<void> {
   await api.put(`/usuarios/${id}`, payload)
 }

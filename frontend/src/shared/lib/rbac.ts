@@ -62,7 +62,7 @@ export const ROLES: Record<RolCodigo, RolDef> = {
     descripcion: 'Entrega pedidos a domicilio desde la aplicación móvil.',
     categoria: 'DELIVERY',
     canales: ['mobile'],
-    asignablePorAdmin: false,
+    asignablePorAdmin: true,
     configurable: false,
     rutaInicialWeb: null,
   },

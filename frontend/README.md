@@ -209,7 +209,7 @@ La pantalla **Entregas** (`/entregas`, permiso `delivery:asignaciones-gestionar`
 | Panel | Qué permite |
 |---|---|
 | **Ubicación y cobertura a domicilio** | Guardar la dirección (se intenta geocodificar con ORS) o marcar el restaurante en el mapa. Su ubicación es el origen de las rutas de reparto. El panel permite desactivar los domicilios, fijar un radio desde el restaurante o dibujar zonas personalizadas. Requiere `delivery:config-gestionar`. |
-| **Repartidores** | Ver los repartidores registrados con su estado y **habilitarlos o suspenderlos**. |
+| **Repartidores** | Ver los repartidores (nombre, usuario, celular y estado) y **habilitarlos o suspenderlos** (la suspensión pide confirmación y se rechaza si tiene entregas activas). |
 | **Pedidos listos para asignar** | Domicilios `LISTO` o `ENVIADO` sin repartidor: asignar cada uno a un repartidor habilitado (los `ENVIADO` también los pueden tomar los repartidores por su cuenta desde la app). La asignación en lote existe en la API, pero la pantalla aún no la usa. |
 | **Estados de reparto** | Seguimiento de las asignaciones con filtros por estado y repartidor. **Reasignar** solo se ofrece en `ASIGNADA` (el backend no la admite una vez en ruta; una entrega fallida deja el pedido libre y reaparece en *Pedidos listos para asignar*). **Restablecer PIN** (en `ASIGNADA` y `EN_RUTA`, con confirmación) genera un PIN nuevo y reinicia los intentos, para cuando el repartidor agotó los 5 intentos; el administrador **no ve** el PIN, solo el cliente en su app. |
 | **Pendientes de confirmación del cliente** | Entregas ya confirmadas por el repartidor y no por el cliente; el administrador puede **resolverlas** indicando un motivo (queda auditado). |
@@ -313,3 +313,11 @@ a `POST /api/v1/productos/{id}/imagen` después de guardar el producto. El
 servidor WebDAV y sus credenciales se configuran únicamente en `backend/.env`;
 las imágenes SFTP existentes se resuelven mediante su ruta histórica de lectura.
 Consulta el contrato en [`docs/api/README.md`](../docs/api/README.md).
+
+## Repartidores desde Usuarios y Roles
+
+No hay auto-registro de repartidores: el administrador los crea en **Usuarios y Roles → Nuevo usuario** eligiendo el
+rol *Repartidor* (el celular es obligatorio). La cuenta nace habilitada y se la entrega al repartidor. En la lista de
+usuarios, el botón de la llave (**Cambiar contraseña**) fija una contraseña nueva y cierra las sesiones abiertas de esa
+cuenta; el repartidor no puede recuperarla por correo. Desactivar la cuenta le corta el acceso por completo (para una
+renuncia); suspender (panel Entregas) es la opción temporal.
