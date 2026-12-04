@@ -377,17 +377,12 @@ zona activa, devuelve **422**. Esto no sustituye la validación de cobertura al 
 
 Reglas:
 
-- El radio debe estar entre 0,01 y 500 km, y exige la **ubicación del restaurante ya marcada** en el mapa (si no,
-  **422** "Primero marca la ubicación del restaurante en el mapa"). Cada cambio queda auditado. La respuesta de
-  `GET /config-restaurante` incluye `radioMaxKm`.
-- `condiciones` informa el recargo siempre y el radio y el origen **solo si hay una zona activa**; sin límite van
-  omitidos y la app no dibuja ningún círculo.
-- La zona se aplica **al crear y al confirmar** un pedido a domicilio (el administrador puede cambiarla entre
-  ambos pasos): fuera del radio responde **422** "Tu dirección está fuera de la zona de entrega (máximo N km)", y con
-  la zona activa un domicilio **sin ubicación marcada** responde **422** "Marca tu ubicación en el mapa para
-  verificar la zona de entrega". El retiro no depende de la zona.
-- Si cambia la dirección del restaurante, sus coordenadas se invalidan: mientras no se vuelvan a marcar, el radio
-  no puede medirse y no se aplica límite.
+- La cobertura se configura por modalidad: `DESACTIVADA`, `RADIO` (radio máximo 0,01..500 km desde el restaurante), `POLIGONO` (una o varias zonas GeoJSON [lng, lat]) o `NO_CONFIGURADA`. `NO_CONFIGURADA` y `DESACTIVADA` no permiten domicilios.
+- `RADIO` y `POLIGONO` exigen la **ubicación del restaurante ya marcada**; el radio debe ser positivo y finito. Los polígonos deben estar cerrados, tener al menos 3 vértices, coordenadas válidas y no autointersecarse. Cada cambio queda auditado.
+- La validación geográfica es centralizada en backend (Haversine para radio, point-in-polygon para polígonos; puntos sobre el borde cuentan como dentro). No se usa ORS para decidir cobertura.
+- `condiciones` informa recargo y modalidad; `zonasGeojson`/radio/origen solo cuando hay cobertura activa. `POST/GET .../cobertura` devuelve `available`, `reason`, `message` y mantiene `dentro` por compatibilidad.
+- La zona se aplica **al crear y al confirmar** un pedido a domicilio (incluido flujo tablet). Si la cobertura rechaza el punto, responde **422** con `code` (`OUTSIDE_COVERAGE`, `DELIVERY_DISABLED`, `COVERAGE_NOT_CONFIGURED`, `INVALID_LOCATION`). El retiro no depende de la zona.
+- Si cambia la dirección del restaurante, sus coordenadas se invalidan y debe volver a marcarse la ubicación antes de usar cobertura dependiente del origen.
 
 **Estados**
 
