@@ -246,11 +246,12 @@ Al elegir *Domicilio*, el cliente marca **dónde vive** como en las apps de repa
    (etiqueta, descripción, referencia, teléfono y punto del mapa). Si no la modifica, el pedido **reutiliza esa
    dirección** en lugar de crear una nueva por pedido; si cambia algo, se registra una dirección nueva.
 2. **Mapa (`SelectorUbicacion`):** busca una dirección (al elegir un resultado se coloca el **marcador** en ese punto),
-   usa *Mi ubicación actual* o marca un punto tocando el mapa. Puede cambiar entre vista **2D** y vista inclinada **3D**.
+   usa *Mi ubicación actual* o marca un punto tocando el mapa. La vista es **2D**, con fondo oscuro, ruta naranja,
+   control para centrar y fuentes alternativas de teselas si un proveedor no responde.
    El punto es obligatorio para el domicilio y solo se fija al pulsar *Confirmar ubicación*.
 3. **Ruta estimada:** desde el mapa puede solicitar la ruta vial desde el restaurante. El backend usa OpenRouteService,
    mantiene su clave del lado del servidor y devuelve la geometría, distancia y duración estimadas para dibujarlas en
-   naranja sobre Mapbox. Si el servicio de rutas no responde, el cliente puede continuar con la ubicación marcada.
+   naranja sobre el mapa. Si el servicio de rutas no responde, el cliente puede continuar con la ubicación marcada.
 4. **Zona de entrega:** si el administrador definió un radio, el mapa dibuja el **círculo** de la zona y, al marcar el
    punto, la app pregunta al backend (`GET /clientes/entrega/cobertura`) y muestra "Entregamos aquí · 2,3 km" o
    "Fuera de la zona de entrega (máximo 5,0 km)"; fuera de la zona no deja confirmar el punto. La app no mide
