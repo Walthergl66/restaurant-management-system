@@ -31,6 +31,17 @@ export interface UbicacionActual {
   solicitar: () => Promise<Coordenada | null>;
 }
 
+const EDAD_UBICACION_RECIENTE_MS = 60_000;
+const EDAD_UBICACION_RESPALDO_MS = 5 * 60_000;
+const ESPERA_MAXIMA_GPS_MS = 15_000;
+
+function convertirCoordenada(ubicacion: Location.LocationObject): Coordenada {
+  return {
+    latitude: ubicacion.coords.latitude,
+    longitude: ubicacion.coords.longitude,
+  };
+}
+
 export function useUbicacionActual(): UbicacionActual {
   const [estado, setEstado] = useState<EstadoPermiso>('inicial');
   const [error, setError] = useState<string | null>(null);
@@ -41,25 +52,74 @@ export function useUbicacionActual(): UbicacionActual {
     enCurso.current = true;
     setError(null);
     setEstado('cargando');
+    let permisoConcedido = false;
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== Location.PermissionStatus.GRANTED) {
+      const permisoActual = await Location.getForegroundPermissionsAsync();
+      const permiso = permisoActual.granted
+        ? permisoActual
+        : await Location.requestForegroundPermissionsAsync();
+      if (!permiso.granted) {
         setEstado('denegado');
+        setError(
+          permiso.canAskAgain
+            ? 'Permite el acceso a la ubicación para encontrar tu dirección.'
+            : 'El permiso está bloqueado. Activa la ubicación para Estación Burger en los ajustes del teléfono.'
+        );
         return null;
       }
+      permisoConcedido = true;
       setEstado('concedido');
-      const actual = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
+      const serviciosActivos = await Location.hasServicesEnabledAsync();
+      if (!serviciosActivos) {
+        const ultima = await Location.getLastKnownPositionAsync({
+          maxAge: EDAD_UBICACION_RESPALDO_MS,
+        });
+        if (ultima) {
+          setError('La ubicación del teléfono está apagada. Usamos el último punto disponible; revisa el marcador.');
+          return convertirCoordenada(ultima);
+        }
+        throw new Error('Activa la ubicación o el GPS del teléfono e inténtalo de nuevo.');
+      }
+
+      const reciente = await Location.getLastKnownPositionAsync({
+        maxAge: EDAD_UBICACION_RECIENTE_MS,
+        requiredAccuracy: 1500,
       });
-      return {
-        latitude: actual.coords.latitude,
-        longitude: actual.coords.longitude,
-      };
+      if (reciente) {
+        setError('Usamos una ubicación reciente del teléfono. Puedes ajustar el marcador en el mapa.');
+        return convertirCoordenada(reciente);
+      }
+
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const actual = await Promise.race([
+          Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+            mayShowUserSettingsDialog: true,
+          }),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(
+              () => reject(new Error('La ubicación tardó demasiado en responder.')),
+              ESPERA_MAXIMA_GPS_MS
+            );
+          }),
+        ]);
+        return convertirCoordenada(actual);
+      } catch (errorLectura) {
+        const ultima = await Location.getLastKnownPositionAsync({
+          maxAge: EDAD_UBICACION_RESPALDO_MS,
+        });
+        if (ultima) {
+          setError('No se obtuvo una ubicación nueva. Usamos la última disponible; revisa el marcador.');
+          return convertirCoordenada(ultima);
+        }
+        throw errorLectura;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : 'No se pudo obtener la ubicación'
-      );
-      setEstado('denegado');
+      setError(e instanceof Error ? e.message : 'No se pudo obtener la ubicación. Revisa el GPS del teléfono.');
+      setEstado(permisoConcedido ? 'concedido' : 'denegado');
       return null;
     } finally {
       enCurso.current = false;

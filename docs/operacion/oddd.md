@@ -59,7 +59,8 @@ Los **métodos de pago** que se aceptan se configuran con `PAGOS_METODOS_HABILIT
 `EFECTIVO,TRANSFERENCIA`); la tarjeta se añade ahí cuando exista la pasarela de pagos.
 
 El módulo de **delivery** calcula rutas con OpenRouteService desde el backend (`ORS_API_KEY`, `ORS_BASE_URL`,
-`ORS_TIMEOUT_MS` en `backend/.env`); la clave no se expone a la web ni a la app. Sin clave, o sin la ubicación del
+`ORS_TIMEOUT_MS` en `backend/.env`); la clave no se expone a la web ni a la app. La app del cliente puede solicitar
+una vista previa vial desde el checkout y el backend reutiliza la caché de rutas. Sin clave, o sin la ubicación del
 restaurante configurada en el panel *Entregas*, los endpoints de rutas responden **503**. El recargo de
 domicilio es fijo y se configura con `DELIVERY_RECARGO_DOMICILIO` (por defecto 1,50). El **radio máximo de
 entrega** lo define el administrador en el panel *Entregas* (no es una variable de entorno). Cuántos pedidos puede

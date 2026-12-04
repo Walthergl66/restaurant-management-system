@@ -195,6 +195,7 @@ cd backend
 - Autenticación: `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`
 - Docs interactivas: `/swagger-ui.html`
 - Menú público (QR, sin autenticación): `GET /api/v1/menu`
+- Vista previa de ruta vial del checkout cliente: `POST /api/v1/clientes/entrega/ruta` (`clientes:carrito-gestionar`); OpenRouteService se invoca solo desde backend.
 
 ## Docker
 

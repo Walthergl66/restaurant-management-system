@@ -13,11 +13,13 @@ import { useCajaAbierta, useHistorialCajas, useMovimientos } from '@/features/ca
 import AperturaModal from '@/features/caja/components/AperturaModal'
 import CierreModal from '@/features/caja/components/CierreModal'
 import EgresoModal from '@/features/caja/components/EgresoModal'
+import IngresoModal from '@/features/caja/components/IngresoModal'
 
 export default function CajeroTurnoScreen() {
   const [showApertura, setShowApertura] = useState(false)
   const [showCierre, setShowCierre] = useState(false)
   const [showEgreso, setShowEgreso] = useState(false)
+  const [showIngreso, setShowIngreso] = useState(false)
 
   const cajaQuery = useCajaAbierta()
   const historialQuery = useHistorialCajas()
@@ -38,6 +40,7 @@ export default function CajeroTurnoScreen() {
           subtitle="Apertura, movimientos, arqueo y cierre del turno"
           action={caja ? (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button className="c-action-secondary" onClick={() => setShowIngreso(true)}><Plus size={16} /> Registrar ingreso</button>
               <button className="c-action-secondary" onClick={() => setShowEgreso(true)}><Plus size={16} /> Registrar egreso</button>
               <button className="c-action-primary" onClick={() => setShowCierre(true)}><Lock size={16} /> Cerrar caja</button>
             </div>
@@ -142,6 +145,7 @@ export default function CajeroTurnoScreen() {
 
       {!caja && showApertura && <AperturaModal onClose={() => setShowApertura(false)} />}
       {showCierre && caja && <CierreModal caja={caja} onClose={() => setShowCierre(false)} />}
+      {showIngreso && caja && <IngresoModal cajaId={caja.id} onClose={() => setShowIngreso(false)} />}
       {showEgreso && caja && <EgresoModal cajaId={caja.id} onClose={() => setShowEgreso(false)} />}
     </CashierShell>
   )

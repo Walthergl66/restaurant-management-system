@@ -61,7 +61,13 @@ public class CajaService implements Cajas {
 
     public MovimientoResponse egreso(Long cajaId, String concepto, Money monto, String metodo) {
         Caja caja = cargarAbiertaBloqueada(cajaId);
-        MovimientoCaja movimiento = movimientoRepository.save(new MovimientoCaja(caja.getId(), "EGRESO", concepto, monto, metodo, null));
+        MovimientoCaja movimiento = movimientoRepository.save(new MovimientoCaja(caja.getId(), "EGRESO", concepto, monto, metodo, null, true));
+        return tipoMovimiento(movimiento);
+    }
+
+    public MovimientoResponse ingresoManual(Long cajaId, String concepto, Money monto, String metodo) {
+        cargarAbiertaBloqueada(cajaId);
+        MovimientoCaja movimiento = movimientoRepository.save(new MovimientoCaja(cajaId, "INGRESO", concepto, monto, metodo, null, true));
         return tipoMovimiento(movimiento);
     }
 
@@ -117,8 +123,18 @@ public class CajaService implements Cajas {
     }
 
     public void registrarIngreso(Long cajaId, String concepto, Money monto, String metodo, Long pagoId) {
+        registrarIngreso(cajaId, concepto, monto, metodo, pagoId, metodoAfectaEfectivo(metodo));
+    }
+
+    public void registrarIngreso(Long cajaId, String concepto, Money monto, String metodo, Long pagoId, boolean afectaEfectivo) {
         cargarAbiertaBloqueada(cajaId);
-        movimientoRepository.save(new MovimientoCaja(cajaId, "INGRESO", concepto, monto, metodo, pagoId));
+        movimientoRepository.save(new MovimientoCaja(cajaId, "INGRESO", concepto, monto, metodo, pagoId, afectaEfectivo));
+    }
+
+    private boolean metodoAfectaEfectivo(String metodo) {
+        if (metodo == null) return true;
+        String m = metodo.trim().toUpperCase();
+        return !("TRANSFERENCIA".equals(m) || "TARJETA".equals(m));
     }
 
     @Override
@@ -126,14 +142,20 @@ public class CajaService implements Cajas {
     public List<MovimientoRegistro> movimientosEnPeriodo(Instant desde, Instant hasta) {
         return movimientoRepository.findByCreatedAtBetween(desde, hasta).stream()
                 .map(m -> new MovimientoRegistro(m.getTipo(), m.getMetodo(),
-                        m.getMonto().getAmount(), m.getPagoId(), m.getCreatedAt()))
+                        m.getMonto().getAmount(), m.getPagoId(), m.isAfectaEfectivo(), m.getCreatedAt()))
                 .toList();
     }
 
     @Override
     public void registrarIngreso(Long cajaId, String concepto, java.math.BigDecimal monto,
                                  String metodo, Long pagoId) {
-        registrarIngreso(cajaId, concepto, Money.of(monto), metodo, pagoId);
+        registrarIngreso(cajaId, concepto, Money.of(monto), metodo, pagoId, metodoAfectaEfectivo(metodo));
+    }
+
+    @Override
+    public void registrarIngreso(Long cajaId, String concepto, java.math.BigDecimal monto,
+                                 String metodo, Long pagoId, boolean afectaEfectivo) {
+        registrarIngreso(cajaId, concepto, Money.of(monto), metodo, pagoId, afectaEfectivo);
     }
 
     private boolean esIngreso(MovimientoCaja m) {
@@ -143,6 +165,7 @@ public class CajaService implements Cajas {
     private Money esperadoDe(List<MovimientoCaja> movimientos) {
         Money suma = Money.ZERO;
         for (MovimientoCaja m : movimientos) {
+            if (!m.isAfectaEfectivo()) continue;
             suma = esIngreso(m) ? suma.add(m.getMonto()) : suma.subtract(m.getMonto());
         }
         return suma;
@@ -200,7 +223,7 @@ public class CajaService implements Cajas {
     private MovimientoResponse tipoMovimiento(MovimientoCaja m) {
         return new MovimientoResponse(
                 m.getId(), m.getCajaId(), m.getTipo(), m.getConcepto(),
-                m.getMonto().getAmount(), m.getMetodo(), m.getPagoId(), m.getCreatedAt());
+                m.getMonto().getAmount(), m.getMetodo(), m.getPagoId(), m.isAfectaEfectivo(), m.getCreatedAt());
     }
 
 

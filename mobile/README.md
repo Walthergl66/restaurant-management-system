@@ -1,9 +1,9 @@
 # Estación Burger — App móvil
 
-App de cliente (Expo SDK 58 + React Native + Expo Router) del
+App móvil (Expo SDK 58 + React Native + Expo Router) del
 sistema de gestión de restaurante. Consume la API REST del
-backend (`/api/v1`) **sin modificarlo**: el backend es el
-contrato, la app se adapta a él.
+backend (`/api/v1`) según sus contratos; las pantallas móviles
+se adaptan a esa API y no acceden directamente a la base de datos.
 
 ## Estructura modular
 
@@ -241,25 +241,34 @@ En el detalle de un pedido (`app/pedido/[codigo]`) y en *Mis pedidos*:
 
 ### Checkout a domicilio: "¿Dónde te lo llevamos?"
 
-Al elegir *Domicilio* en el checkout (`app/checkout.tsx`) el cliente marca **dónde vive** como en las apps de
-reparto:
+El checkout (`app/checkout.tsx`) guía al cliente por tres pasos: **Pedido**, **Entrega** y **Pago**. Puede volver a
+los pasos anteriores desde el indicador superior. El resumen del pedido y el total permanecen visibles en la franja
+inferior, y la confirmación conserva la misma clave de idempotencia durante el flujo.
+
+Al elegir *Domicilio*, el cliente marca **dónde vive** como en las apps de reparto:
 
 1. **Mis direcciones:** si ya tiene direcciones registradas, las ve como fichas; al tocar una se rellena todo
    (etiqueta, descripción, referencia, teléfono y punto del mapa). Si no la modifica, el pedido **reutiliza esa
    dirección** en lugar de crear una nueva por pedido; si cambia algo, se registra una dirección nueva.
 2. **Mapa (`SelectorUbicacion`):** busca una dirección (al elegir un resultado se coloca el **marcador** en ese punto),
-   usa *Mi ubicación actual* o hace la **marcación libre** tocando el mapa o arrastrando el marcador. El punto es
-   obligatorio para el domicilio y solo se fija al pulsar *Confirmar ubicación*.
-3. **Zona de entrega:** si el administrador definió un radio, el mapa dibuja el **círculo** de la zona y, al mover el
-   marcador, la app pregunta al backend (`GET /clientes/entrega/cobertura`) y muestra "Entregamos aquí · 2,3 km" o
+   usa *Mi ubicación actual* o marca un punto tocando el mapa. La vista es **2D**, con fondo oscuro, ruta naranja,
+   control para centrar y fuentes alternativas de teselas si un proveedor no responde.
+   La app comprueba el permiso y el servicio GPS, usa una ubicación reciente si está disponible y limita la espera
+   por una lectura nueva; si no puede obtenerla, explica qué revisar y deja ajustar el marcador manualmente.
+   El punto es obligatorio para el domicilio y solo se fija al pulsar *Confirmar ubicación*.
+3. **Ruta estimada:** desde el mapa puede solicitar la ruta vial desde el restaurante. El backend usa OpenRouteService,
+   mantiene su clave del lado del servidor y devuelve la geometría, distancia y duración estimadas para dibujarlas en
+   naranja sobre el mapa. Si el servicio de rutas no responde, el cliente puede continuar con la ubicación marcada.
+4. **Zona de entrega:** si el administrador definió un radio, el mapa dibuja el **círculo** de la zona y, al marcar el
+   punto, la app pregunta al backend (`GET /clientes/entrega/cobertura`) y muestra "Entregamos aquí · 2,3 km" o
    "Fuera de la zona de entrega (máximo 5,0 km)"; fuera de la zona no deja confirmar el punto. La app no mide
    distancias: presenta lo que responde el backend (`features/ubicacion/cobertura.ts`, con pruebas). El backend
    vuelve a validar al crear y confirmar el pedido.
-4. **Referencia y teléfono:** en la misma pantalla, debajo del mapa ("Casa blanca, portón negro…").
-5. **Método de pago:** la app ofrece los que el backend tiene habilitados (hoy **efectivo** y **transferencia**) y
+5. **Referencia y teléfono:** en la misma pantalla, debajo del mapa ("Casa blanca, portón negro…").
+6. **Método de pago:** la app ofrece los que el backend tiene habilitados (hoy **efectivo** y **transferencia**) y
    muestra la **tarjeta como "Próximamente"**, sin poder elegirla, hasta que exista la pasarela de pagos
    (`features/pedidos/pago.ts`, con pruebas).
-6. **Costo de envío:** el recargo lo informa el backend (`GET /clientes/entrega/condiciones`); la app ya no lo trae
+7. **Costo de envío:** el recargo lo informa el backend (`GET /clientes/entrega/condiciones`); la app ya no lo trae
    escrito. La etiqueta de la dirección viene como "Casa" y se puede cambiar.
 
 ## App del repartidor
@@ -320,7 +329,7 @@ Su tabla de mapeo y casos de prueba están documentados en
 | Login / refresh / logout / me | `/api/v1/auth/*` | login: no; resto: sí |
 | Historial / carrito / dirección | `/api/v1/clientes/*` | sí |
 | PIN de entrega de un domicilio | `GET /clientes/pedidos/{codigo}/pin-entrega` | sí |
-| Checkout a domicilio: zona y recargo | `GET /clientes/entrega/condiciones`, `GET /clientes/entrega/cobertura?lat=&lng=`, `GET /clientes/direcciones` | sí |
+| Checkout a domicilio: zona, recargo y ruta estimada | `GET /clientes/entrega/condiciones`, `GET /clientes/entrega/cobertura?lat=&lng=`, `POST /clientes/entrega/ruta`, `GET /clientes/direcciones` | sí |
 | Checkout | `POST /clientes/pedidos` → `POST /clientes/pedidos/{codigo}/confirmar` | sí |
 | Mesero: mesas y zonas | `GET /mesas` | sí |
 | Mesero: enviar pedido | `POST /pedidos` → `POST /pedidos/{codigo}/items` → `POST /pedidos/{codigo}/confirmar` (si falla, `DELETE /pedidos/{codigo}`) | sí |

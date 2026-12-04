@@ -18,6 +18,7 @@ import type {
   Page,
   PedidoCliente,
   PinEntrega,
+  RutaPreviaEntrega,
   SeguimientoEntrega,
 } from './types';
 
@@ -36,6 +37,7 @@ const ENDPOINTS = {
   geocodificar: '/clientes/geocodificar',
   condicionesEntrega: '/clientes/entrega/condiciones',
   cobertura: (lat: number, lng: number) => `/clientes/entrega/cobertura?lat=${lat}&lng=${lng}`,
+  rutaEntrega: '/clientes/entrega/ruta',
   metodosPago: '/clientes/metodos-pago',
   metodoPago: (id: number) => `/clientes/metodos-pago/${id}`,
 } as const;
@@ -152,6 +154,11 @@ export const pedidosService = {
   /** ¿Se entrega en este punto del mapa? El backend decide; la app solo lo presenta. */
   async evaluarCobertura(lat: number, lng: number): Promise<CoberturaPunto> {
     return apiClient.get<CoberturaPunto>(ENDPOINTS.cobertura(lat, lng));
+  },
+
+  /** Ruta vial estimada del restaurante al punto elegido; la clave de ORS permanece en backend. */
+  async previsualizarRutaEntrega(lat: number, lng: number): Promise<RutaPreviaEntrega> {
+    return apiClient.post<RutaPreviaEntrega>(ENDPOINTS.rutaEntrega, { lat, lng });
   },
 
   /** Métodos de pago guardados del cliente (RF-45). */
