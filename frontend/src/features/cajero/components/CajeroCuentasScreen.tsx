@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { DollarSign, Receipt, Wallet } from 'lucide-react'
-import { format } from 'date-fns'
+import { format, isWithinInterval, startOfDay, endOfDay, subDays, startOfMonth } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { CashierShell } from '@/features/cajero'
 import CashierCard from '@/features/cajero/ui/CashierCard'
@@ -18,16 +18,32 @@ import ConfirmDialog from '@/shared/ui/ConfirmDialog'
 export default function CajeroCuentasScreen() {
   const [cobrar, setCobrar] = useState<CuentaResponse | null>(null)
   const [cerrando, setCerrando] = useState<CuentaResponse | null>(null)
+  const [range, setRange] = useState<'hoy'|'7d'|'30d'|'mes'|'todo'>('todo')
   const cuentasQuery = useCuentas()
   const cerrar = useCerrarCuenta()
   const cuentas = cuentasQuery.data ?? []
+  const now = new Date()
+  const bounds = range === 'hoy' ? { start: startOfDay(now), end: endOfDay(now) }
+    : range === '7d' ? { start: startOfDay(subDays(now, 6)), end: endOfDay(now) }
+    : range === '30d' ? { start: startOfDay(subDays(now, 29)), end: endOfDay(now) }
+    : range === 'mes' ? { start: startOfMonth(now), end: endOfDay(now) }
+    : null
+  const inRange = (d?: string) => !bounds || !d ? true : isWithinInterval(new Date(d), bounds)
   const abiertas = cuentas.filter((c) => c.estado === 'ABIERTA')
-  const cerradas = cuentas.filter((c) => c.estado === 'CERRADA').slice(0, 20)
+  const cerradas = cuentas.filter((c) => c.estado === 'CERRADA' && inRange(c.updatedAt || c.createdAt)).slice(0, 30)
 
   return (
     <CashierShell isFetching={cuentasQuery.isFetching} isError={cuentasQuery.isError} isOffline={isNetworkError(cuentasQuery.error)} lastUpdatedAt={cuentasQuery.dataUpdatedAt || undefined}>
       <div style={{ display: 'grid', gap: 18 }}>
         <CashierPageHeader title="Cuentas y cobros" subtitle="Gestiona cuentas pendientes, cobros y cierre de mesa" />
+        <CashierCard style={{ padding: 14 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ fontSize: 13, color: '#66584B', fontWeight: 700 }}>Per?odo:</span>
+            {([['hoy','Hoy'],['7d','7 d?as'],['30d','30 d?as'],['mes','Este mes'],['todo','Todo']] as const).map(([id,label]) => (
+              <button key={id} onClick={() => setRange(id)} style={{ padding: '7px 10px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: 'pointer', border: range === id ? '1px solid #E09A10' : '1px solid #DDCDB9', background: range === id ? '#F5A719' : '#FFF9F0', color: range === id ? '#191715' : '#66584B' }}>{label}</button>
+            ))}
+          </div>
+        </CashierCard>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
           <Stat icon={<Receipt size={20} />} label="Abiertas" value={String(abiertas.length)} tone="#B45309" />
