@@ -84,7 +84,7 @@ Quien tiene el permiso `comandas:reenviar` ve siempre el botón **Reimprimir** e
 
 Es un programa Node 24+ que corre en el PC conectado a las impresoras. Cada `SONDEO_MS` (3 s) pide al backend las órdenes pendientes (las más antiguas primero, máximo 50), las imprime en ese orden y confirma cada una (`enviado`). Si una impresión falla, avisa al backend (`error` con el motivo); el backend la mantiene pendiente hasta 3 intentos y después la marca como fallida (la web muestra "No se imprimió"). Una orden con error espera `REINTENTO_MS` (5 s) antes de que el agente la vuelva a intentar y no bloquea a las demás. Si el backend no responde o hay un error de red, el agente lo registra y sigue en el siguiente ciclo; si el token vence (dura 1 h) vuelve a iniciar sesión solo.
 
-> Estado de verificación: la lógica del agente (ciclo, errores, reintentos, re-login) tiene pruebas automáticas con un backend y una impresora simulados. Las salidas reales a la impresora (USB por Windows RAW y COM por `serialport`) **no se han verificado con hardware**: la prueba local (`npm run prueba-local`) imprimió el ticket completo correctamente por la cola `Restonia-Termica.` (tildes, ñ y 32 columnas), pero el flujo completo con el backend y la salida COM siguen pendientes de verificar.
+> Estado de verificación: la lógica del agente (ciclo, errores, reintentos, re-login) tiene pruebas automáticas con un backend y una impresora simulados. La salida USB por Windows RAW está **verificada con hardware** (2026-12-04): la prueba local (`npm run prueba-local`) imprimió el ticket completo por la cola `Restonia-Termica.` (tildes, ñ y 32 columnas) y el agente, conectado al backend con la clave de agente, imprimió comandas reales de pedidos hechos desde la app. La salida COM por `serialport`, la impresora apagada y la tarea programada de Windows **siguen sin verificar**.
 
 ### Entrega al menos una vez y duplicados
 
@@ -178,15 +178,15 @@ Para detenerlo, finalizar la tarea desde el Programador de tareas. Esta configur
 
 ## Verificación con hardware (pendiente)
 
-> **Sin verificar con hardware:** las salidas USB (Windows RAW) y COM (`serialport`) del agente, el formato real del ticket en la POS58C3 y la configuración del Programador de tareas solo se han probado con simulaciones. No deben darse por funcionando hasta completar la lista siguiente.
+> **Sin verificar con hardware:** la salida COM (`serialport`), el comportamiento con la impresora apagada y la configuración del Programador de tareas solo se han probado con simulaciones. La salida USB y el formato del ticket sí están verificados (ver arriba). Lo que falta no debe darse por funcionando hasta completar la lista siguiente.
 
 ### Lista de verificación manual con la impresora
 
-Pendiente de ejecutar cuando se conecte la POS58C3 por USB (base de desarrollo con `.\database\run-backend-dev.ps1`). No está realizada.
+Con la impresora conectada por USB. Los pasos 1 a 3 están confirmados (2026-12-04); el resto sigue pendiente.
 
-- [ ] 1. Crear desde la web el usuario `caja-impresion` con rol `IMPRESION`.
-- [ ] 2. Arrancar el agente con esas credenciales y `IMPRESORA_POR_DEFECTO` apuntando a la cola de la impresora.
-- [ ] 3. Pedido de salón con un producto de cada área: salen dos tickets.
+- [x] 1. Definir la clave del agente (`AGENTE_IMPRESION_CLAVE` en el backend y `AGENTE_CLAVE` en el agente). No se crea ningún usuario: el rol `IMPRESION` no se asigna desde el panel.
+- [x] 2. Arrancar el agente con esa clave e `IMPRESORA_POR_DEFECTO` apuntando a la cola de la impresora.
+- [x] 3. Pedido de salón con productos de varias áreas: sale una comanda por área, todas por la impresora general.
 - [ ] 4. Pedido de la app a domicilio: sale el ticket con `Domicilio`.
 - [ ] 5. Anular una línea y aprobarla: sale el ticket `*** CANCELADO ***`.
 - [ ] 6. Apagar la impresora y confirmar un pedido: tras 3 intentos aparece "No se imprimió" en la web; encender la impresora y pulsar **Reimprimir**: sale con `REIMPRESION`.

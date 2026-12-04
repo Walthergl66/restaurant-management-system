@@ -8,7 +8,7 @@ El backend es un monolito modular Spring Modulith bajo `com.restaurante`.
 
 | Módulo | Responsabilidad observada |
 |---|---|
-| `usuarios` | Inicio/cierre de sesión, renovación de tokens, perfil, registro de clientes y repartidores, verificación de correo, recuperación/cambio de contraseña, administración de usuarios, taxonomía de roles, catálogo y asignación de permisos. Roles y permisos controlan acceso a funciones. Entre los roles asignables están `COCINA` y `IMPRESION` (cuenta técnica del agente de impresión; solo consulta y confirma órdenes de impresión y no entra a la web). |
+| `usuarios` | Inicio/cierre de sesión, renovación de tokens, perfil, registro de clientes y repartidores, verificación de correo, recuperación/cambio de contraseña, administración de usuarios, taxonomía de roles, catálogo y asignación de permisos. Roles y permisos controlan acceso a funciones. Entre los roles asignables están `COCINA`, `CAJERO` y `MESERO`; `IMPRESION` es una identidad técnica que no se asigna desde el panel: el agente de impresión se autentica con la clave `AGENTE_IMPRESION_CLAVE` (encabezado `X-Agente-Clave`), válida solo para consultar y confirmar órdenes de impresión. |
 | `clientes` | Perfil del cliente, menú, carrito, pedidos e historial, direcciones y métodos de pago mediante contratos SPI/API cliente. Mesero o cocina entregan en el mostrador los pedidos de retiro y envían los domicilios a entrega; cada domicilio tiene un PIN de 4 dígitos que solo ve su dueño. |
 | `catalogo` | Categorías, áreas de preparación, productos, extras y menú público consultable, incluso para pedidos desde QR. |
 | `configuracion` | Parámetros operativos e impresoras disponibles para la operación. |

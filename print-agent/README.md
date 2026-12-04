@@ -49,8 +49,8 @@ Un tiempo de espera puede producir un ticket duplicado si la impresora lo recibi
 - `src/agente.ts`: ciclo de consulta, impresión, confirmación y reintentos.
 - `src/index.ts`: arranque, sondeo sin solapar ciclos y apagado limpio (Ctrl+C).
 
-> Las salidas USB y COM no se han verificado con hardware (la impresora POS58C3 aún no está instalada en Windows); se confirmarán con la impresora real. Las pruebas automáticas usan un backend y una impresora simulados.
+> Verificado con hardware (2026-12-04): la salida USB (cola de Windows `Restonia-Termica.`, modo RAW) imprime el ticket completo (tildes, ñ y 32 columnas) y el agente imprimió comandas reales de pedidos hechos desde la app. La salida COM, la impresora apagada y la tarea programada de Windows siguen sin verificar. Las pruebas automáticas usan un backend y una impresora simulados.
 
 > Riesgo conocido: con la cola RAW del spooler de Windows, `WritePrinter` puede aceptar el trabajo aunque la impresora USB esté apagada; el agente confirmaría `ENVIADO` sin que salga el ticket. Pendiente de verificar con la impresora real (ver `docs/operacion/impresion.md`: lista de verificación y solución de problemas).
 >
-> Login: tras un login fallido el agente espera 30 s, 60 s, 120 s... (tope 5 min) antes de reintentar, para no agotar el límite de logins por IP del backend.
+> Login (solo en el modo anterior, con `AGENTE_USUARIO`): tras un login fallido el agente espera 30 s, 60 s, 120 s... (tope 5 min) antes de reintentar, para no agotar el límite de logins por IP del backend. Con la clave de agente no hay login.

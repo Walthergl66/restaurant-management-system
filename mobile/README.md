@@ -15,7 +15,7 @@ feature con un barrel (`index.ts`) como única superficie pública, rutas
 src/
 ├── app/                        # Expo Router (cada archivo = ruta fina)
 │   ├── (tabs)/                 # Menú, Carrito y Pedidos
-│   ├── (waiter)/               # Mesero: pestañas Mesas, Cocina y Listos; armado de pedido y producto
+│   ├── (waiter)/               # Mesero: Stack con las pestañas (panel) Mesas, Cocina y Listos, y encima el armado de pedido y el producto
 │   ├── (kitchen)/              # Cocina (rol COCINA): pestañas Comandas y Mostrador
 │   ├── checkout.tsx            # Flujo de pedido idempotente
 │   ├── profile.tsx             # Perfil del cliente, abierto desde el encabezado
@@ -139,7 +139,7 @@ El cliente dispone de tres pestañas: Menú, Carrito y Pedidos. El perfil es una
 
 ## Pantalla del mesero
 
-El mesero (permiso `pedidos:crear`) entra directamente a su grupo de rutas `(waiter)`:
+El mesero (permiso `pedidos:crear`) entra directamente a su grupo de rutas `(waiter)`. El grupo es un **Stack** que contiene las pestañas (`(panel)`: Mesas, Cocina, Listos y, con permiso, Efectivo) y, por encima de ellas, el armado del pedido (`mesa/[id]`) y la personalización de un producto (`product/[id]`). Estas dos pantallas no son pestañas ocultas: en iPhone (Expo Go) el navegador de pestañas activaba `mesa/[id]` pero nunca la dibujaba y devolvía al usuario a Mesas, así que el mesero no podía tomar pedidos.
 
 1. **Mesas.** La cabecera muestra el logo vigente, un resumen del turno y el acceso al perfil. Las
    mesas se agrupan en zonas en el orden que define el administrador; un resumen cuenta las mesas

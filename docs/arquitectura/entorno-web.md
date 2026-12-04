@@ -106,7 +106,7 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 
 - Seguridad stateless JWT, CORS, headers, filtros de JWT y rate limit de login (`SecurityConfig.java`).
 - Autorización por método con `@PreAuthorize`.
-- Impresión de comandas: endpoints `/api/v1/comandas/impresion/*` requieren `comandas:ver`; reimpresión manual `comandas:reenviar`.
+- Impresión de comandas: endpoints `/api/v1/comandas/impresion/*` requieren `comandas:ver` (o la clave de agente `X-Agente-Clave`, que solo vale en esos tres endpoints); reimpresión manual `comandas:reenviar`.
 - UsuarioService rechaza asignación de roles técnicos/no asignables desde gestión de usuarios.
 
 ## 5. Roles y uso de la web
@@ -255,7 +255,7 @@ Configuración centralizada en `frontend/src/features/cocina/lib/kitchenConfig.t
 - **Comandas históricas sin timestamps de preparación/listo**: pueden quedar en null; la UI muestra “tiempo no disponible”.
 - **Servido/entregado real**: el DTO de comanda no expone confirmación de entrega/servicio del pedido; se evita afirmarlo.
 - **Umbrales provisionales**: pendientes de validación por operación del restaurante.
-- **Identidad técnica de impresión**: no se encontró rol `IMPRESION` en migraciones actuales ni agente en repo; defensa backend existente.
+- **Identidad técnica de impresión**: el rol `IMPRESION` existe (V29) pero no se asigna desde el panel. El agente (`print-agent/`) se autentica con una clave propia (`AGENTE_IMPRESION_CLAVE`, encabezado `X-Agente-Clave`) válida solo para los tres endpoints de impresión; no hay cuenta ni sesión.
 - **Pruebas completas de backend/E2E navegador**: no ejecutadas completamente en este entorno; ver reporte final.
 
 ## 9. Referencias
