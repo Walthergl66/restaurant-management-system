@@ -1,5 +1,7 @@
 package com.restaurante;
 
+import com.restaurante.delivery.application.ConfigRestauranteService;
+import com.restaurante.delivery.domain.TipoCobertura;
 import com.restaurante.usuarios.domain.Rol;
 import com.restaurante.usuarios.domain.RolCodigo;
 import com.restaurante.usuarios.domain.Usuario;
@@ -40,6 +42,9 @@ public abstract class AbstractIntegracionApi extends AbstractIntegrationTest {
 
     @Autowired
     protected PasswordEncoder passwordEncoder;
+
+    @Autowired(required = false)
+    protected ConfigRestauranteService configRestauranteService;
 
     /**
      * Crea un cliente como fixture de la prueba y devuelve su token.
@@ -178,5 +183,15 @@ public abstract class AbstractIntegracionApi extends AbstractIntegrationTest {
             throw new IllegalStateException("No se pudo crear el empleado acotado " + username, e);
         }
         return loginToken(username, "clave123");
+    }
+
+    /** Configura una cobertura amplia para pruebas que necesitan domicilios válidos. */
+    protected void habilitarCoberturaDomicilioParaPruebas() {
+        if (configRestauranteService == null) return;
+        var config = configRestauranteService.obtenerConfig();
+        if (config.lat() == null || config.lng() == null) {
+            configRestauranteService.fijarCoordenadasManual(new java.math.BigDecimal("-0.180653"), new java.math.BigDecimal("-78.467834"), "test");
+        }
+        configRestauranteService.configurarCobertura(TipoCobertura.RADIO, new java.math.BigDecimal("500"), null, "test");
     }
 }

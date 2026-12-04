@@ -64,6 +64,7 @@ class RendicionEfectivoIntegrationTest extends AbstractIntegracionApi {
 
     @BeforeEach
     void preparar() {
+        habilitarCoberturaDomicilioParaPruebas();
         adminToken = tokenAdmin();
         meseroToken = tokenMesero();
         clienteToken = tokenCliente("cliente_rendicion", "claveRen123");

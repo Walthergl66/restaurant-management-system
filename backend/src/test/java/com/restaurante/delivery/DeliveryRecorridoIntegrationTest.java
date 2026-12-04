@@ -59,6 +59,7 @@ class DeliveryRecorridoIntegrationTest extends AbstractIntegracionApi {
 
     @BeforeEach
     void stubOrs() {
+        habilitarCoberturaDomicilioParaPruebas();
         Mockito.reset(orsClient);
         // Geocoding determinista: un punto por dirección.
         Mockito.when(orsClient.geocodeDireccion(anyString()))

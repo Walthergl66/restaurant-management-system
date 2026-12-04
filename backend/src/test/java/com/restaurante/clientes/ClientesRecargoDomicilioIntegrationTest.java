@@ -31,6 +31,7 @@ class ClientesRecargoDomicilioIntegrationTest extends AbstractIntegracionApi {
 
     @BeforeEach
     void preparar() {
+        habilitarCoberturaDomicilioParaPruebas();
         adminToken = tokenAdmin();
         clienteToken = tokenCliente("cliente_recargo", "claveRec123");
     }

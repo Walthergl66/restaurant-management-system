@@ -38,6 +38,7 @@ class ComandasClienteIntegrationTest extends AbstractIntegracionApi {
 
     @BeforeEach
     void preparar() {
+        habilitarCoberturaDomicilioParaPruebas();
         administradorToken = tokenAdmin();
         cocineroToken = tokenEmpleadoCocina("cocina_clicom");
         clienteToken = tokenCliente("cliente_anticom", "claveAnt123");

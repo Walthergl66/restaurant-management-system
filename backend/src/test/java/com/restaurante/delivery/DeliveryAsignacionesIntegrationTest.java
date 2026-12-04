@@ -3,6 +3,7 @@ package com.restaurante.delivery;
 import com.restaurante.AbstractIntegracionApi;
 import com.restaurante.SoporteRegistro;
 import com.restaurante.usuarios.EmisorCorreo;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -26,6 +27,11 @@ class DeliveryAsignacionesIntegrationTest extends AbstractIntegracionApi {
 
     @MockitoBean
     private EmisorCorreo emisorCorreo;
+    @BeforeEach
+    void habilitarCoberturaParaDomicilio() {
+        habilitarCoberturaDomicilioParaPruebas();
+    }
+
 
     @Test
     void asignarPedidoListoDevuelve201YQuedaAsignada() throws Exception {

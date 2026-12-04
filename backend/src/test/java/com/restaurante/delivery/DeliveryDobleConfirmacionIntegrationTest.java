@@ -59,6 +59,7 @@ class DeliveryDobleConfirmacionIntegrationTest extends AbstractIntegracionApi {
 
     @BeforeEach
     void stubOrs() {
+        habilitarCoberturaDomicilioParaPruebas();
         Mockito.reset(orsClient);
         Mockito.when(orsClient.geocodeDireccion(anyString()))
                 .thenReturn(Optional.of(Coordenada.of(-0.19, -78.48)));
