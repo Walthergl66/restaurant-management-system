@@ -4,6 +4,7 @@ import com.restaurante.shared.domain.exception.BusinessRuleException;
 import com.restaurante.shared.domain.exception.ConflictException;
 import com.restaurante.shared.domain.exception.NotFoundException;
 import com.restaurante.usuarios.ClienteAutoRegistrado;
+import com.restaurante.usuarios.RepartidorCreadoPorAdministrador;
 import com.restaurante.usuarios.Usuarios;
 import com.restaurante.usuarios.domain.Permiso;
 import com.restaurante.usuarios.domain.Rol;
@@ -86,11 +87,16 @@ public class UsuarioService implements Usuarios {
             throw new BusinessRuleException("El rol está desactivado");
         }
         exigirRolAsignable(rol);
+        boolean esRepartidor = RolCodigo.DELIVERY.equals(rol.getCodigo());
+        if (esRepartidor && (request.celular() == null || request.celular().isBlank())) {
+            throw new BusinessRuleException("El celular es obligatorio para una cuenta de repartidor");
+        }
         Usuario usuario = new Usuario(
                 username,
                 passwordEncoder.encode(request.password()),
                 request.nombre().trim(),
                 rol);
+        usuario.asignarCelular(request.celular());
         if (request.permisos() != null && !request.permisos().isEmpty()) {
             if (!rol.isConfigurable()) {
                 throw new BusinessRuleException(
@@ -99,6 +105,9 @@ public class UsuarioService implements Usuarios {
             usuario.asignarPermisosExplicitos(resolverPermisos(request.permisos()));
         }
         Usuario guardado = usuarioRepository.save(usuario);
+        if (esRepartidor) {
+            eventPublisher.publishEvent(new RepartidorCreadoPorAdministrador(guardado.getId(), usuarioActual()));
+        }
         try {
             auditoriaService.registrar(usuarioActual(), "USUARIO_CREADO", "USUARIO",
                     guardado.getUsername(), json(Map.of("rol", rol.getCodigo(), "nombre", guardado.getNombre())), "USUARIOS");
@@ -138,35 +147,6 @@ public class UsuarioService implements Usuarios {
         return guardado;
     }
 
-    /**
-     * Auto-registro público de un repartidor (rol DELIVERY): crea la cuenta
-     * con su celular de contacto, pendiente de verificar el correo.
-     *
-     * <p>El rol DELIVERY no se asigna desde el panel (el administrador solo
-     * lo gestiona), así que este es el único camino para que un repartidor
-     * tenga cuenta. A diferencia del cliente, no publica evento: el
-     * repartidor no tiene perfil en el módulo de clientes.
-     */
-    public Usuario registrarRepartidor(String username, String rawPassword,
-                                       String nombre, String celular) {
-        String limpio = normalizarUsername(username);
-        if (limpio == null || limpio.isBlank()) {
-            throw new BusinessRuleException("El nombre de usuario es obligatorio");
-        }
-        if (usuarioRepository.existsByUsername(limpio)) {
-            throw new ConflictException("Ya existe un usuario con el nombre '" + limpio + "'");
-        }
-        Rol rol = rolRepository.findByCodigo(RolCodigo.DELIVERY)
-                .orElseThrow(() -> new NotFoundException("Rol no encontrado: " + RolCodigo.DELIVERY));
-        if (!rol.isActivo()) {
-            throw new BusinessRuleException("El rol está desactivado");
-        }
-        Usuario usuario = new Usuario(limpio, passwordEncoder.encode(rawPassword), nombre.trim(), rol);
-        usuario.asignarCelular(celular);
-        usuario.requiereVerificacionEmail();
-        return usuarioRepository.save(usuario);
-    }
-
     @Transactional(readOnly = true)
     public Page<UsuarioAdminResponse> listar(Pageable pageable) {
         return usuarioRepository.findAll(pageable).map(UsuarioAdminResponse::from);
@@ -182,6 +162,12 @@ public class UsuarioService implements Usuarios {
         Usuario usuario = usuarioRepository.findByIdWithRol(id)
                 .orElseThrow(() -> new NotFoundException("Usuario no encontrado"));
         usuario.cambiarNombre(request.nombre());
+        if (request.celular() != null) {
+            if (request.celular().isBlank() && RolCodigo.DELIVERY.equals(usuario.getRol().getCodigo())) {
+                throw new BusinessRuleException("El celular es obligatorio para una cuenta de repartidor");
+            }
+            usuario.asignarCelular(request.celular());
+        }
         boolean credencialesCambiadas = false;
         if (request.rolCodigo() != null && !usuario.getRol().getCodigo().equals(request.rolCodigo())) {
             Rol rol = rolRepository.findByCodigo(request.rolCodigo())
@@ -222,19 +208,27 @@ public class UsuarioService implements Usuarios {
     }
 
     /**
-     * El administrador solo puede crear y asignar los roles marcados como
-     * asignables en la base de datos: ADMIN tiene una sola cuenta y las
-     * cuentas de CLIENTE y DELIVERY nacen por auto-registro.
+     * El administrador solo puede crear y asignar roles humanos marcados como
+     * asignables en la base de datos. Los roles técnicos/servicio y los roles
+     * no asignables se rechazan aunque lleguen por API directa.
      */
     private void exigirRolAsignable(Rol rol) {
+        if (esRolTecnico(rol.getCodigo())) {
+            throw new BusinessRuleException(
+                    "El rol " + rol.getCodigo() + " es una identidad técnica y no se asigna a personal");
+        }
         if (rol.isAsignablePorAdmin()) {
             return;
         }
         String motivo = "AUTO_REGISTRO".equals(rol.getOrigen())
                 ? "las cuentas con ese rol nacen por auto-registro"
-                : "hay una sola cuenta con ese rol";
+                : "no se asigna desde el panel de usuarios";
         throw new BusinessRuleException(
                 "El rol " + rol.getCodigo() + " no se asigna desde el panel: " + motivo);
+    }
+
+    private boolean esRolTecnico(String codigoRol) {
+        return "IMPRESION".equals(codigoRol);
     }
 
     /**
@@ -356,6 +350,9 @@ public class UsuarioService implements Usuarios {
      *  vía el filtro) y se revocan los refresh tokens activos. */
     private void invalidarSesiones(Usuario usuario) {
         usuario.incrementarSesionVersion();
+        // Persistir cambios del usuario (rol/permisos/estado/versión) antes de la
+        // query @Modifying que limpia el contexto de persistencia.
+        usuarioRepository.saveAndFlush(usuario);
         refreshTokenRepository.revocarActivasDe(usuario.getId());
     }
 
@@ -369,6 +366,12 @@ public class UsuarioService implements Usuarios {
     @Transactional
     public Optional<UsuarioResumen> porUsernameBloqueado(String username) {
         return usuarioRepository.findBloqueadoPorUsername(normalizarUsername(username)).map(u -> resumo(u));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UsuarioResumen> listarPorRol(String rolCodigo) {
+        return usuarioRepository.findByRolCodigoOrderById(rolCodigo).stream().map(this::resumo).toList();
     }
 
     @Override
@@ -399,6 +402,7 @@ public class UsuarioService implements Usuarios {
                 u.getId(),
                 u.getUsername(),
                 u.getNombre(),
+                u.getCelular(),
                 u.getRol() != null ? u.getRol().getCodigo() : null,
                 u.isActivo());
     }

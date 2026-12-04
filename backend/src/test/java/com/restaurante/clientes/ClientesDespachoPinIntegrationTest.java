@@ -47,6 +47,7 @@ class ClientesDespachoPinIntegrationTest extends AbstractIntegracionApi {
 
     @BeforeEach
     void preparar() {
+        habilitarCoberturaDomicilioParaPruebas();
         adminToken = tokenAdmin();
         meseroToken = tokenMesero();
         clienteToken = tokenCliente("cliente_desp", "claveDesp123");

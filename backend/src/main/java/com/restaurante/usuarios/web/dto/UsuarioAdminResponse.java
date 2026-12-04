@@ -8,8 +8,8 @@ import java.util.Set;
  * Vista de un usuario para administración. {@code permisos} son los permisos
  * explícitos asignados por el administrador (vacío = defaults del rol).
  *
- * <p>{@code celular} es el de contacto: solo lo traen las cuentas que se
- * auto-registran (los repartidores); en el resto es {@code null}.
+ * <p>{@code celular} es el de contacto: obligatorio en las cuentas de repartidor
+ * (las crea el administrador); en el resto es opcional y suele ser {@code null}.
  */
 public record UsuarioAdminResponse(
         Long id,

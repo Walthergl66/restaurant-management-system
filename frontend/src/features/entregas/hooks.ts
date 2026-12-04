@@ -7,6 +7,7 @@ import {
   actualizarDireccionRestaurante,
   asignar,
   asignarLote,
+  configurarCoberturaRestaurante,
   fijarCoordenadasRestaurante,
   fijarRadioRestaurante,
   getConfigRestaurante,
@@ -176,11 +177,27 @@ export function useFijarCoordenadas() {
   })
 }
 
+export function useConfigurarCobertura() {
+  return useMutation({
+    mutationFn: configurarCoberturaRestaurante,
+    onSuccess: (data) => {
+      const tipo = data.tipoCobertura
+      const msg = tipo === 'DESACTIVADA' ? 'Entregas a domicilio desactivadas'
+        : tipo === 'RADIO' ? 'Cobertura por radio guardada'
+        : tipo === 'POLIGONO' ? 'Zonas de cobertura guardadas'
+        : 'Cobertura marcada como no configurada'
+      toast.success(msg)
+      queryClient.setQueryData(['delivery', 'config-restaurante'], data)
+    },
+    onError: (e: unknown) => toast.error(errMsg(e, 'No se pudo guardar la cobertura')),
+  })
+}
+
 export function useFijarRadio() {
   return useMutation({
     mutationFn: (radioKm: number | null) => fijarRadioRestaurante(radioKm),
     onSuccess: (data) => {
-      toast.success(data.radioMaxKm != null ? 'Zona de entrega guardada' : 'Se quitó el límite de entrega')
+      toast.success(data.tipoCobertura === 'RADIO' ? 'Zona de entrega guardada' : 'Cobertura actualizada')
       queryClient.setQueryData(['delivery', 'config-restaurante'], data)
     },
     onError: (e: unknown) => toast.error(errMsg(e, 'No se pudo guardar la zona de entrega')),

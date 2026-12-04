@@ -34,7 +34,7 @@ export default function PinEntregaModal({ visible, cargando, error, onConfirmar,
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onCerrar}>
-      <KeyboardAvoidingView style={styles.wrapper} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.wrapper} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable style={styles.fondo} onPress={onCerrar} accessibilityLabel="Cerrar" />
         <View style={styles.hoja}>
           <View style={styles.asa} />

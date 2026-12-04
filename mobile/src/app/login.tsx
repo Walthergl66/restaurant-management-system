@@ -46,8 +46,8 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="none">
           <View style={styles.content}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ayuda" onPress={() => router.push('/ayuda')} style={styles.help}><Ionicons name="help-circle-outline" size={22} color="#FFF8EF" /><Text style={styles.helpText}>¿Ayuda?</Text></TouchableOpacity>
             <Image source={logo} style={styles.logo} resizeMode="contain" accessibilityLabel="Estación Burger" />
@@ -66,6 +66,6 @@ export default function LoginScreen() {
   );
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#202022' }, scroll: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24 }, content: { width: '100%', maxWidth: 420, alignSelf: 'center', flex: 1, overflow: 'hidden' },
+  screen: { flex: 1, backgroundColor: '#202022' }, scroll: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24 }, content: { width: '100%', maxWidth: 420, alignSelf: 'center', flex: 1 },
   help: { alignSelf: 'flex-end', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 5 }, helpText: { color: '#FFF8EF', fontSize: 15 }, logo: { width: 225, height: 210, alignSelf: 'center', marginVertical: 12 }, title: { fontSize: 27, fontWeight: '800', color: '#FFF8EF', textAlign: 'center' }, subtitle: { color: '#FFF8EF', fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 8, marginBottom: 26 }, field: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8EEE2', borderRadius: 14, paddingLeft: 16, minHeight: 56, marginBottom: 14 }, input: { flex: 1, color: '#171717', fontSize: 16, paddingHorizontal: 14, paddingVertical: 12 }, eye: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }, error: { color: '#FFB4A9', marginBottom: 8 }, forgot: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' }, button: { backgroundColor: '#FFA000', borderRadius: 14, minHeight: 56, alignItems: 'center', justifyContent: 'center', marginTop: 8 }, buttonText: { color: '#111', fontSize: 17, fontWeight: '800' }, footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginTop: 10 }, linkButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 }, link: { color: '#FFAA00', fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' },
 });

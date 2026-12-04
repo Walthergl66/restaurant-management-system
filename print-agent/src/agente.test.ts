@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crearAgente, type ApiBackend } from './agente.ts';
+import { crearAgente, describirOrden, type ApiBackend } from './agente.ts';
 import { crearApi } from './api.ts';
 import type { Impresora } from './printers.ts';
 import type { OrdenImpresion } from './tipos.ts';
@@ -264,4 +264,54 @@ test('el429TieneMensajePropioDistintoDeCredencialesRechazadas', async () => {
     assert.doesNotMatch(e.message, /AGENTE_CLAVE/);
     return true;
   });
+});
+
+test('unAreaSinEntradaSaleXLaImpresoraPorDefecto', async () => {
+  const { api, enviados, errores } = backendSimulado([orden(1, { areaNombre: 'Bar' })]);
+  const { impresora, impresiones } = impresoraSimulada();
+  const agente = crearAgente({ api, impresoras: {}, impresoraPorDefecto: impresora, reintentoMs: 5000, log: silencio });
+  await agente.ciclo();
+  assert.equal(impresiones.length, 1);
+  assert.deepEqual(enviados, [1]);
+  assert.deepEqual(errores, []);
+});
+
+test('unaEntradaDeAreasGanaSobreLaImpresoraPorDefecto', async () => {
+  const { api } = backendSimulado([orden(1, { areaNombre: 'Cocina' })]);
+  const propia = impresoraSimulada();
+  const general = impresoraSimulada();
+  const agente = crearAgente({
+    api, impresoras: { Cocina: propia.impresora }, impresoraPorDefecto: general.impresora, reintentoMs: 5000, log: silencio,
+  });
+  await agente.ciclo();
+  assert.equal(propia.impresiones.length, 1);
+  assert.equal(general.impresiones.length, 0);
+});
+
+test('sinImpresoraDelAreaNiPorDefectoReportaError', async () => {
+  const { api, errores } = backendSimulado([orden(1, { areaNombre: 'Bar' })]);
+  const agente = crearAgente({ api, impresoras: {}, reintentoMs: 5000, log: silencio });
+  await agente.ciclo();
+  assert.match(errores[0].motivo, /No hay impresora configurada para el área "Bar"/);
+});
+
+
+test('elLogDistingueNuevaReimpresionYCancelacionConSuDestino', () => {
+  assert.equal(
+    describirOrden(orden(28, { pedidoCodigo: 'MOB-MX8NVKVWVGV85G', numeroComanda: 6, areaNombre: 'Área de Cocina', mesaNumero: 3 })),
+    'NUEVA · comanda #6 · Área de Cocina · Mesa 3 · pedido VGV85G',
+  );
+  assert.match(describirOrden(orden(1, { reimpresion: true })), /^REIMPRESIÓN · comanda #1/);
+  assert.match(describirOrden(orden(1, { tipo: 'CANCELACION' })), /^CANCELACIÓN · comanda #1/);
+  assert.match(describirOrden(orden(1, { canal: 'APP', entrega: 'DOMICILIO', mesaNumero: undefined })), /· Domicilio ·/);
+  assert.match(describirOrden(orden(1, { canal: 'APP', entrega: 'RETIRAR', mesaNumero: undefined })), /· Retiro ·/);
+  assert.match(describirOrden(orden(1, { tipo: undefined, canal: undefined, mesaNumero: undefined })), /^SIN DETALLE · comanda #1/);
+});
+
+test('elLogDeImpresionIncluyeElTipoDeOrden', async () => {
+  const { api } = backendSimulado([orden(7, { reimpresion: true })]);
+  const { impresora } = impresoraSimulada();
+  const registros: string[] = [];
+  await crearAgente({ api, impresoras: { Cocina: impresora }, reintentoMs: 5000, log: (m) => registros.push(m) }).ciclo();
+  assert.ok(registros.some((m) => m.startsWith('Orden 7 impresa: REIMPRESIÓN')), registros.join('|'));
 });

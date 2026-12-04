@@ -6,6 +6,7 @@
 #   /usr/bin/env: 'bash\r': No such file or directory)
 *.sh  text eol=lf
 *.bash text eol=lf
+backend/mvnw text eol=lf
 
 # Código y config: LF explícito también en checkout (evita la
 # advertencia "LF will be replaced by CRLF" en Windows).

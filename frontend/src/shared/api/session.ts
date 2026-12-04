@@ -20,6 +20,37 @@ export class SessionUnavailableError extends Error {}
 
 const transport = axios.create({ baseURL: '/api/v1', timeout: 15_000 })
 let pendingRefresh: { id: string; promise: Promise<string> } | null = null
+const localLocks = new Map<string, Promise<void>>()
+
+function randomId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16)
+    crypto.getRandomValues(bytes)
+    bytes[6] = (bytes[6] & 0x0f) | 0x40
+    bytes[8] = (bytes[8] & 0x3f) | 0x80
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+  }
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
+async function withLock<T>(name: string, fn: () => Promise<T> | T, timeout = 25_000): Promise<T> {
+  if (typeof navigator !== 'undefined' && navigator.locks) {
+    return navigator.locks.request(name, { signal: AbortSignal.timeout(timeout) }, fn)
+  }
+  const previous = localLocks.get(name) ?? Promise.resolve()
+  let release!: () => void
+  const current = new Promise<void>((resolve) => { release = resolve })
+  localLocks.set(name, previous.then(() => current, () => current))
+  await previous.catch(() => {})
+  try {
+    return await fn()
+  } finally {
+    release()
+    if (localLocks.get(name) === current) localLocks.delete(name)
+  }
+}
 
 function applyEndMarker(session: BrowserSession | null): BrowserSession | null {
   const raw = localStorage.getItem(ENDED_KEY)
@@ -60,7 +91,7 @@ export async function startSession(tokens: SessionTokens, expectedId: string | n
   const save = () => {
     const previousEndMarker = localStorage.getItem(ENDED_KEY)
     if ((readSession()?.id ?? null) !== expectedId) throw new axios.CanceledError('La sesión cambió')
-    const session = { id: crypto.randomUUID(), accessToken: tokens.accessToken, refreshToken: tokens.refreshToken }
+    const session = { id: randomId(), accessToken: tokens.accessToken, refreshToken: tokens.refreshToken }
     localStorage.setItem(SESSION_KEY, JSON.stringify(session))
     if (localStorage.getItem(ENDED_KEY) !== previousEndMarker) {
       endSession(session.id)
@@ -71,13 +102,13 @@ export async function startSession(tokens: SessionTokens, expectedId: string | n
     return session
   }
   // El alta de una sesión tampoco puede ser sobrescrita por un refresh de otra pestaña.
-  return navigator.locks ? navigator.locks.request(LOCK_NAME, { signal: AbortSignal.timeout(25_000) }, save) : save()
+  return withLock(LOCK_NAME, save)
 }
 
 export function endSession(expectedId: string | null = readSession()?.id ?? null) {
   if (typeof window === 'undefined' || (readSession()?.id ?? null) !== expectedId) return
   // La marca invalida inmediatamente el acceso en todas las pestañas, incluso si otra tiene el lock.
-  const nextId = crypto.randomUUID()
+  const nextId = randomId()
   localStorage.setItem(ENDED_KEY, JSON.stringify({ id: expectedId, nextId }))
   removeLegacySession()
   localStorage.removeItem(FAILURE_KEY)
@@ -87,8 +118,7 @@ export function endSession(expectedId: string | null = readSession()?.id ?? null
       localStorage.setItem(SESSION_KEY, JSON.stringify({ id: nextId, accessToken: null, refreshToken: null }))
     }
   }
-  if (navigator.locks) void navigator.locks.request(LOCK_NAME, clear).catch(() => {})
-  else clear()
+  void withLock(LOCK_NAME, clear).catch(() => {})
 }
 
 export function subscribeSession(listener: () => void, onUnavailable: (id: string, message: string) => void) {
@@ -170,11 +200,7 @@ async function renewUnderLock(expected: BrowserSession, failedAccessToken: strin
 
 export function refreshSession(expected: BrowserSession, failedAccessToken: string | null): Promise<string> {
   if (pendingRefresh?.id === expected.id) return pendingRefresh.promise
-  const promise = (async () => {
-    // Web Locks coordina todas las pestañas del mismo origen; no enviar renovaciones sin exclusión.
-    if (!navigator.locks) throw new SessionUnavailableError('No se pudo renovar la sesión. Vuelve a iniciar sesión.')
-    return navigator.locks.request(LOCK_NAME, { signal: AbortSignal.timeout(25_000) }, () => renewUnderLock(expected, failedAccessToken))
-  })().catch(error => {
+  const promise = withLock(LOCK_NAME, () => renewUnderLock(expected, failedAccessToken)).catch(error => {
     if (readSession()?.id === expected.id && !axios.isCancel(error)) {
       const message = error instanceof SessionUnavailableError ? error.message
         : 'No se pudo comprobar la sesión. Revisa la conexión e intenta nuevamente.'

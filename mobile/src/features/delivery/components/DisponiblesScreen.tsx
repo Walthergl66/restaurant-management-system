@@ -4,8 +4,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { colors } from '@/theme/colors';
+import { avisoNoHabilitado } from '../acceso';
 import { useDisponibles } from '../useDisponibles';
 import EncabezadoRepartidor from './EncabezadoRepartidor';
+import { codigoCorto } from '@/shared/codigoPedido';
 
 /**
  * Pestaña "Disponibles": los domicilios que cocina o el mesero enviaron para entrega y aún no tienen repartidor.
@@ -15,7 +17,7 @@ import EncabezadoRepartidor from './EncabezadoRepartidor';
  */
 export default function DisponiblesScreen() {
   const insets = useSafeAreaInsets();
-  const { pedidos, loading, error, noHabilitado, tomando, mensaje, refrescar, tomar } = useDisponibles();
+  const { pedidos, loading, error, noHabilitado, suspendido, tomando, mensaje, refrescar, tomar } = useDisponibles();
 
   return (
     <View style={styles.screen}>
@@ -33,8 +35,8 @@ export default function DisponiblesScreen() {
           {noHabilitado && (
             <View style={styles.stateBox}>
               <Ionicons name="lock-closed-outline" size={30} color={colors.warning} />
-              <Text style={styles.stateTitle}>Aún no estás habilitado para repartir</Text>
-              <Text style={styles.stateText}>Un administrador debe habilitarte para que puedas tomar pedidos.</Text>
+              <Text style={styles.stateTitle}>{avisoNoHabilitado(suspendido).titulo}</Text>
+              <Text style={styles.stateText}>{avisoNoHabilitado(suspendido).texto}</Text>
             </View>
           )}
 
@@ -55,7 +57,9 @@ export default function DisponiblesScreen() {
 
           {!noHabilitado && !error && pedidos.length === 0 && (
             <View style={styles.stateBox}>
-              <Ionicons name="bicycle-outline" size={30} color={colors.textMuted} />
+              <View style={styles.emptyIcon}>
+                <Ionicons name="bicycle-outline" size={25} color={colors.neonOrange} />
+              </View>
               <Text style={styles.stateTitle}>No hay pedidos disponibles</Text>
               <Text style={styles.stateText}>Cuando cocina envíe un pedido a domicilio, aparecerá aquí.</Text>
             </View>
@@ -64,16 +68,39 @@ export default function DisponiblesScreen() {
           {!noHabilitado &&
             pedidos.map(pedido => (
               <View key={pedido.pedidoClienteId} style={styles.card}>
-                <View style={styles.fila}>
-                  <Text style={styles.codigo}>#{pedido.codigo}</Text>
-                  {!!pedido.clienteNombre && <Text style={styles.cliente}>{pedido.clienteNombre}</Text>}
+                <View style={styles.cardHeader}>
+                  <View style={styles.codeGroup}>
+                    <View style={styles.orderIcon}>
+                      <Ionicons name="bicycle-outline" size={18} color={colors.neonOrange} />
+                    </View>
+                    <View style={styles.codeTextGroup}>
+                      <Text style={styles.cardEyebrow}>PEDIDO DISPONIBLE</Text>
+                      <Text style={styles.codigo}>#{codigoCorto(pedido.codigo)}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.readyBadge}>
+                    <View style={styles.readyDot} />
+                    <Text style={styles.readyText}>Listo</Text>
+                  </View>
                 </View>
-                <View style={styles.fila}>
-                  <Ionicons name="location-outline" size={16} color={colors.neonOrange} />
-                  <Text style={styles.direccion} numberOfLines={3}>
+
+                {!!pedido.clienteNombre && (
+                  <View style={styles.customerRow}>
+                    <Ionicons name="person-outline" size={16} color={colors.textMuted} />
+                    <Text style={styles.cliente} numberOfLines={1}>{pedido.clienteNombre}</Text>
+                  </View>
+                )}
+
+                <View style={styles.addressBlock}>
+                  <Text style={styles.addressLabel}>DIRECCIÓN DE ENTREGA</Text>
+                  <View style={styles.addressRow}>
+                    <Ionicons name="location-outline" size={18} color={colors.neonOrange} />
+                    <Text style={styles.direccion} numberOfLines={3}>
                     {pedido.direccion}
-                  </Text>
+                    </Text>
+                  </View>
                 </View>
+
                 <Button
                   title="Tomar pedido"
                   onPress={() => void tomar(pedido.pedidoClienteId)}
@@ -92,31 +119,43 @@ export default function DisponiblesScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#202022' },
-  content: { paddingHorizontal: 16, gap: 14, paddingTop: 12 },
+  content: { paddingHorizontal: 18, gap: 12, paddingTop: 10 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   card: {
-    padding: 14,
-    borderRadius: 16,
+    padding: 15,
+    borderRadius: 18,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
-    gap: 10,
+    gap: 12,
   },
-  takeButton: { minHeight: 52, backgroundColor: '#FFA000', elevation: 0, shadowOpacity: 0 },
-  takeText: { fontSize: 16, color: '#171717' },
-  fila: { flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'space-between' },
-  codigo: { color: colors.textOnSurface, fontSize: 17, fontWeight: '900', flexShrink: 1 },
-  cliente: { color: colors.textMuted, fontSize: 13 },
-  direccion: { color: colors.textOnSurface, fontSize: 14, flex: 1, lineHeight: 18 },
+  takeButton: { minHeight: 48, backgroundColor: '#FFA000', elevation: 0, shadowOpacity: 0 },
+  takeText: { fontSize: 15, color: '#171717' },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  codeGroup: { flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 1 },
+  orderIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.neonOrangeAlpha },
+  codeTextGroup: { gap: 2 },
+  cardEyebrow: { color: colors.textMuted, fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
+  codigo: { color: colors.textOnSurface, fontSize: 16, fontWeight: '900', flexShrink: 1 },
+  readyBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 20, backgroundColor: colors.neonOrangeAlpha },
+  readyDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.neonOrange },
+  readyText: { color: '#805000', fontSize: 11, fontWeight: '800' },
+  customerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cliente: { color: colors.textSecondary, fontSize: 13, fontWeight: '600', flex: 1 },
+  addressBlock: { gap: 6, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.surfaceBorder },
+  addressLabel: { color: colors.textMuted, fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
+  addressRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  direccion: { color: colors.textOnSurface, fontSize: 14, flex: 1, lineHeight: 20 },
   stateBox: {
     alignItems: 'center',
-    gap: 8,
+    gap: 9,
     padding: 24,
-    borderRadius: 16,
+    borderRadius: 18,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
   },
+  emptyIcon: { width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.neonOrangeAlpha },
   stateTitle: { color: colors.textOnSurface, fontWeight: '800', fontSize: 15, textAlign: 'center' },
   stateText: { color: colors.textMuted, fontSize: 13, textAlign: 'center' },
   errorBox: { padding: 16, borderRadius: 14, backgroundColor: 'rgba(255,0,80,.12)', gap: 10 },

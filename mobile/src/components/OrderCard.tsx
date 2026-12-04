@@ -8,6 +8,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/theme/colors';
 import type { PedidoCliente } from '@/features/pedidos';
+import { codigoCorto } from '@/shared/codigoPedido';
 
 interface OrderCardProps {
   pedido: PedidoCliente;
@@ -43,7 +44,7 @@ export function OrderCard({ pedido, onPress }: OrderCardProps) {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Text style={styles.codigo} numberOfLines={2}>
-            #{pedido.codigo}
+            #{codigoCorto(pedido.codigo)}
           </Text>
           <Text style={styles.fecha}>
             {pedido.creadoAt

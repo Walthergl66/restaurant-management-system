@@ -1,6 +1,7 @@
 package com.restaurante.shared.web;
 
 import com.restaurante.shared.domain.exception.BusinessRuleException;
+import com.restaurante.shared.domain.exception.CoberturaDomicilioException;
 import com.restaurante.shared.domain.exception.ConflictException;
 import com.restaurante.shared.domain.exception.DomainException;
 import com.restaurante.shared.domain.exception.EmailNoVerificadoException;
@@ -52,6 +53,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ProblemDetail> handleConflict(ConflictException ex, HttpServletRequest request) {
         return build(HttpStatus.CONFLICT, "conflicto", ex.getMessage(), request, null);
+    }
+
+    @ExceptionHandler(CoberturaDomicilioException.class)
+    public ResponseEntity<ProblemDetail> handleCobertura(CoberturaDomicilioException ex, HttpServletRequest request) {
+        return build(HttpStatus.UNPROCESSABLE_ENTITY, "cobertura-domicilio", ex.getMessage(), request,
+                Map.of("code", ex.getReason()));
     }
 
     @ExceptionHandler(BusinessRuleException.class)

@@ -11,6 +11,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/theme/colors';
+import { avisoNoHabilitado } from '../acceso';
 import { useMisEntregas } from '../useMisEntregas';
 import { useUbicacion } from '../useUbicacion';
 import { useEntregaIndividual } from '../useEntregaIndividual';
@@ -19,6 +20,7 @@ import EstadoBadge from './EstadoBadge';
 import { textoACobrar } from '../efectivo';
 import MapaRuta from './MapaRuta';
 import PinEntregaModal from './PinEntregaModal';
+import { codigoCorto } from '@/shared/codigoPedido';
 
 /**
  * Detalle de una entrega individual (rol DELIVERY). Muestra el mapa nativo con
@@ -33,7 +35,7 @@ export default function DetalleEntregaScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const asignacionId = Number(id);
-  const { datos, loading, error, noHabilitado, refrescar } = useMisEntregas();
+  const { datos, loading, error, noHabilitado, suspendido, refrescar } = useMisEntregas();
 
   const entrega = datos?.asignaciones.find((e) => e.asignacionId === asignacionId);
 
@@ -87,7 +89,7 @@ export default function DetalleEntregaScreen() {
         <View style={styles.center}>
           <Text style={styles.muted}>
             {noHabilitado
-              ? 'Aún no estás habilitado para repartir.'
+              ? `${avisoNoHabilitado(suspendido).titulo}.`
               : error ?? 'No se encontró esta entrega.'}
           </Text>
         </View>
@@ -217,7 +219,7 @@ export default function DetalleEntregaScreen() {
 
         <View style={styles.card}>
           <View style={styles.topRow}>
-            <Text style={styles.codigo}>Pedido #{entrega.codigo}</Text>
+            <Text style={styles.codigo}>Pedido #{codigoCorto(entrega.codigo)}</Text>
             <EstadoBadge etiqueta={estado.etiqueta} color={estado.color} />
           </View>
           <Dato icono="location-outline" etiqueta="Dirección" valor={entrega.direccion} />
@@ -341,52 +343,52 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingBottom: 14,
+    paddingHorizontal: 18,
+    paddingBottom: 10,
   },
-  title: { fontSize: 18, fontWeight: '800', color: colors.textPrimary },
-  content: { paddingHorizontal: 20, gap: 16 },
+  title: { fontSize: 19, fontWeight: '800', color: colors.textPrimary },
+  content: { paddingHorizontal: 16, gap: 12 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   muted: { color: colors.textMuted, textAlign: 'center' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
   codigo: { color: colors.textOnSurface, fontSize: 18, fontWeight: '900', flexShrink: 1 },
   mapLoading: {
-    height: 160,
-    borderRadius: 16,
-    backgroundColor: colors.surface,
+    height: 180,
+    borderRadius: 20,
+    backgroundColor: '#292929',
     borderWidth: 1,
-    borderColor: colors.surfaceBorder,
+    borderColor: 'rgba(248, 238, 226, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   mapInfo: {
-    minHeight: 120,
-    borderRadius: 16,
-    backgroundColor: colors.surface,
+    minHeight: 130,
+    borderRadius: 20,
+    backgroundColor: '#292929',
     borderWidth: 1,
-    borderColor: colors.surfaceBorder,
+    borderColor: 'rgba(248, 238, 226, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     padding: 20,
   },
-  mapInfoText: { color: colors.textSecondary, textAlign: 'center' },
-  mapText: { color: colors.textMuted, fontWeight: '700' },
+  mapInfoText: { color: colors.textPrimary, textAlign: 'center', fontSize: 13, lineHeight: 18 },
+  mapText: { color: '#C8BDB5', fontWeight: '700' },
   permisoBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     padding: 12,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,170,0,.12)',
+    backgroundColor: 'rgba(245, 166, 35, 0.14)',
   },
-  permisoText: { color: '#F8EEE2', fontSize: 12, flex: 1 },
+  permisoText: { color: '#F8EEE2', fontSize: 12, flex: 1, lineHeight: 17 },
   metrics: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
-    borderRadius: 16,
+    borderRadius: 17,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
@@ -396,12 +398,12 @@ const styles = StyleSheet.create({
   metricValue: { color: colors.textOnSurface, fontSize: 18, fontWeight: '900' },
   metricLabel: { color: colors.textMuted, fontSize: 11 },
   card: {
-    padding: 16,
-    borderRadius: 16,
+    padding: 15,
+    borderRadius: 18,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
-    gap: 16,
+    gap: 13,
   },
   cobro: { color: '#744600', fontSize: 15, fontWeight: '800' },
   dato: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
@@ -413,15 +415,15 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,0,80,.12)',
   },
   error: { color: colors.neonPink },
-  actions: { gap: 10 },
+  actions: { gap: 8 },
   action: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    minHeight: 54,
+    minHeight: 50,
     justifyContent: 'center',
     padding: 15,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.surfaceBorder,

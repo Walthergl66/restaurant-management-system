@@ -1,87 +1,77 @@
 package com.restaurante.delivery.application;
 
+import com.restaurante.clientes.CoberturaDomicilio;
 import com.restaurante.clientes.CoberturaDomicilio.EvaluacionCobertura;
 import com.restaurante.delivery.domain.ConfigRestaurante;
+import com.restaurante.delivery.domain.TipoCobertura;
 import com.restaurante.delivery.infrastructure.ConfigRestauranteRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
-/** Evaluación de un punto contra la zona de entrega que define el administrador. */
+/** Evaluación de cobertura contra la configuración del restaurante. */
 class CoberturaDomicilioServiceTest {
 
-    private static BigDecimal d(String valor) {
-        return new BigDecimal(valor);
-    }
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    private static BigDecimal d(String valor) { return new BigDecimal(valor); }
 
     private CoberturaDomicilioService servicioCon(ConfigRestaurante config) {
         ConfigRestauranteRepository repo = Mockito.mock(ConfigRestauranteRepository.class);
         Mockito.when(repo.findFirstByOrderByIdAsc()).thenReturn(Optional.ofNullable(config));
-        return new CoberturaDomicilioService(repo, d("1.50"));
+        return new CoberturaDomicilioService(repo, MAPPER, d("1.50"));
     }
 
     private ConfigRestaurante restaurante(String radioKm) {
         ConfigRestaurante config = new ConfigRestaurante("Av. Principal 1");
         config.fijarCoordenadasManual(d("-0.180653"), d("-78.467834"));
-        if (radioKm != null) {
-            config.fijarRadio(d(radioKm));
-        }
+        if (radioKm != null) config.configurarRadio(d(radioKm));
         return config;
     }
 
     @Test
-    void sinRadioTodoPuntoEstaDentroYNoSeExigeUbicacion() {
+    void sinCoberturaConfiguradaSeRechaza() {
         CoberturaDomicilioService servicio = servicioCon(restaurante(null));
+        EvaluacionCobertura r = servicio.evaluar(d("10"), d("10"));
+        assertFalse(r.available());
+        assertEquals(CoberturaDomicilio.COVERAGE_NOT_CONFIGURED, r.reason());
+    }
 
-        EvaluacionCobertura conPunto = servicio.evaluar(d("10"), d("10"));
-        EvaluacionCobertura sinPunto = servicio.evaluar(null, null);
-
-        assertFalse(conPunto.activa());
-        assertTrue(conPunto.dentro());
-        assertTrue(sinPunto.dentro());
-        assertFalse(sinPunto.sinPunto());
+    @Test
+    void coberturaDesactivadaRechaza() {
+        ConfigRestaurante config = restaurante(null);
+        config.desactivarEntregas();
+        EvaluacionCobertura r = servicioCon(config).evaluar(d("-0.160653"), d("-78.467834"));
+        assertFalse(r.available());
+        assertEquals(CoberturaDomicilio.DELIVERY_DISABLED, r.reason());
     }
 
     @Test
     void conRadioUnPuntoCercanoEstaDentro() {
-        // ≈ 2,2 km al norte del restaurante
         EvaluacionCobertura r = servicioCon(restaurante("5")).evaluar(d("-0.160653"), d("-78.467834"));
-
-        assertTrue(r.activa());
-        assertTrue(r.dentro());
-        assertFalse(r.sinPunto());
+        assertTrue(r.available());
+        assertEquals(CoberturaDomicilio.WITHIN_COVERAGE, r.reason());
         assertNotNull(r.distanciaKm());
         assertTrue(r.distanciaKm().compareTo(d("2.0")) > 0 && r.distanciaKm().compareTo(d("2.4")) < 0);
-        assertEquals(0, d("5").compareTo(r.radioKm()));
     }
 
     @Test
     void conRadioUnPuntoLejanoQuedaFuera() {
-        // ≈ 11 km al norte
         EvaluacionCobertura r = servicioCon(restaurante("5")).evaluar(d("-0.080653"), d("-78.467834"));
-
-        assertTrue(r.activa());
-        assertFalse(r.dentro());
-        assertFalse(r.sinPunto());
-        assertTrue(r.distanciaKm().compareTo(d("5")) > 0);
+        assertFalse(r.available());
+        assertEquals(CoberturaDomicilio.OUTSIDE_COVERAGE, r.reason());
     }
 
     @Test
-    void conRadioSinPuntoNoSePuedeMedirYSeRechaza() {
+    void conRadioSinPuntoEsUbicacionInvalida() {
         EvaluacionCobertura r = servicioCon(restaurante("5")).evaluar(null, null);
-
-        assertTrue(r.activa());
-        assertFalse(r.dentro());
-        assertTrue(r.sinPunto());
-        assertNull(r.distanciaKm());
+        assertFalse(r.available());
+        assertEquals(CoberturaDomicilio.INVALID_LOCATION, r.reason());
     }
 
     @Test
@@ -89,27 +79,19 @@ class CoberturaDomicilioServiceTest {
         CoberturaDomicilioService servicio = servicioCon(restaurante("5"));
         BigDecimal distancia = servicio.evaluar(d("-0.135693"), d("-78.467834")).distanciaKm();
         ConfigRestaurante exacto = restaurante(distancia.toPlainString());
-
-        assertTrue(servicioCon(exacto).evaluar(d("-0.135693"), d("-78.467834")).dentro());
+        assertTrue(servicioCon(exacto).evaluar(d("-0.135693"), d("-78.467834")).available());
     }
 
     @Test
-    void sinConfiguracionDelRestauranteNoHayLimite() {
-        EvaluacionCobertura r = servicioCon(null).evaluar(null, null);
-        assertFalse(r.activa());
-        assertTrue(r.dentro());
-    }
-
-    @Test
-    void condicionesInformanElRecargoSiempreYLaZonaSoloSiEstaActiva() {
+    void condicionesReflejanLaModalidad() {
         CoberturaDomicilioService.CondicionesEntrega sinZona = servicioCon(restaurante(null)).condiciones();
         assertEquals(0, d("1.50").compareTo(sinZona.recargoDomicilio()));
-        assertNull(sinZona.radioKm());
-        assertNull(sinZona.origenLat());
+        assertFalse(sinZona.entregasHabilitadas());
+        assertEquals("NO_CONFIGURADA", sinZona.tipoCobertura());
 
         CoberturaDomicilioService.CondicionesEntrega conZona = servicioCon(restaurante("7.5")).condiciones();
+        assertTrue(conZona.entregasHabilitadas());
+        assertEquals("RADIO", conZona.tipoCobertura());
         assertEquals(0, d("7.5").compareTo(conZona.radioKm()));
-        assertEquals(0, d("-0.180653").compareTo(conZona.origenLat()));
-        assertEquals(0, d("-78.467834").compareTo(conZona.origenLng()));
     }
 }

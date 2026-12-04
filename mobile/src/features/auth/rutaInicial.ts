@@ -5,13 +5,13 @@ import type { UsuarioInfo } from './types';
 export type GrupoInicio = '/(delivery)' | '/(kitchen)' | '/(waiter)' | '/(tabs)';
 
 /**
- * Pantalla de inicio que corresponde al usuario, resuelta por permiso (no por nombre de rol).
- * Prioridad: repartidor > mesero > cocina > cliente. El mesero también puede operar cocina (desde una
- * pestaña de su propia app), así que tener permisos de cocina no lo saca de su pantalla. El backend
- * valida cada operación igualmente.
+ * Pantalla inicial para cada usuario. DELIVERY siempre entra a su sección para
+ * que la app pueda mostrar su estado operativo; los permisos siguen controlando
+ * las operaciones en el backend. Para los demás roles, el destino se resuelve
+ * por permiso. Prioridad: repartidor > mesero > cocina > cliente.
  */
 export function grupoInicio(usuario: UsuarioInfo | null): GrupoInicio {
-  if (puedeRepartir(usuario)) return '/(delivery)';
+  if (usuario?.rol === 'DELIVERY' || puedeRepartir(usuario)) return '/(delivery)';
   if (puedeAtenderMesas(usuario)) return '/(waiter)';
   if (puedeOperarCocina(usuario)) return '/(kitchen)';
   return '/(tabs)';

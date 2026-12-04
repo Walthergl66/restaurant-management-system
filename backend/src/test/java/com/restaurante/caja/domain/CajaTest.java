@@ -4,9 +4,7 @@ import com.restaurante.shared.domain.Money;
 import com.restaurante.shared.domain.exception.BusinessRuleException;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Transiciones de caja (RF-32 a RF-35): apertura inicial, cierre conciliado
@@ -51,5 +49,28 @@ class CajaTest {
 
         assertThrows(BusinessRuleException.class,
                 () -> caja.cerrar(Money.ZERO, Money.ZERO, "cajero1"));
+    }
+
+    @Test
+    void cierreConRetiroYFondoRestantePersisteValores() {
+        Caja caja = new Caja(Money.of("20.00"), "cajero1");
+        caja.cerrar(Money.of("115.00"), Money.of("115.00"), "cajero1", Money.of("95.00"), Money.of("20.00"));
+
+        assertEquals(EstadoCaja.CERRADA, caja.getEstado());
+        assertEquals("95.00", caja.getRetiroRecaudacion().getAmount().toPlainString());
+        assertEquals("20.00", caja.getFondoRestante().getAmount().toPlainString());
+        assertEquals("0.00", caja.getDiferencia().getAmount().toPlainString());
+    }
+
+    @Test
+    void registrarOrigenFondoGuardaAjuste() {
+        Caja caja = new Caja(Money.of("18.00"), "cajero1");
+        caja.registrarOrigenFondo(Money.of("20.00"), "TURNO_ANTERIOR", 7L, Money.of("20.00"), "Faltaba cambio");
+
+        assertEquals("20.00", caja.getFondoSugerido().getAmount().toPlainString());
+        assertEquals("TURNO_ANTERIOR", caja.getFondoOrigen());
+        assertEquals(7L, caja.getTurnoAnteriorId());
+        assertEquals("20.00", caja.getAjusteAperturaMontoSugerido().getAmount().toPlainString());
+        assertEquals("Faltaba cambio", caja.getAjusteAperturaMotivo());
     }
 }

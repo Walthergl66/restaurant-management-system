@@ -87,6 +87,12 @@ sin `BREVO_API_KEY` o `BREVO_REMITENTE_EMAIL` la aplicación no arranca.
   `backend/.env`; configura el proxy TLS por separado. El archivo de entorno
   local no debe versionarse.
 
+Para publicar una URL API común con failover entre backends, despliega el
+gateway Caddy independiente descrito en la [guía de gateway HA](gateway-ha.md).
+El gateway escucha HTTP de forma interna; TLS sigue terminándose en el ingress
+del entorno. La configuración de los dos upstreams queda fuera del repositorio,
+en `gateway/.env`.
+
 ## Arranque
 
 ```bash

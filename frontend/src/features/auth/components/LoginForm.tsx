@@ -1,22 +1,31 @@
 'use client'
-import { useState, FormEvent } from 'react'
+import { useEffect, useState, FormEvent } from 'react'
 import axios from 'axios'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { useAuthStore } from '../store'
 import { SoloMovilError } from '../acceso'
+import { resolverRutaInicial } from '@/shared/lib/rbac'
 import { errMsg } from '@/shared/lib/utils'
 import toast from 'react-hot-toast'
 import { Eye, EyeOff, UserRound, LockKeyhole } from 'lucide-react'
 
 export default function LoginForm() {
   const router = useRouter()
-  const { login } = useAuthStore()
+  const { login, status, user, initializeSession } = useAuthStore()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
   const [loading,  setLoading]  = useState(false)
   const [error,    setError]    = useState('')
+
+  useEffect(() => { void initializeSession() }, [initializeSession])
+
+  useEffect(() => {
+    if (status === 'authenticated' && user) {
+      router.replace(resolverRutaInicial(user))
+    }
+  }, [status, user, router])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -26,7 +35,7 @@ export default function LoginForm() {
     try {
       await login(username, password)
       toast.success('Bienvenido')
-      router.push('/dashboard')
+      router.push(resolverRutaInicial(useAuthStore.getState().user))
     } catch (err: unknown) {
       if (err instanceof SoloMovilError) {
         setError(err.message)
@@ -37,6 +46,10 @@ export default function LoginForm() {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (status === 'unknown' || status === 'checking' || (status === 'authenticated' && user)) {
+    return <div role="status" style={{ padding: 32, color: 'var(--muted)' }}>Comprobando sesión…</div>
   }
 
   return (

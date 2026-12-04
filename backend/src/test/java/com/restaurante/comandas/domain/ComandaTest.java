@@ -4,6 +4,8 @@ import com.restaurante.shared.domain.exception.BusinessRuleException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -77,5 +79,35 @@ class ComandaTest {
         Comanda c = new Comanda("PED-1", 27, 3L, "Cocina", TipoComanda.ORDEN, null);
         assertThrows(BusinessRuleException.class, c::marcarListo);
         assertEquals(ComandaEstado.PENDIENTE, c.getEstado());
+    }
+
+    @Test
+    void registraTimestampsRealesDePreparacionYListo() {
+        Comanda c = comanda();
+        assertNull(c.getIniciadoPreparacionAt());
+        assertNull(c.getListoAt());
+
+        c.marcarEnPreparacion();
+        assertNotNull(c.getIniciadoPreparacionAt());
+        assertNull(c.getListoAt());
+        var inicio = c.getIniciadoPreparacionAt();
+
+        c.marcarEnPreparacion(); // idempotente: no pisa timestamp
+        assertEquals(inicio, c.getIniciadoPreparacionAt());
+
+        c.marcarListo();
+        assertNotNull(c.getListoAt());
+        var listo = c.getListoAt();
+        c.marcarListo(); // idempotente
+        assertEquals(listo, c.getListoAt());
+        assertEquals(inicio, c.getIniciadoPreparacionAt());
+    }
+
+    @Test
+    void cancelacionEnteradoRegistraListoAtPeroNoIniciadoPreparacionAt() {
+        Comanda c = new Comanda("PED-1", 26, 3L, "Cocina", TipoComanda.CANCELACION, 7L);
+        c.marcarListo();
+        assertNull(c.getIniciadoPreparacionAt());
+        assertNotNull(c.getListoAt());
     }
 }

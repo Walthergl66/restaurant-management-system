@@ -10,11 +10,25 @@ export interface DepsAgente {
   api: ApiBackend;
   /** Clave = areaNombre tal como llega del backend. */
   impresoras: Record<string, Impresora>;
+  /** Impresora general para las áreas sin entrada en `impresoras`. */
+  impresoraPorDefecto?: Impresora;
   reintentoMs: number;
   /** Tope de cada impresión: una impresora colgada no debe bloquear el ciclo (por defecto 15 s). */
   impresionTimeoutMs?: number;
   ahora?: () => number;
   log?: (mensaje: string) => void;
+}
+
+/** Resumen legible de una orden para el log: qué es (nueva, reimpresión, cancelación), de qué comanda y para quién. */
+export function describirOrden(o: OrdenImpresion): string {
+  const clase = !o.tipo ? 'SIN DETALLE' : o.tipo === 'CANCELACION' ? 'CANCELACIÓN' : o.reimpresion ? 'REIMPRESIÓN' : 'NUEVA';
+  const destino =
+    o.canal === 'SALON' && o.mesaNumero !== undefined ? `Mesa ${o.mesaNumero}`
+    : o.entrega === 'DOMICILIO' ? 'Domicilio'
+    : o.entrega === 'RETIRAR' ? 'Retiro'
+    : null;
+  const pedido = o.pedidoCodigo.length <= 8 ? o.pedidoCodigo : o.pedidoCodigo.slice(-6);
+  return [clase, `comanda #${o.numeroComanda}`, o.areaNombre, destino, `pedido ${pedido}`].filter(Boolean).join(' · ');
 }
 
 function mensaje(e: unknown): string {
@@ -41,7 +55,7 @@ export function crearAgente(deps: DepsAgente): { ciclo(): Promise<void> } {
 
   async function procesar(o: OrdenImpresion): Promise<void> {
     if (!impresasSinConfirmar.has(o.id)) {
-      const impresora = deps.impresoras[o.areaNombre];
+      const impresora = deps.impresoras[o.areaNombre] ?? deps.impresoraPorDefecto;
       if (!impresora) {
         await reportarError(o.id, `No hay impresora configurada para el área "${o.areaNombre}"`);
         return;
@@ -59,7 +73,7 @@ export function crearAgente(deps: DepsAgente): { ciclo(): Promise<void> } {
       await deps.api.marcarEnviado(o.id);
       impresasSinConfirmar.delete(o.id);
       esperaHasta.delete(o.id);
-      log(`Orden ${o.id} (comanda #${o.numeroComanda}, ${o.areaNombre}) impresa`);
+      log(`Orden ${o.id} impresa: ${describirOrden(o)}`);
     } catch (e) {
       log(`Orden ${o.id}: impresa, pero no se pudo confirmar al backend (${mensaje(e)}); se confirmará en el siguiente ciclo`);
     }

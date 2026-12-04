@@ -23,6 +23,7 @@ class TarjetaEnDomicilioIntegrationTest extends AbstractIntegracionApi {
 
     @BeforeEach
     void preparar() {
+        habilitarCoberturaDomicilioParaPruebas();
         adminToken = tokenAdmin();
         clienteToken = tokenCliente("cliente_tarjeta_dom", "claveTar123");
     }

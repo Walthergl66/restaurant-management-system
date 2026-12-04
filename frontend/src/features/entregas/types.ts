@@ -1,3 +1,4 @@
+import type { FeatureCollection } from 'geojson'
 export type EstadoRepartidor = 'PENDIENTE' | 'HABILITADO' | 'SUSPENDIDO'
 
 export type EstadoAsignacion =
@@ -11,6 +12,9 @@ export type EstadoAsignacion =
 export interface RepartidorResponse {
   id: number
   usuarioId: number
+  username?: string | null
+  nombre?: string | null
+  celular?: string | null
   estado: EstadoRepartidor
   habilitadoPor?: string | null
   habilitadoAt?: string | null
@@ -25,6 +29,8 @@ export interface PedidoListoResponse {
   telefono?: string | null
 }
 
+export type TipoCobertura = 'DESACTIVADA' | 'RADIO' | 'POLIGONO' | 'NO_CONFIGURADA'
+
 /** Espejo de ConfigRestauranteResumen (config-restaurante). lat/lng llegan como número (BigDecimal). */
 export interface ConfigRestauranteResumen {
   direccion: string | null
@@ -33,8 +39,10 @@ export interface ConfigRestauranteResumen {
   origenCoords: 'GEOCODING' | 'MANUAL' | null
   tieneCoordenadas: boolean
   requiereSeleccionManual: boolean
-  /** Radio máximo de entrega en km (línea recta desde el restaurante); ausente = sin límite. */
   radioMaxKm?: number | null
+  tipoCobertura?: TipoCobertura
+  entregasHabilitadas?: boolean
+  zonasGeojson?: FeatureCollection | null
 }
 
 /** Espejo de DeliveryConfirmacionesController.ConfirmacionPendienteResponse */

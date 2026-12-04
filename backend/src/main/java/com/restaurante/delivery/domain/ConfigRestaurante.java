@@ -8,6 +8,8 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -63,6 +65,16 @@ public class ConfigRestaurante extends AuditableEntity {
     @Column(name = "radio_max_km", precision = 6, scale = 2)
     private BigDecimal radioMaxKm;
 
+    /** Modalidad vigente de cobertura a domicilio. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_cobertura", nullable = false, length = 20)
+    private TipoCobertura tipoCobertura = TipoCobertura.NO_CONFIGURADA;
+
+    /** Zonas personalizadas en GeoJSON (FeatureCollection/Polygon/MultiPolygon). Coordenadas [lng, lat]. */
+    @Column(name = "zonas_geojson", columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String zonasGeojson;
+
     @Column(name = "fila_unica", nullable = false)
     private boolean filaUnica = true;
 
@@ -100,13 +112,11 @@ public class ConfigRestaurante extends AuditableEntity {
     }
 
     /**
-     * Fija el radio máximo de entrega (km) o lo quita con {@code null}. Exige que la ubicación del restaurante
-     * ya esté marcada, porque el radio se mide desde ese punto; el máximo es 500 km.
+     * Configura cobertura por radio (km). Exige ubicación del restaurante. El radio debe ser positivo y <= 500 km.
      */
-    public void fijarRadio(BigDecimal radioKm) {
+    public void configurarRadio(BigDecimal radioKm) {
         if (radioKm == null) {
-            this.radioMaxKm = null;
-            return;
+            throw new BusinessRuleException("El radio de entrega es obligatorio");
         }
         if (!tieneCoordenadas()) {
             throw new BusinessRuleException("Primero marca la ubicación del restaurante en el mapa");
@@ -118,6 +128,46 @@ public class ConfigRestaurante extends AuditableEntity {
             throw new BusinessRuleException("El radio de entrega no puede superar 500 km");
         }
         this.radioMaxKm = radioKm.setScale(2, java.math.RoundingMode.HALF_UP);
+        this.tipoCobertura = TipoCobertura.RADIO;
+    }
+
+    /**
+     * Compatibilidad con el endpoint anterior: {@code radioKm != null} configura RADIO; {@code null} deja la cobertura
+     * sin configurar (ya no existe el "sin límite" implícito).
+     */
+    public void fijarRadio(BigDecimal radioKm) {
+        if (radioKm == null) {
+            this.radioMaxKm = null;
+            if (this.tipoCobertura == TipoCobertura.RADIO) {
+                this.tipoCobertura = TipoCobertura.NO_CONFIGURADA;
+            }
+            return;
+        }
+        configurarRadio(radioKm);
+    }
+
+    /** Desactiva las entregas a domicilio. */
+    public void desactivarEntregas() {
+        this.tipoCobertura = TipoCobertura.DESACTIVADA;
+    }
+
+    /** Marca la cobertura como pendiente de configuración; no se permiten domicilios hasta configurarla. */
+    public void marcarCoberturaNoConfigurada() {
+        this.tipoCobertura = TipoCobertura.NO_CONFIGURADA;
+        this.radioMaxKm = null;
+        this.zonasGeojson = null;
+    }
+
+    /**
+     * Configura cobertura personalizada por polígonos. El GeoJSON ya debe venir validado (cerrado, sin autointersecciones,
+     * coordenadas válidas).
+     */
+    public void configurarPoligonos(String zonasGeojson) {
+        if (zonasGeojson == null || zonasGeojson.isBlank()) {
+            throw new BusinessRuleException("Debes definir al menos una zona de cobertura");
+        }
+        this.zonasGeojson = zonasGeojson;
+        this.tipoCobertura = TipoCobertura.POLIGONO;
     }
 
     public boolean tieneCoordenadas() {
@@ -169,6 +219,14 @@ public class ConfigRestaurante extends AuditableEntity {
 
     public BigDecimal getRadioMaxKm() {
         return radioMaxKm;
+    }
+
+    public TipoCobertura getTipoCobertura() {
+        return tipoCobertura;
+    }
+
+    public String getZonasGeojson() {
+        return zonasGeojson;
     }
 
     public Instant getGeocodificadoAt() {

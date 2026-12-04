@@ -141,21 +141,35 @@ export interface DireccionCliente {
   creadoAt: string;
 }
 
-/** Condiciones de entrega a domicilio (`GET /clientes/entrega/condiciones`). Radio y origen ausentes = sin límite. */
+/** Condiciones de entrega a domicilio (`GET /clientes/entrega/condiciones`). */
 export interface CondicionesEntrega {
   recargoDomicilio: number;
+  tipoCobertura?: 'DESACTIVADA' | 'RADIO' | 'POLIGONO' | 'NO_CONFIGURADA';
+  entregasHabilitadas?: boolean;
   radioKm?: number | null;
   origenLat?: number | null;
   origenLng?: number | null;
-  /** Métodos de pago que se aceptan hoy (el backend decide; hoy EFECTIVO y TRANSFERENCIA). */
+  zonasGeojson?: any;
   metodosPagoHabilitados?: string[];
 }
 
-/** ¿Se entrega en este punto? (`GET /clientes/entrega/cobertura`). Distancia y radio ausentes = sin límite. */
+/** Resultado de cobertura para un punto. */
 export interface CoberturaPunto {
+  available: boolean;
+  reason: 'WITHIN_COVERAGE' | 'OUTSIDE_COVERAGE' | 'DELIVERY_DISABLED' | 'COVERAGE_NOT_CONFIGURED' | 'INVALID_LOCATION';
+  message: string;
   dentro: boolean;
   distanciaKm?: number | null;
   radioKm?: number | null;
+}
+
+/** Ruta vial estimada para la pantalla de selección de domicilio. */
+export interface RutaPreviaEntrega {
+  geometria: string;
+  distanciaM: number;
+  duracionS: number;
+  origenLat: number;
+  origenLng: number;
 }
 
 /**

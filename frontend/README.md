@@ -1,6 +1,6 @@
 # Frontend — Sistema de Gestión de Restaurante
 
-Aplicación web desarrollada en **Next.js 16** con **React 19**, **TypeScript** y **Tailwind CSS**, diseñada para la **administración y la caja** del restaurante: mesas y zonas, monitoreo de pedidos y comandas, caja, cuentas, anulaciones, reportes, usuarios y catálogo. El mesero, la cocina y el repartidor trabajan desde la [aplicación móvil](../mobile/README.md); la web no tiene pantallas para tomar pedidos ni para preparar comandas.
+Aplicación web desarrollada en **Next.js 16** con **React 19**, **TypeScript** y **Tailwind CSS**, diseñada para la **administración y la caja** del restaurante y para la **operación de cocina** en un entorno web dedicado: mesas y zonas, monitoreo de pedidos y comandas, caja, cuentas, anulaciones, reportes, usuarios, catálogo y tablero KDS de cocina. El mesero y el repartidor trabajan desde la [aplicación móvil](../mobile/README.md); la cocina puede operar desde web (`/cocina`) o móvil.
 
 El frontend se ejecuta directamente en el entorno de desarrollo del cliente con Node.js y se comunica con la API REST del backend en `http://localhost:8080`.
 
@@ -100,6 +100,10 @@ La pantalla **Mesas** (permiso `mesas:gestionar`) administra el salón en dos ni
 La lógica pura de zonas está en `features/mesas/zonas.ts`; el formato y la sugerencia de códigos
 están en `shared/lib/mesaCode.ts`. Se prueban con
 `node --test src/features/mesas/zonas.test.mjs src/shared/lib/mesaCode.test.mjs`.
+
+El código de pedido (por ejemplo `MOB-MX8NVKVWVGV85G`) se muestra abreviado a sus últimos 6 caracteres
+(`#VGV85G`) con `codigoCorto` de `shared/lib/codigoPedido.ts`; es solo visual: rutas, API y búsqueda
+usan el código completo. Prueba: `node --test src/shared/lib/codigoPedido.test.mjs`.
 Los endpoints están en la [API](../docs/api/README.md).
 
 ### Dashboard operativo
@@ -177,23 +181,13 @@ que indica contactar a un administrador y mensajes en línea para campos incompl
 o errores de autenticación. Los campos y botones muestran foco de teclado; los controles
 de contraseña y recuperación tienen áreas táctiles amplias.
 
-**Quién puede entrar.** Solo los roles `ADMIN` y `CAJERO` pueden usar la web. Una cuenta de mesero, cocina,
-repartidor o cliente que inicia sesión recibe el aviso "Esta cuenta usa la aplicación móvil. Ingresa desde la
-app." y su sesión se revoca; si ya tenía una sesión abierta, se cierra al cargar la web y se avisa en el
-login. Es un candado de la interfaz (`features/auth/acceso.ts`): la API sigue validando los permisos de cada
-operación, y un cambio de rol no impide que el token existente llame a la API directamente *(pendiente de
-decisión: bloqueo por canal en el backend)*.
+**Quién puede entrar.** La web permite `ADMIN`, `CAJERO` y `COCINA`. `ADMIN` y `CAJERO` usan el panel administrativo; `COCINA` entra a `/cocina` (KDS). Una cuenta de mesero, repartidor o cliente que inicia sesión recibe el aviso "Esta cuenta usa la aplicación móvil. Ingresa desde la app." y su sesión se revoca; si ya tenía una sesión abierta, se cierra al cargar la web y se avisa en el login. Es un candado de interfaz con política centralizada en `shared/lib/rbac.ts` y `features/auth/acceso.ts`; la API sigue validando los permisos de cada operación *(pendiente: bloqueo por canal también en backend)*.
 
 ### Pedidos y comandas en la web
 
-- **Pedidos:** monitor de solo lectura (lista, filtros por estado y detalle con el código de mesa). Los pedidos
-  se toman desde la app del mesero.
-- **Comandas** (`/comandas`): monitor con las pendientes, en preparación y listas recientes (`GET /comandas?activas=true`),
-  con el origen de cada una (mesa, retiro o domicilio) y las cancelaciones marcadas. La preparación se gestiona
-  desde la app móvil; con el permiso `comandas:reenviar` se puede **reimprimir** una comanda. Cada tarjeta muestra el estado de
-  impresión (`impresion` de `GET /comandas`): en rojo **"No se imprimió"** si falló y **"Imprimiendo…"** mientras
-  está en cola; no muestra nada si ya se envió. El encabezado cuenta las comandas sin imprimir (solo si hay alguna).
-  Tras reimprimir, la lista se refresca para actualizar el aviso.
+- **Pedidos:** monitor de solo lectura (lista, filtros por estado y detalle con el código de mesa). Los pedidos se toman desde la app del mesero.
+- **Comandas** (`/comandas`): monitor administrativo con pendientes, en preparación y listas recientes (`GET /comandas?activas=true`), origen, cancelaciones y reimpresión con `comandas:reenviar`. Cada tarjeta muestra el estado de impresión (`impresion`): **"No se imprimió"** si falló y **"Imprimiendo…"** mientras está en cola; tras reimprimir, la lista se actualiza.
+- **Cocina** (`/cocina`): entorno operativo KDS independiente para roles autorizados (`COCINA`, `ADMIN`). Permite iniciar preparación, marcar lista, dar enterado en cancelaciones, filtrar por área y actualización casi en tiempo real por polling.
 - **Cuentas:** se consultan y se cobran en **efectivo o transferencia** (la pantalla de cobro ofrece solo los métodos
   que el backend tiene habilitados; la tarjeta queda para la pasarela de pagos); las adiciones a una cuenta las
   hace el mesero desde su app.
@@ -214,13 +208,17 @@ La pantalla **Entregas** (`/entregas`, permiso `delivery:asignaciones-gestionar`
 
 | Panel | Qué permite |
 |---|---|
-| **Ubicación del restaurante** | Escribir la dirección (se intenta geocodificar con ORS) o **marcar el punto en el mapa**. Es el origen de todas las rutas de reparto; sin él, las rutas responden 503. Aquí mismo se define la **zona de entrega**: el **radio máximo en km** (línea recta desde el restaurante). Al escribirlo, el mapa dibuja el **círculo** de la zona y se ajusta para mostrarlo completo; se guarda con *Guardar zona* y se puede editar cuando se quiera. Vacío = sin límite. Exige la ubicación ya guardada. Los clientes ven y respetan esta zona al pedir a domicilio. |
-| **Repartidores** | Ver los repartidores registrados con su estado y **habilitarlos o suspenderlos**. |
+| **Ubicación y cobertura a domicilio** | Guardar la dirección (se intenta geocodificar con ORS) o marcar el restaurante en el mapa. Su ubicación es el origen de las rutas de reparto. El panel permite desactivar los domicilios, fijar un radio desde el restaurante o dibujar zonas personalizadas. Requiere `delivery:config-gestionar`. |
+| **Repartidores** | Ver los repartidores (nombre, usuario, celular y estado) y **habilitarlos o suspenderlos** (la suspensión pide confirmación y se rechaza si tiene entregas activas). |
 | **Pedidos listos para asignar** | Domicilios `LISTO` o `ENVIADO` sin repartidor: asignar cada uno a un repartidor habilitado (los `ENVIADO` también los pueden tomar los repartidores por su cuenta desde la app). La asignación en lote existe en la API, pero la pantalla aún no la usa. |
 | **Estados de reparto** | Seguimiento de las asignaciones con filtros por estado y repartidor. **Reasignar** solo se ofrece en `ASIGNADA` (el backend no la admite una vez en ruta; una entrega fallida deja el pedido libre y reaparece en *Pedidos listos para asignar*). **Restablecer PIN** (en `ASIGNADA` y `EN_RUTA`, con confirmación) genera un PIN nuevo y reinicia los intentos, para cuando el repartidor agotó los 5 intentos; el administrador **no ve** el PIN, solo el cliente en su app. |
 | **Pendientes de confirmación del cliente** | Entregas ya confirmadas por el repartidor y no por el cliente; el administrador puede **resolverlas** indicando un motivo (queda auditado). |
 
-El mapa usa Leaflet (`MapaSelectorUbicacion`). Requiere `npm ci` para instalar `leaflet` y `react-leaflet`.
+En **Personalizada**, elige **Dibujar zona** y marca al menos tres puntos en el mapa. Vuelve al primer punto para cerrar el contorno. Puedes añadir zonas separadas, arrastrar vértices o puntos intermedios para ajustar el límite, mover una zona entera y quitar zonas del borrador. Usa **Marcar restaurante** para cambiar su ubicación y **Probar cobertura** para comprobar un punto con el borrador actual. **Guardar cobertura** publica las zonas. Si quitas la última zona, dibuja otra o selecciona **Desactivadas** para guardar.
+
+En **Radio**, el mapa muestra la distancia máxima de entrega en línea recta desde la ubicación del restaurante. Guarda primero esa ubicación y escribe un radio válido en kilómetros. Una cobertura sin configurar impide pedir a domicilio.
+
+El mapa (`MapaSelectorUbicacion`) usa Leaflet, React Leaflet y Geoman. Las zonas se guardan como GeoJSON mediante la [API de cobertura](../docs/api/README.md#zona-de-cobertura-a-domicilio).
 
 ## 🚀 Puesta en Marcha
 
@@ -243,7 +241,19 @@ Contenido de `frontend/.env`:
 ```env
 # Dirección del backend Spring Boot
 BACKEND_URL=http://localhost:8080
+
+# Opcional: hosts de origen permitidos para recursos de desarrollo de Next.js
+# Sin protocolo ni puerto; admite varios separados por comas.
+# NEXT_ALLOWED_DEV_ORIGINS=100.102.255.118
 ```
+
+Si abres el servidor de desarrollo desde otra PC por Tailscale y Next.js bloquea
+el recurso de recarga en caliente (`/_next/hmr`), agrega a
+`NEXT_ALLOWED_DEV_ORIGINS` la IP Tailscale o el hostname desde el que accedes,
+sin `http://`, `https://` ni puerto. Se admiten varios hosts separados por
+comas. Reinicia `npm run dev` para cargar la configuración. Esta opción permite
+el origen para recursos de desarrollo; la conectividad de red al servidor debe
+estar configurada por separado.
 
 ### 3. Instalar Dependencias
 
@@ -266,12 +276,19 @@ Desde la raíz, carga de forma explícita las variables de los componentes:
 La web queda en `http://localhost:7070`; cambia `FRONTEND_PORT` en
 `frontend/.env` si necesitas otro puerto. Para ejecución local, `BACKEND_URL`
 en `frontend/.env` define el destino del rewrite. En Compose el destino interno
-se configura como `http://backend:8080`. El proxy `/api/*` del frontend se
-conecta al servicio `backend` dentro de la red de Compose. El servicio usa la
+se configura por defecto como `http://backend:8080`; puedes definir
+`FRONTEND_BACKEND_URL` en el archivo de entorno de Compose para dirigir el
+rewrite al gateway HA. El proxy `/api/*` usa el servicio `backend` por defecto
+dentro de Compose o `FRONTEND_BACKEND_URL` cuando se define. El servicio usa la
 etapa `dev` de `frontend/Dockerfile`, monta `frontend/` dentro del contenedor y
 conserva `node_modules` y `.next` en volúmenes Docker. Los cambios de código se
 reflejan con la recarga de Next.js; al cambiar dependencias, ejecuta
 `docker compose exec frontend npm ci` y reinicia el servicio frontend.
+
+Para conectar este frontend a dos backends mediante el gateway, sigue la
+[guía de gateway HA](../docs/operacion/gateway-ha.md). `FRONTEND_BACKEND_URL`
+debe ser alcanzable desde el contenedor frontend y contiene solo el origen, sin
+`/api`.
 
 ---
 
@@ -296,3 +313,11 @@ a `POST /api/v1/productos/{id}/imagen` después de guardar el producto. El
 servidor WebDAV y sus credenciales se configuran únicamente en `backend/.env`;
 las imágenes SFTP existentes se resuelven mediante su ruta histórica de lectura.
 Consulta el contrato en [`docs/api/README.md`](../docs/api/README.md).
+
+## Repartidores desde Usuarios y Roles
+
+No hay auto-registro de repartidores: el administrador los crea en **Usuarios y Roles → Nuevo usuario** eligiendo el
+rol *Repartidor* (el celular es obligatorio). La cuenta nace habilitada y se la entrega al repartidor. En la lista de
+usuarios, el botón de la llave (**Cambiar contraseña**) fija una contraseña nueva y cierra las sesiones abiertas de esa
+cuenta; el repartidor no puede recuperarla por correo. Desactivar la cuenta le corta el acceso por completo (para una
+renuncia); suspender (panel Entregas) es la opción temporal.

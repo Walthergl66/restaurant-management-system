@@ -11,12 +11,13 @@ Base URL: `http://localhost:8080/api/v1` (prod) o `http://localhost:8080` (dev, 
 - `POST /api/v1/auth/logout` → revoca `refreshToken`
 - `GET /api/v1/auth/me` → usuario actual
 - `POST /api/v1/auth/registro` → alta de cliente (correo, nombre, cédula, celular, contraseña) → 201, pendiente de verificar el correo
-- `POST /api/v1/auth/registro-repartidor` → alta de repartidor (correo, nombre, celular, contraseña) → 201, pendiente de verificar el correo
 - `POST /api/v1/auth/verificar-email` → `{username, codigo}` → tokens si el código es válido
+- `POST /api/v1/auth/solicitar-recuperacion` → `{username}`; envía un código numérico de recuperación al correo si la cuenta existe (vigencia 30 min)
+- `POST /api/v1/auth/restablecer-password` → `{token, nuevaPassword}`; `token` debe contener exactamente 8 dígitos numéricos y se puede usar una sola vez
 
 Header: `Authorization: Bearer <accessToken>`.
 
-Rate limit: `POST /login` → 5/min por IP (429 `urn:problem:restaurante:rate-limit`), deshabilitado en `test`.
+Rate limit: `POST /login`, `/refresh`, `/solicitar-recuperacion` y `/restablecer-password` → 5/min por IP (429 `urn:problem:restaurante:rate-limit`), deshabilitado en `test`.
 
 ## Módulos
 
@@ -82,7 +83,7 @@ Mesas (`/api/v1/mesas`):
   decisión). La migración `V23__mesas_ocupadas_backfill.sql` marca como ocupadas las mesas que ya
   tenían una cuenta abierta.
 - La migración `V21__zonas_de_mesas.sql` convirtió las ubicaciones existentes en zonas y eliminó la
-  columna `ubicacion`; conviene respaldar la base antes de aplicarla (`database/backup.sh`).
+  columna `ubicacion`; conviene pedir un respaldo de la base antes de aplicarla.
 
 ### Pedidos de salón: filtro y entrega
 
@@ -101,6 +102,7 @@ Mesas (`/api/v1/mesas`):
 - Cada comanda incluye, además de sus líneas: `mesaNumero` (solo en pedidos de salón), `canal`
   (`SALON` o `APP`) y `entrega` (`RETIRAR` o `DOMICILIO`, solo en pedidos de la app). Los campos nulos se
   omiten del JSON.
+- **Autenticación del agente de impresión:** además del JWT de un usuario con `comandas:ver`, el agente puede enviar el encabezado `X-Agente-Clave` con el valor de `AGENTE_IMPRESION_CLAVE` (32+ caracteres, sin usuario ni sesión). La clave autentica a `agente-impresion` con la única autoridad `comandas:ver` y **solo** en `GET /comandas/impresion/pendientes` y `POST /comandas/impresion/{id}/enviado|error`; en cualquier otra ruta, o con una clave incorrecta o ausente, responde 401. Sin `AGENTE_IMPRESION_CLAVE` (o con menos de 32 caracteres) el encabezado se ignora.
 - `GET /api/v1/comandas/impresion/pendientes` (`comandas:ver`): órdenes de impresión para el agente local. Además de
   `{id, pedidoCodigo, numeroComanda, areaId, areaNombre, evento, intentos, creadaAt}`, cada orden trae el contenido del
   ticket: `tipo` (`ORDEN` o `CANCELACION`), `canal` (`SALON` o `APP`), `mesaNumero` (solo salón), `entrega` (`RETIRAR` o
@@ -112,7 +114,7 @@ Mesas (`/api/v1/mesas`):
   `POST /api/v1/comandas/impresion/{id}/error` (`{"motivo": "..."}`) cuenta un intento fallido: la orden sigue
   `PENDIENTE` (y el agente la vuelve a recibir en `pendientes`, con `intentos` incrementado) hasta que `intentos`
   alcanza `app.impresion.reintentos-max` (3 por defecto); entonces pasa a `FALLIDO` y deja de entregarse.
-  `POST /comandas/{id}/reimprimir` crea una orden nueva `PENDIENTE`.
+  `POST /comandas/{id}/reimprimir` crea una orden nueva `PENDIENTE`. Cada reimpresión queda auditada en `auditoria.reimpresiones_comanda`; `rol_solicitante` guarda solo el rol de quien la pidió (sin permisos, máximo 100 caracteres).
 - Cada comanda (listados, `GET /comandas/{id}` y respuestas de las transiciones) incluye `impresion`: el estado de su
   orden de impresión más reciente (`PENDIENTE`, `ENVIADO` o `FALLIDO`); se omite si la comanda no tiene orden. Permite
   mostrar las comandas que no se imprimieron (`FALLIDO`) y reimprimirlas. En los listados se calcula con una sola
@@ -267,9 +269,19 @@ si el proveedor no está disponible, no hay clave o el restaurante no tiene orig
 | Habilitar (solo usuarios con rol `DELIVERY`) | `POST /api/v1/delivery/repartidores/{usuarioId}/habilitar` |
 | Suspender | `POST /api/v1/delivery/repartidores/{usuarioId}/suspender` |
 
-El repartidor se registra con `POST /api/v1/auth/registro-repartidor` y queda `PENDIENTE` hasta que el
-administrador lo habilita. Estados: `PENDIENTE` → `HABILITADO` ⇄ `SUSPENDIDO`. El estado operativo es
-independiente del rol: solo un repartidor `HABILITADO` puede operar.
+**No hay auto-registro de repartidores** (el endpoint `registro-repartidor` se eliminó): el administrador crea la
+cuenta con `POST /api/v1/usuarios` (`rolCodigo: "DELIVERY"`, `celular` obligatorio) y la entrega al repartidor. La
+cuenta nace con el correo verificado y el repartidor `HABILITADO`. El administrador también la edita
+(`PUT /api/v1/usuarios/{id}`, incluido `celular`), fija su contraseña (`PATCH /api/v1/usuarios/{id}/password`, cierra
+las sesiones abiertas) y la desactiva (`PATCH /api/v1/usuarios/{id}/estado`). El repartidor **no puede recuperar su
+contraseña por correo**: `solicitar-recuperacion` responde igual pero no envía nada para el rol `DELIVERY`.
+
+Estados: `PENDIENTE` → `HABILITADO` ⇄ `SUSPENDIDO`; `PENDIENTE` solo lo tienen las cuentas antiguas auto-registradas
+que nunca se habilitaron (el listado las incluye aunque no tengan registro operativo, con `id` nulo). El estado
+operativo es independiente del rol: solo un repartidor `HABILITADO` puede operar. Suspender se rechaza con 422 si el
+repartidor tiene entregas activas (`ASIGNADA` o `EN_RUTA`): hay que reasignarlas o terminarlas antes. El listado
+devuelve `{id, usuarioId, username, nombre, celular, estado, habilitadoPor, habilitadoAt}`. Un repartidor suspendido
+recibe 422 con un mensaje que incluye «suspendida», y la app móvil muestra el aviso correspondiente.
 
 **Asignaciones** (`/api/v1/delivery/asignaciones`, permiso `delivery:asignaciones-gestionar`)
 
@@ -357,31 +369,31 @@ ambos o el administrador la resolvió) y `FALLIDA`. El seguimiento distingue la 
 - `GET /api/v1/clientes/geocodificar?texto=` (`clientes:carrito-gestionar`): candidatos
   `{descripcion, lat, lng}` para el checkout del cliente.
 
-**Zona de entrega (radio máximo)**
+#### Zona de cobertura a domicilio
 
-El administrador define **hasta dónde se entrega**: un radio en kilómetros, medido en **línea recta** desde la
-ubicación del restaurante (el mismo círculo que se dibuja en el mapa; no depende de ORS). Se configura una vez y
-se puede editar cuando quiera; **sin radio no hay límite**.
+El administrador puede fijar un radio en kilómetros medido en línea recta desde el restaurante, dibujar una o
+varias zonas personalizadas o desactivar los domicilios. El panel web publica el borrador al guardar la cobertura.
 
 | Operación | Endpoint | Permiso |
 |---|---|---|
-| Fijar o quitar el radio | `PUT /api/v1/delivery/config-restaurante/cobertura` `{radioKm}` (`null` quita el límite) | `delivery:config-gestionar` |
-| Condiciones de entrega para el checkout | `GET /api/v1/clientes/entrega/condiciones` → `{recargoDomicilio, radioKm, origenLat, origenLng, metodosPagoHabilitados}` | `clientes:carrito-gestionar` |
-| ¿Se entrega en este punto del mapa? | `GET /api/v1/clientes/entrega/cobertura?lat=&lng=` → `{dentro, distanciaKm, radioKm}` | `clientes:carrito-gestionar` |
+| Configurar cobertura | `PUT /api/v1/delivery/config-restaurante/cobertura` `{tipoCobertura, radioKm?, zonasGeojson?}`. Tipos: `DESACTIVADA`, `RADIO`, `POLIGONO`, `NO_CONFIGURADA`. Compatibilidad: `{radioKm}`. | `delivery:config-gestionar` |
+| Condiciones de entrega para el checkout | `GET /api/v1/clientes/entrega/condiciones` → `{recargoDomicilio, tipoCobertura, entregasHabilitadas, radioKm?, origenLat?, origenLng?, zonasGeojson?, metodosPagoHabilitados}` | `clientes:carrito-gestionar` |
+| Comprobar cobertura de un punto | `GET /api/v1/clientes/entrega/cobertura?lat=&lng=` o `POST /api/v1/clientes/entrega/cobertura` `{latitude, longitude}` → `{available, reason, message, dentro, distanciaKm?, radioKm?}`. Reasons: `WITHIN_COVERAGE`, `OUTSIDE_COVERAGE`, `DELIVERY_DISABLED`, `COVERAGE_NOT_CONFIGURED`, `INVALID_LOCATION`. | `clientes:carrito-gestionar` |
+| Ruta vial estimada para el checkout | `POST /api/v1/clientes/entrega/ruta` `{lat, lng}` → `{geometria, distanciaM, duracionS, origenLat, origenLng}` | `clientes:carrito-gestionar` |
+
+La ruta estimada usa la ubicación configurada del restaurante y el destino del cliente. ORS se consulta desde el
+backend y su geometría se conserva en caché; la clave no se expone al cliente. Si ORS no está configurado, no hay
+origen de restaurante o el proveedor no responde, la vista previa devuelve **503**; si el destino queda fuera de la
+zona activa, devuelve **422**. Esto no sustituye la validación de cobertura al crear y confirmar el domicilio.
 
 Reglas:
 
-- El radio debe estar entre 0,01 y 500 km, y exige la **ubicación del restaurante ya marcada** en el mapa (si no,
-  **422** "Primero marca la ubicación del restaurante en el mapa"). Cada cambio queda auditado. La respuesta de
-  `GET /config-restaurante` incluye `radioMaxKm`.
-- `condiciones` informa el recargo siempre y el radio y el origen **solo si hay una zona activa**; sin límite van
-  omitidos y la app no dibuja ningún círculo.
-- La zona se aplica **al crear y al confirmar** un pedido a domicilio (el administrador puede cambiarla entre
-  ambos pasos): fuera del radio responde **422** "Tu dirección está fuera de la zona de entrega (máximo N km)", y con
-  la zona activa un domicilio **sin ubicación marcada** responde **422** "Marca tu ubicación en el mapa para
-  verificar la zona de entrega". El retiro no depende de la zona.
-- Si cambia la dirección del restaurante, sus coordenadas se invalidan: mientras no se vuelvan a marcar, el radio
-  no puede medirse y no se aplica límite.
+- La cobertura se configura por modalidad: `DESACTIVADA`, `RADIO` (radio máximo 0,01..500 km desde el restaurante), `POLIGONO` (una o varias zonas GeoJSON [lng, lat]) o `NO_CONFIGURADA`. `NO_CONFIGURADA` y `DESACTIVADA` no permiten domicilios.
+- `RADIO` exige la ubicación del restaurante ya marcada y un radio positivo y finito. `POLIGONO` exige al menos una zona cerrada con 3 o más vértices distintos, coordenadas válidas y sin cruces en su propio contorno. Las zonas se normalizan a una `FeatureCollection` con un `Polygon` por contorno exterior. Cada cambio de cobertura queda auditado.
+- La validación geográfica es centralizada en backend (Haversine para radio, point-in-polygon para polígonos; puntos sobre el borde cuentan como dentro). No se usa ORS para decidir cobertura.
+- `condiciones` informa recargo y modalidad; `zonasGeojson`/radio/origen solo cuando hay cobertura activa. `POST/GET .../cobertura` devuelve `available`, `reason`, `message` y mantiene `dentro` por compatibilidad.
+- La zona se aplica **al crear y al confirmar** un pedido a domicilio (incluido flujo tablet). Si la cobertura rechaza el punto, responde **422** con `code` (`OUTSIDE_COVERAGE`, `DELIVERY_DISABLED`, `COVERAGE_NOT_CONFIGURED`, `INVALID_LOCATION`). El retiro no depende de la zona.
+- Si cambia la dirección del restaurante, sus coordenadas se invalidan y debe volver a marcarse la ubicación antes de usar cobertura dependiente del origen.
 
 **Estados**
 
@@ -432,7 +444,10 @@ Los roles viven en categorías y lo que el panel puede hacer con cada uno son
   Cada rol trae `categoria`, `asignablePorAdmin`, `configurable`, `origen` y sus `permisos` por defecto.
 - `GET /api/v1/usuarios/permisos` → catálogo de funcionalidades para el checklist del panel.
 - El administrador asigna funcionalidades por usuario solo en los roles **configurables**
-  (`MESERO`, `CAJERO`, `COCINA`); si el usuario no tiene permisos explícitos, rigen los de su rol.
+  (`MESERO`, `CAJERO`, `COCINA`); en ellos, los permisos explícitos reemplazan a los del rol.
+  Los roles **no configurables** (`ADMIN`, `IMPRESION`, `CLIENTE`, `DELIVERY`) siempre usan los
+  permisos predeterminados del rol. Cualquier permiso explícito residual en esos usuarios se ignora,
+  incluso si quedó tras una modificación externa del rol.
 - Crear o cambiar a un rol **no asignable** se rechaza con **422**
   (`urn:problem:restaurante:regla-de-negocio`); un rol no configurable con permisos
   explícitos, también.
@@ -442,6 +457,8 @@ Los roles viven en categorías y lo que el panel puede hacer con cada uno son
   - `MESERO`: además de los que ya tenía, `pedidos:estado-preparacion`, `pedidos:entregar`,
     `pedidos:retiro-mostrador` y `comandas:reenviar`: puede hacer las mismas acciones que la cocina.
   - `COCINA` y `MESERO` también reciben `pedidos:despachar` (migración `V25`) para enviar domicilios a entrega.
+  - `DELIVERY`: `delivery:mis-entregas` y `delivery:recorrido-operar` (migración `V13`); el estado
+    operativo `HABILITADO` se valida por separado.
   - Los usuarios con permisos **explícitos** (p. ej. cocineros que la migración `V10` dejó como `MESERO`) no
     reciben estos permisos solos: el administrador debe marcárselos o reasignarlos a `COCINA`. Los permisos
     de un rol llegan a una sesión abierta cuando renueva su token o vuelve a iniciar sesión.
@@ -449,8 +466,8 @@ Los roles viven en categorías y lo que el panel puede hacer con cada uno son
   que imprime las comandas; no es para personal. Es asignable por el administrador pero **no configurable**, y su
   único permiso es `comandas:ver` (lista y confirma las órdenes de impresión pendientes): no reimprime ni cobra.
   `CAJERO` recibe `comandas:reenviar` para reimprimir comandas desde la web.
-- `ADMIN` es una cuenta única (la que se siembra); `CLIENTE` y `DELIVERY` nacen por
-  auto-registro desde la app.
+- `ADMIN` es una cuenta única (la que se siembra); `CLIENTE` nace por auto-registro desde la app y `DELIVERY` lo
+  crea el administrador desde el panel (V38; no admite permisos personalizados).
 
 ## Versionado y errores
 

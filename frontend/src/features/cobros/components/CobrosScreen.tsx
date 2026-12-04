@@ -2,13 +2,14 @@
 import { useState } from 'react'
 import { HandCoins } from 'lucide-react'
 import { hasPermiso, useAuthStore } from '@/features/auth'
-import { fmt } from '@/shared/lib/utils'
+import { errMsg, fmt } from '@/shared/lib/utils'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useRecibirRendicion, usePorCobrar, useRendiciones } from '../hooks'
 import { etiquetaEntrega, interpretarRecepcion, totalDeRendiciones } from '../rendicion'
 import type { CobroPorRendir, PedidoPorCobrar } from '../types'
 import CobrarPedidoModal from './CobrarPedidoModal'
+import { codigoCorto } from '@/shared/lib/codigoPedido'
 
 /**
  * Cobros de los pedidos de la app. El cajero cobra en caja el retiro y verifica la transferencia de un domicilio, y
@@ -33,7 +34,7 @@ export default function CobrosScreen() {
 }
 
 function PorCobrarPanel() {
-  const { data: pedidos = [], isLoading, isError } = usePorCobrar(true)
+  const { data: pedidos = [], isLoading, isError, error } = usePorCobrar(true)
   const [cobrando, setCobrando] = useState<PedidoPorCobrar | null>(null)
 
   return (
@@ -45,7 +46,7 @@ function PorCobrarPanel() {
       </p>
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {isLoading ? <p style={{ padding: 32, textAlign: 'center', color: 'var(--dim)' }}>Cargando…</p>
-          : isError ? <p style={{ padding: 32, textAlign: 'center', color: 'var(--error)' }}>No se pudieron cargar los pedidos</p>
+          : isError ? <p style={{ padding: 32, textAlign: 'center', color: 'var(--error)' }}>{errMsg(error, 'No se pudieron cargar los pedidos')}</p>
           : pedidos.length === 0 ? <p style={{ padding: 32, textAlign: 'center', color: 'var(--dim)' }}>No hay pedidos por cobrar</p>
           : (
             <div className="table-scroll">
@@ -54,7 +55,7 @@ function PorCobrarPanel() {
                 <tbody>
                   {pedidos.map(p => (
                     <tr key={p.pedidoClienteId}>
-                      <td style={{ fontWeight: 700, color: 'var(--fuchsia)', fontSize: 12 }}>#{p.codigo}</td>
+                      <td style={{ fontWeight: 700, color: 'var(--fuchsia)', fontSize: 12 }}>#{codigoCorto(p.codigo)}</td>
                       <td>{p.clienteNombre ?? '—'}</td>
                       <td style={{ fontSize: 12, color: 'var(--muted)' }}>{etiquetaEntrega(p.metodoEntrega)}</td>
                       <td style={{ fontSize: 12 }}>{p.metodoPago === 'TRANSFERENCIA' ? 'Transferencia' : 'Efectivo'}</td>
@@ -73,7 +74,7 @@ function PorCobrarPanel() {
 }
 
 function RendicionesPanel({ puedeRecibir }: { puedeRecibir: boolean }) {
-  const { data: grupos = [], isLoading, isError } = useRendiciones(true)
+  const { data: grupos = [], isLoading, isError, error } = useRendiciones(true)
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -86,7 +87,7 @@ function RendicionesPanel({ puedeRecibir }: { puedeRecibir: boolean }) {
         {!puedeRecibir && ' Tu usuario solo puede consultarlo.'}
       </p>
       {isLoading ? <p style={{ padding: 24, textAlign: 'center', color: 'var(--dim)' }}>Cargando…</p>
-        : isError ? <p style={{ padding: 24, textAlign: 'center', color: 'var(--error)' }}>No se pudo cargar el efectivo por rendir</p>
+        : isError ? <p style={{ padding: 24, textAlign: 'center', color: 'var(--error)' }}>{errMsg(error, 'No se pudo cargar el efectivo por rendir')}</p>
         : grupos.length === 0 ? <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--dim)' }}>Ningún repartidor debe efectivo</div>
         : grupos.map(g => (
           <div key={g.cobradoPor} className="card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -120,7 +121,7 @@ function FilaRendicion({ cobro, puedeRecibir }: { cobro: CobroPorRendir; puedeRe
 
   return (
     <tr>
-      <td style={{ fontWeight: 700, color: 'var(--fuchsia)', fontSize: 12 }}>#{cobro.codigo ?? cobro.pedidoClienteId}</td>
+      <td style={{ fontWeight: 700, color: 'var(--fuchsia)', fontSize: 12 }}>#{codigoCorto(cobro.codigo) || cobro.pedidoClienteId}</td>
       <td style={{ fontWeight: 700 }}>{fmt(cobro.monto)}</td>
       <td style={{ fontSize: 11, color: 'var(--muted)' }}>{cobro.cobradoAt ? format(new Date(cobro.cobradoAt), 'dd/MM HH:mm', { locale: es }) : '—'}</td>
       <td>

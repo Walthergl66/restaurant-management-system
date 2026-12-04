@@ -83,12 +83,7 @@ class DeliveryAdminAutorizacionIntegrationTest extends AbstractIntegracionApi {
         long semilla = System.nanoTime();
         String correo = "repartidor_delivery_" + Math.abs(semilla) + "@test.com";
         String celular = SoporteRegistro.celular(semilla);
-        mockMvc.perform(post("/api/v1/auth/registro-repartidor")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"username":"%s","nombre":"Repartidor Fase2","celular":"%s","password":"Clave#123"}
-                                """.formatted(correo, celular)))
-                .andExpect(status().isCreated());
+        crearRepartidorSinHabilitar(correo, "Repartidor Fase2", celular, "Clave#123");
         return usuarioRepository.findByUsername(correo).orElseThrow().getId();
     }
 

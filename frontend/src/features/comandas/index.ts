@@ -1,6 +1,6 @@
 export { default as ComandasScreen } from './components/ComandasScreen'
-export { useComandas, useReimprimir } from './hooks'
-export { listarComandas, reimprimirComanda } from './api'
+export { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista, useReimprimir } from './hooks'
+export { listarComandas, marcarComandaEnPreparacion, marcarComandaLista, reimprimirComanda } from './api'
 export { etiquetaOrigen } from './origen'
 export { avisoImpresion } from './impresion'
 export type { ComandaEstado, ComandaLinea, ComandaResponse } from './types'

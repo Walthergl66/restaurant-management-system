@@ -984,3 +984,182 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .sidebar-toggle, .dashboard-app-shell .sidebar { transition: none; }
 }
+
+/* ===== Kitchen Pass (cocina) - scoped tokens ===== */
+.kitchen-root {
+  --k-cream: #f7f1e7;
+  --k-cream-2: #efe4d4;
+  --k-paper: #fffaf2;
+  --k-ink: #1f1a17;
+  --k-muted: #6f6257;
+  --k-charcoal: #171412;
+  --k-charcoal-2: #1f1b18;
+  --k-amber: #f5a623;
+  --k-amber-deep: #d8890b;
+  --k-magenta: #e83e8c;
+  --k-green: #2f8f5b;
+  --k-red: #d94b4b;
+  --k-border: #d8c7b4;
+  background: var(--k-cream);
+  color: var(--k-ink);
+}
+.kitchen-script {
+  font-family: 'Brush Script MT', 'Segoe Script', 'Segoe Print', cursive;
+  font-style: italic;
+  font-weight: 500;
+}
+.kitchen-root .k-btn {
+  border: 1px solid #3a332c;
+  background: #2a2521;
+  color: #f4eadf;
+  border-radius: 10px;
+  min-height: 38px;
+  min-width: 38px;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+.kitchen-root .k-btn:hover { background: #35302b; }
+.kitchen-root .k-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.kitchen-root .k-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 14px;
+  color: #efe3d2;
+  border: 1px solid transparent;
+}
+.kitchen-root .k-sidebar-link:hover { background: rgba(245,166,35,.08); color: #fff6e8; }
+.kitchen-root .k-sidebar-link.active { background: var(--k-amber); color: #1a1511; border-color: var(--k-amber); }
+.kitchen-root .k-sidebar-link:focus-visible,
+.kitchen-root .k-btn:focus-visible,
+.kitchen-root button:focus-visible,
+.kitchen-root a:focus-visible { outline: 2px solid var(--k-amber); outline-offset: 2px; }
+@media (max-width: 1024px) {
+  .kitchen-root .kitchen-main { padding: 16px; }
+}
+@media (max-width: 900px) {
+  .kitchen-root .kitchen-header { padding: 12px 14px; }
+}
+
+/* ===== Cashier workspace (cajero) - scoped tokens ===== */
+.cashier-root {
+  --c-cream: #F3EBDD;
+  --c-paper: #fffaf2;
+  --c-ink: #191715;
+  --c-muted: #6f6257;
+  --c-charcoal: #191715;
+  --c-amber: #FFB020;
+  --c-magenta: #D50059;
+  --c-green: #29704B;
+  --c-red: #d94b4b;
+  --c-border: #d8c7b4;
+  /* Light-theme overrides for wrapped admin components inside cashier */
+  --bg: #F3EBDD;
+  --surface: #fffaf2;
+  --surface-2: #f3e8d8;
+  --surface-3: #eadcc9;
+  --border: #d8c7b4;
+  --text: #191715;
+  --muted: #6f6257;
+  --dim: #8a7b6e;
+  --background: #F3EBDD;
+  --foreground: #191715;
+  --card: #fffaf2;
+  --card-foreground: #191715;
+  --popover: #fffaf2;
+  --popover-foreground: #191715;
+  --secondary: #f3e8d8;
+  --secondary-foreground: #191715;
+  --muted-foreground: #6f6257;
+  --accent: #eadcc9;
+  --accent-foreground: #191715;
+  --input: #fffaf2;
+  --ring: #FFB020;
+  --sidebar: #191715;
+  --sidebar-foreground: #efe3d2;
+  background: var(--c-cream);
+  color: var(--c-ink);
+}
+.cashier-root aside {
+  --bg: #191715;
+  --surface: #191715;
+  --surface-2: #2a2521;
+  --surface-3: #35302b;
+  --border: #2f2923;
+  --text: #efe3d2;
+  --muted: #b8ab9c;
+  --dim: #8a7b6e;
+  --background: #191715;
+  --foreground: #efe3d2;
+  --card: #191715;
+  --card-foreground: #efe3d2;
+  --popover: #2a2521;
+  --popover-foreground: #efe3d2;
+  --input: #2a2521;
+  --accent: #2a2521;
+  --accent-foreground: #efe3d2;
+  --secondary: #2a2521;
+  --secondary-foreground: #efe3d2;
+  --muted-foreground: #b8ab9c;
+}
+.cashier-root .c-btn {
+  border: 1px solid #3a332c; background: #2a2521; color: #f4eadf; border-radius: 10px;
+  min-height: 38px; min-width: 38px; display: inline-grid; place-items: center; cursor: pointer;
+}
+.cashier-root .c-btn:hover { background: #35302b; }
+.cashier-root .c-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.cashier-root .c-sidebar-link { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px; color: #efe3d2; border: 1px solid transparent; }
+.cashier-root .c-sidebar-link:hover { background: rgba(255,176,32,.08); color: #fff6e8; }
+.cashier-root .c-sidebar-link.active { background: var(--c-amber); color: #1a1511; border-color: var(--c-amber); }
+.cashier-root .c-sidebar-link:focus-visible, .cashier-root .c-btn:focus-visible, .cashier-root button:focus-visible, .cashier-root a:focus-visible { outline: 2px solid var(--c-amber); outline-offset: 2px; }
+.cashier-header-brand { display: flex; align-items: center; gap: 14px; min-width: 0; color: #191715; }
+.cashier-header-brand .cashier-brand-title { position: relative; margin: 0; padding: 0 30px 10px 0; white-space: nowrap; font-family: 'Brush Script MT', 'Segoe Script', 'Segoe Print', cursive; font-style: italic; font-size: clamp(38px, 3.2vw, 56px); font-weight: 700; line-height: 1; letter-spacing: -.045em; color: #191715; }
+.cashier-header-brand .cashier-brand-title::after { content: ''; position: absolute; left: 18%; bottom: 1px; width: 65%; height: 7px; border-radius: 100%; background: #FFB020; transform: rotate(-5deg); }
+.cashier-header-brand .cashier-brand-title::before { content: ''; position: absolute; right: 0; top: 0; width: 36px; height: 40px; background: linear-gradient(-55deg, transparent 40%, #FFB020 41% 58%, transparent 59%) 0 0/19px 18px no-repeat, linear-gradient(-20deg, transparent 40%, #FFB020 41% 58%, transparent 59%) 12px 12px/24px 11px no-repeat, linear-gradient(15deg, transparent 40%, #FFB020 41% 58%, transparent 59%) 14px 27px/21px 9px no-repeat; }
+.cashier-header-brand .cashier-brand-sep { width: 1px; height: 30px; background: #cdb89e; flex-shrink: 0; }
+.cashier-header-brand .cashier-brand-role { font-size: clamp(22px, 2vw, 30px); font-weight: 800; color: #191715; letter-spacing: -.02em; white-space: nowrap; }
+.cashier-header-brand .cashier-brand-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; background: rgba(255,176,32,.16); color: #b45309; flex-shrink: 0; }
+.cashier-embedded .page-header h1 { font-size: clamp(28px, 3vw, 40px); }
+.cashier-embedded .page-stack { gap: 16px; }
+
+.cashier-root .c-action-primary {
+  background: #F5A719; color: #191715; border: 1px solid #E09A10; border-radius: 12px;
+  padding: 10px 16px; font-weight: 800; font-size: 14px; min-height: 44px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.cashier-root .c-action-primary:hover { background: #ffb52a; }
+.cashier-root .c-action-primary:disabled { opacity: .55; cursor: not-allowed; }
+.cashier-root .c-action-secondary {
+  background: #FFF9F0; color: #211A14; border: 1px solid #DDCDB9; border-radius: 12px;
+  padding: 10px 14px; font-weight: 700; font-size: 13px; min-height: 42px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.cashier-root .c-action-secondary:hover { background: #F3E9DB; }
+.cashier-root .c-action-secondary:disabled { opacity: .55; cursor: not-allowed; }
+.cashier-root .c-input {
+  width: 100%; background: #FFF9F0; color: #211A14; border: 1px solid #DDCDB9; border-radius: 12px;
+  padding: 10px 12px; font-size: 14px; outline: none;
+}
+.cashier-root .c-input:focus { border-color: #F5A719; box-shadow: 0 0 0 3px rgba(245,167,25,.18); }
+.cashier-root .c-input::placeholder { color: #8A7B6E; }
+.cashier-root .c-table { width: 100%; border-collapse: collapse; }
+.cashier-root .c-table th { text-align: left; padding: 12px 14px; font-size: 12px; font-weight: 800; color: #66584B; background: #F3E9DB; border-bottom: 1px solid #DDCDB9; white-space: nowrap; }
+.cashier-root .c-table td { padding: 12px 14px; font-size: 14px; color: #211A14; border-bottom: 1px solid #EADCC9; vertical-align: middle; }
+.cashier-root .c-table tr:last-child td { border-bottom: none; }
+.cashier-root .c-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+@media (max-width: 1024px) { .cashier-root .cashier-main { padding: 16px; } }
+@media (max-width: 900px) { .cashier-root .cashier-header { padding: 12px 14px; } .cashier-header-brand .cashier-brand-title { font-size: 36px; padding: 0 22px 8px 0; } .cashier-header-brand .cashier-brand-title::before { transform: scale(.75); transform-origin: top right; } .cashier-header-brand .cashier-brand-role { font-size: 22px; } }

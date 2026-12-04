@@ -1,8 +1,10 @@
 'use client'
+import { useState } from 'react'
 import { CheckCircle2, PauseCircle } from 'lucide-react'
+import ConfirmDialog from '@/shared/ui/ConfirmDialog'
 import { useAuthStore, hasPermiso } from '@/features/auth'
 import { useHabilitarRepartidor, useRepartidores, useSuspenderRepartidor } from '../hooks'
-import type { EstadoRepartidor } from '../types'
+import type { EstadoRepartidor, RepartidorResponse } from '../types'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 
@@ -19,6 +21,7 @@ export default function RepartidoresPanel() {
   const { data: repartidores = [], isLoading, isError } = useRepartidores()
   const habilitar = useHabilitarRepartidor()
   const suspender = useSuspenderRepartidor()
+  const [porSuspender, setPorSuspender] = useState<RepartidorResponse | null>(null)
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -34,13 +37,14 @@ export default function RepartidoresPanel() {
           <div className="table-scroll">
             <table className="tbl">
               <thead>
-                <tr>{['Repartidor', 'Usuario', 'Estado', 'Habilitado por', 'Fecha', 'Acciones'].map(h => <th key={h}>{h}</th>)}</tr>
+                <tr>{['Repartidor', 'Usuario', 'Celular', 'Estado', 'Habilitado por', 'Fecha', 'Acciones'].map(h => <th key={h}>{h}</th>)}</tr>
               </thead>
               <tbody>
                 {repartidores.map(r => (
-                  <tr key={r.id}>
-                    <td className="strong-cell">#{r.id}</td>
-                    <td style={{ color: 'var(--muted)' }}>{r.usuarioId}</td>
+                  <tr key={r.usuarioId}>
+                    <td className="strong-cell">{r.nombre ?? `Usuario ${r.usuarioId}`}</td>
+                    <td style={{ color: 'var(--muted)' }}>{r.username ?? r.usuarioId}</td>
+                    <td style={{ fontSize: 12, color: 'var(--muted)' }}>{r.celular ?? '—'}</td>
                     <td><span className={`badge ${CFG[r.estado]?.badge}`}>{CFG[r.estado]?.label ?? r.estado}</span></td>
                     <td style={{ fontSize: 12, color: 'var(--muted)' }}>{r.habilitadoPor ?? '—'}</td>
                     <td style={{ fontSize: 11, color: 'var(--muted)' }}>
@@ -62,7 +66,7 @@ export default function RepartidoresPanel() {
                           )}
                           {r.estado === 'HABILITADO' && (
                             <button
-                              onClick={() => suspender.mutate(r.usuarioId)}
+                              onClick={() => setPorSuspender(r)}
                               disabled={suspender.isPending}
                               className="btn-ghost"
                               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--error)', padding: '6px 10px' }}
@@ -81,6 +85,16 @@ export default function RepartidoresPanel() {
           </div>
         )}
       </div>
+      {porSuspender && (
+        <ConfirmDialog
+          title="Suspender repartidor"
+          message={`¿Suspender a ${porSuspender.nombre ?? `el usuario ${porSuspender.usuarioId}`}? No podrá tomar ni operar pedidos hasta que lo habilites de nuevo. Si tiene entregas activas, primero reasígnalas o termínalas.`}
+          confirmText="Suspender"
+          pending={suspender.isPending}
+          onConfirm={() => suspender.mutate(porSuspender.usuarioId, { onSettled: () => setPorSuspender(null) })}
+          onClose={() => setPorSuspender(null)}
+        />
+      )}
     </section>
   )
 }

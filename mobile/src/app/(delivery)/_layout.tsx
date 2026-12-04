@@ -9,9 +9,10 @@ import { puedeRepartir, useAuth } from '@/features/auth';
  */
 export default function DeliveryLayout() {
   const { usuario } = useAuth();
-  // En la web, varios grupos comparten la ruta "/": no se monta la sección del repartidor
-  // (ni se consulta su API) hasta confirmar que este usuario puede repartir.
-  if (!puedeRepartir(usuario)) return null;
+  // El rol DELIVERY entra a su interfaz incluso si aún no está habilitado; el
+  // backend sigue validando permisos y el estado operativo en cada operación.
+  // Otros usuarios solo llegan aquí si cuentan con el permiso de reparto.
+  if (usuario?.rol !== 'DELIVERY' && !puedeRepartir(usuario)) return null;
 
   return (
     <Tabs

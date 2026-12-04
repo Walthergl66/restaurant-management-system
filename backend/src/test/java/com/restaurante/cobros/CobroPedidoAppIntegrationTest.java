@@ -40,6 +40,7 @@ class CobroPedidoAppIntegrationTest extends AbstractIntegracionApi {
 
     @BeforeEach
     void preparar() {
+        habilitarCoberturaDomicilioParaPruebas();
         adminToken = tokenAdmin();
         meseroToken = tokenMesero();
         clienteToken = tokenCliente("cliente_cobros", "claveCob123");

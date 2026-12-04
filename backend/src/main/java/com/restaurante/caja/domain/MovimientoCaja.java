@@ -35,17 +35,26 @@ public class MovimientoCaja extends AuditableEntity {
     @Column(name = "pago_id")
     private Long pagoId;
 
+    @Column(name = "afecta_efectivo", nullable = false)
+    private boolean afectaEfectivo = true;
+
     protected MovimientoCaja() {
     }
 
     public MovimientoCaja(Long cajaId, String tipo, String concepto, Money monto,
                           String metodo, Long pagoId) {
+        this(cajaId, tipo, concepto, monto, metodo, pagoId, true);
+    }
+
+    public MovimientoCaja(Long cajaId, String tipo, String concepto, Money monto,
+                          String metodo, Long pagoId, boolean afectaEfectivo) {
         this.cajaId = cajaId;
         this.tipo = tipo;
         this.concepto = concepto;
         this.monto = monto;
         this.metodo = metodo;
         this.pagoId = pagoId;
+        this.afectaEfectivo = afectaEfectivo;
     }
 
     public Long getCajaId() {
@@ -70,5 +79,9 @@ public class MovimientoCaja extends AuditableEntity {
 
     public Long getPagoId() {
         return pagoId;
+    }
+
+    public boolean isAfectaEfectivo() {
+        return afectaEfectivo;
     }
 }

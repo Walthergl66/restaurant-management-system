@@ -28,6 +28,11 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:restaurante}?sslmode=${DB_SSLMODE:require}&connectTimeout=10&socketTimeout=60
     username: ${DB_USER:restaurante}
     password: ${DB_PASSWORD}
+    hikari:
+      # Desarrollo local puede compartir la BD remota con otras instancias.
+      # Mantén un pool pequeño; application-prod.yml define el pool de producción.
+      maximum-pool-size: 3
+      minimum-idle: 1
   jpa:
     open-in-view: false
     hibernate:
@@ -104,6 +109,9 @@ app:
   impresion:
     # Opción 1 del plan: backend en la nube + agente local
     reintentos-max: 3
+    # Clave del agente local de impresión (encabezado X-Agente-Clave). Sin valor, el agente solo entra con
+    # un usuario. Mínimo 32 caracteres; sirve únicamente para los 3 endpoints de impresión.
+    agente-clave: ${AGENTE_IMPRESION_CLAVE:}
     intervalo-reintentos-ms: 5000
   correo:
     brevo:

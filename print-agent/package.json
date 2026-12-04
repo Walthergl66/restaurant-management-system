@@ -7,6 +7,7 @@
   "scripts": {
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "start": "tsx src/index.ts",
+    "prueba-local": "tsx prueba-local.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

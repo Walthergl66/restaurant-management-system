@@ -3,6 +3,7 @@ package com.restaurante.comandas.application;
 import com.restaurante.clientes.Clientes;
 import com.restaurante.comandas.domain.Comanda;
 import com.restaurante.comandas.infrastructure.ComandaRepository;
+import com.restaurante.comandas.infrastructure.ReimpresionComandaRepository;
 import com.restaurante.comandas.web.dto.ComandaResponse;
 import com.restaurante.mesas.MesaResumen;
 import com.restaurante.mesas.Mesas;
@@ -38,7 +39,7 @@ class ComandaServiceOrigenTest {
         pedidos = mock(Pedidos.class);
         clientes = mock(Clientes.class);
         mesas = mock(Mesas.class);
-        servicio = new ComandaService(comandas, mock(OutboxRepository.class), pedidos, clientes, mesas, 3);
+        servicio = new ComandaService(comandas, mock(OutboxRepository.class), mock(ReimpresionComandaRepository.class), pedidos, clientes, mesas, 3);
     }
 
     private ComandaResponse unicaComandaDe(String pedidoCodigo) {
@@ -104,5 +105,22 @@ class ComandaServiceOrigenTest {
         assertEquals(2, respuestas.size());
         verify(pedidos, times(1)).pedidoConfirmado("APP-4");
         verify(clientes, times(1)).metodoEntregaDe("APP-4");
+    }
+
+    @Test
+    void laRespuestaExponeTimestampsRealesDeCocinaSinInventarlos() {
+        Comanda c = new Comanda("PED-T", 1, 3L, "Cocina");
+        c.marcarEnPreparacion();
+        c.marcarListo();
+        when(pedidos.pedidoConfirmado("PED-T"))
+                .thenReturn(Optional.of(new PedidoResumen("PED-T", 5L, "CONFIRMADO", List.of())));
+        when(mesas.mesa(5L)).thenReturn(Optional.of(new MesaResumen(5L, 12, EstadoMesa.LIBRE, true)));
+        when(comandas.buscarConLineas(null, null)).thenReturn(List.of(c));
+
+        ComandaResponse r = servicio.listar(null, null).get(0);
+
+        assertEquals(c.getCreatedAt(), r.createdAt());
+        assertEquals(c.getIniciadoPreparacionAt(), r.iniciadoPreparacionAt());
+        assertEquals(c.getListoAt(), r.listoAt());
     }
 }

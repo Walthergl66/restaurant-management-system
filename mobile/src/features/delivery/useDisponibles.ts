@@ -10,7 +10,7 @@ import { useCallback, useState } from 'react';
 import { ApiError } from '@/shared/api/apiError';
 import { useSondeo } from '@/shared/hooks/useSondeo';
 import { deliveryService } from './api';
-import { esRepartidorNoHabilitado } from './acceso';
+import { esRepartidorNoHabilitado, esRepartidorSuspendido } from './acceso';
 import type { PedidoDisponible } from './types';
 
 const INTERVALO_SONDEO_MS = 15_000;
@@ -20,6 +20,7 @@ export interface EstadoDisponibles {
   loading: boolean;
   error: string | null;
   noHabilitado: boolean;
+  suspendido: boolean;
   /** Id del pedido que se está tomando (para deshabilitar su botón). */
   tomando: number | null;
   mensaje: string | null;
@@ -32,6 +33,7 @@ export function useDisponibles(): EstadoDisponibles {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [noHabilitado, setNoHabilitado] = useState(false);
+  const [suspendido, setSuspendido] = useState(false);
   const [tomando, setTomando] = useState<number | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
 
@@ -40,9 +42,11 @@ export function useDisponibles(): EstadoDisponibles {
       setPedidos(await deliveryService.listarDisponibles());
       setError(null);
       setNoHabilitado(false);
+      setSuspendido(false);
     } catch (e) {
       if (e instanceof ApiError && esRepartidorNoHabilitado(e.status, e.message)) {
         setNoHabilitado(true);
+        setSuspendido(esRepartidorSuspendido(e.message));
       } else if (e instanceof ApiError && e.status === 0) {
         setError('Sin conexión. Reintenta cuando tengas señal.');
       } else {
@@ -80,5 +84,5 @@ export function useDisponibles(): EstadoDisponibles {
     [tomando, cargar]
   );
 
-  return { pedidos, loading, error, noHabilitado, tomando, mensaje, refrescar: cargar, tomar };
+  return { pedidos, loading, error, noHabilitado, suspendido, tomando, mensaje, refrescar: cargar, tomar };
 }

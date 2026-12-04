@@ -12,3 +12,21 @@ export function esRepartidorNoHabilitado(status: number, mensaje?: string | null
   if (status === 403) return true;
   return status === 422 && /habilitad/i.test(mensaje ?? '');
 }
+
+/** ¿El backend dice que la cuenta del repartidor está suspendida (y no solo pendiente de habilitar)? */
+export function esRepartidorSuspendido(mensaje?: string | null): boolean {
+  return /suspendid/i.test(mensaje ?? '');
+}
+
+/** Aviso que ve el repartidor cuando no puede operar. */
+export function avisoNoHabilitado(suspendido: boolean): { titulo: string; texto: string } {
+  return suspendido
+    ? {
+        titulo: 'Tu cuenta está suspendida',
+        texto: 'Un administrador suspendió tu acceso para repartir. Contáctalo si crees que es un error.',
+      }
+    : {
+        titulo: 'Aún no estás habilitado para repartir',
+        texto: 'Un administrador debe habilitarte para que puedas tomar y ver pedidos.',
+      };
+}

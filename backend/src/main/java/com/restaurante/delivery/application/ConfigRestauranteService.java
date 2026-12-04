@@ -4,6 +4,7 @@ import com.restaurante.auditoria.Auditoria;
 import com.restaurante.delivery.domain.ConfigRestaurante;
 import com.restaurante.delivery.domain.Coordenada;
 import com.restaurante.delivery.domain.RutasNoDisponiblesException;
+import com.restaurante.delivery.domain.TipoCobertura;
 import com.restaurante.delivery.infrastructure.ConfigRestauranteRepository;
 import com.restaurante.delivery.infrastructure.OrsClient;
 import com.restaurante.shared.domain.exception.BusinessRuleException;
@@ -51,7 +52,7 @@ public class ConfigRestauranteService {
     /** Configuración actual del restaurante (dirección y, si existen, coords). */
     @Transactional(readOnly = true)
     public ConfigRestauranteResumen obtenerConfig() {
-        return ConfigRestauranteResumen.de(exigirConfig());
+        return ConfigRestauranteResumen.de(exigirConfig(), objectMapper);
     }
 
     /**
@@ -77,7 +78,7 @@ public class ConfigRestauranteService {
                 "direccion", config.getDireccion(),
                 "geocodificada", String.valueOf(geocodificada),
                 "actor", actor != null ? actor : "sistema"));
-        return ConfigRestauranteResumen.de(config);
+        return ConfigRestauranteResumen.de(config, objectMapper);
     }
 
     /**
@@ -95,12 +96,12 @@ public class ConfigRestauranteService {
                 "lng", lng.toPlainString(),
                 "origen", "MANUAL",
                 "actor", actor != null ? actor : "sistema"));
-        return ConfigRestauranteResumen.de(config);
+        return ConfigRestauranteResumen.de(config, objectMapper);
     }
 
     /**
      * Fija el radio máximo de entrega a domicilio (km, en línea recta desde el restaurante) o lo quita con null.
-     * Exige la ubicación del restaurante ya marcada. Queda auditado.
+     * Compatibilidad: null deja la cobertura NO_CONFIGURADA (ya no existe el "sin límite" implícito).
      */
     public ConfigRestauranteResumen fijarRadio(BigDecimal radioKm, String actor) {
         ConfigRestaurante config = exigirConfig();
@@ -109,7 +110,29 @@ public class ConfigRestauranteService {
         auditar("CONFIG_RESTAURANTE_RADIO", Map.of(
                 "radioKm", config.getRadioMaxKm() != null ? config.getRadioMaxKm().toPlainString() : "sin límite",
                 "actor", actor != null ? actor : "sistema"));
-        return ConfigRestauranteResumen.de(config);
+        return ConfigRestauranteResumen.de(config, objectMapper);
+    }
+
+    /** Configura la cobertura a domicilio según la modalidad elegida por el administrador. */
+    public ConfigRestauranteResumen configurarCobertura(TipoCobertura tipo, BigDecimal radioKm,
+                                                        tools.jackson.databind.JsonNode zonasGeojson, String actor) {
+        if (tipo == null) throw new BusinessRuleException("El tipo de cobertura es obligatorio");
+        ConfigRestaurante config = exigirConfig();
+        switch (tipo) {
+            case DESACTIVADA -> config.desactivarEntregas();
+            case NO_CONFIGURADA -> config.marcarCoberturaNoConfigurada();
+            case RADIO -> config.configurarRadio(radioKm);
+            case POLIGONO -> {
+                String normalizado = ZonasCoberturaValidator.validarYNormalizar(objectMapper, zonasGeojson);
+                config.configurarPoligonos(normalizado);
+            }
+        }
+        configs.save(config);
+        auditar("CONFIG_RESTAURANTE_COBERTURA", Map.of(
+                "tipoCobertura", config.getTipoCobertura().name(),
+                "radioKm", config.getRadioMaxKm() != null ? config.getRadioMaxKm().toPlainString() : "",
+                "actor", actor != null ? actor : "sistema"));
+        return ConfigRestauranteResumen.de(config, objectMapper);
     }
 
     /**

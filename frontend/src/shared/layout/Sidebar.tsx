@@ -8,20 +8,22 @@ import {
 import { useAuthStore } from '@/features/auth'
 import { hasPermiso } from '@/shared/lib/permissions'
 
-const NAV: { href: string; label: string; icon: typeof LayoutDashboard; group: 'Operación' | 'Administración' | 'Control'; permisos?: string[] }[] = [
-  { href: '/dashboard', group: 'Operación',   label: 'Resumen',    icon: LayoutDashboard },
-  { href: '/pedidos', group: 'Operación',     label: 'Pedidos',    icon: ShoppingBag,  permisos: ['pedidos:ver'] },
-  { href: '/comandas', group: 'Operación',    label: 'Comandas',   icon: ChefHat,      permisos: ['comandas:ver'] },
-  { href: '/mesas', group: 'Operación',       label: 'Mesas',      icon: Table2,       permisos: ['mesas:gestionar'] },
-  { href: '/productos', group: 'Administración',   label: 'Productos',  icon: Package,      permisos: ['catalogo:ver'] },
-  { href: '/cuentas', group: 'Operación',     label: 'Cuentas',    icon: Receipt,      permisos: ['cuentas:ver'] },
-  { href: '/cobros', group: 'Operación',      label: 'Cobros app', icon: HandCoins,    permisos: ['pagos:cobrar', 'pagos:rendiciones-ver'] },
-  { href: '/caja', group: 'Operación',        label: 'Caja',       icon: DollarSign,   permisos: ['caja:movimientos'] },
-  { href: '/reportes', group: 'Control',    label: 'Reportes',   icon: BarChart3,    permisos: ['reportes:ver'] },
-  { href: '/usuarios', group: 'Administración',    label: 'Usuarios',   icon: Users,        permisos: ['usuarios:ver'] },
-  { href: '/anulaciones', group: 'Control', label: 'Anulaciones',icon: XCircle,      permisos: ['anulaciones:solicitar', 'anulaciones:aprobar'] },
-  { href: '/entregas', group: 'Operación',    label: 'Entregas',   icon: Truck,        permisos: ['delivery:asignaciones-gestionar'] },
-  { href: '/auditoria', group: 'Control',   label: 'Auditoría',  icon: ClipboardList,permisos: ['auditoria:ver'] },
+type NavGroup = 'Operación' | 'Caja y cobros' | 'Administración' | 'Control'
+
+const NAV: { href: string; label: string; icon: typeof LayoutDashboard; group: NavGroup; permisos?: string[] }[] = [
+  { href: '/dashboard', group: 'Operación',       label: 'Resumen',            icon: LayoutDashboard },
+  { href: '/pedidos', group: 'Operación',         label: 'Pedidos',            icon: ShoppingBag,   permisos: ['pedidos:ver'] },
+  { href: '/comandas', group: 'Operación',        label: 'Comandas',           icon: ChefHat,       permisos: ['comandas:ver'] },
+  { href: '/mesas', group: 'Operación',           label: 'Mesas',              icon: Table2,        permisos: ['mesas:gestionar'] },
+  { href: '/entregas', group: 'Operación',        label: 'Entregas',           icon: Truck,         permisos: ['delivery:asignaciones-gestionar'] },
+  { href: '/cuentas', group: 'Caja y cobros',     label: 'Cuentas',            icon: Receipt,       permisos: ['cuentas:ver'] },
+  { href: '/cobros', group: 'Caja y cobros',      label: 'Cobros app',         icon: HandCoins,     permisos: ['pagos:cobrar', 'pagos:rendiciones-ver'] },
+  { href: '/caja', group: 'Caja y cobros',        label: 'Caja',               icon: DollarSign,    permisos: ['caja:movimientos'] },
+  { href: '/productos', group: 'Administración',  label: 'Productos y catálogo', icon: Package,     permisos: ['catalogo:ver'] },
+  { href: '/usuarios', group: 'Administración',   label: 'Usuarios y roles',   icon: Users,         permisos: ['usuarios:ver'] },
+  { href: '/anulaciones', group: 'Control',       label: 'Anulaciones',        icon: XCircle,       permisos: ['anulaciones:solicitar', 'anulaciones:aprobar'] },
+  { href: '/reportes', group: 'Control',          label: 'Reportes',           icon: BarChart3,     permisos: ['reportes:ver'] },
+  { href: '/auditoria', group: 'Control',         label: 'Auditoría',          icon: ClipboardList, permisos: ['auditoria:ver'] },
 ]
 
 type SidebarProps = {
@@ -55,7 +57,7 @@ export default function Sidebar({ onNavigate, onExpand, onCollapse }: SidebarPro
       }}
     >
       <nav className="sidebar-nav" aria-label="Navegación principal">
-        {(['Operación', 'Administración', 'Control'] as const).map((group) => {
+        {(['Operación', 'Caja y cobros', 'Administración', 'Control'] as const).map((group) => {
           const items = nav.filter((item) => item.group === group)
           if (!items.length) return null
           return <div className="sidebar-group" key={group}>

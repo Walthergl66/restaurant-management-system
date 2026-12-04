@@ -64,6 +64,7 @@ class RendicionEfectivoIntegrationTest extends AbstractIntegracionApi {
 
     @BeforeEach
     void preparar() {
+        habilitarCoberturaDomicilioParaPruebas();
         adminToken = tokenAdmin();
         meseroToken = tokenMesero();
         clienteToken = tokenCliente("cliente_rendicion", "claveRen123");
@@ -336,12 +337,7 @@ class RendicionEfectivoIntegrationTest extends AbstractIntegracionApi {
         long semilla = System.nanoTime();
         String correo = "repartidor_rend_" + Math.abs(semilla) + "@test.com";
         String password = "Clave#123";
-        mockMvc.perform(post("/api/v1/auth/registro-repartidor")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"username":"%s","nombre":"Repartidor Rend","celular":"%s","password":"%s"}
-                                """.formatted(correo, SoporteRegistro.celular(semilla), password)))
-                .andExpect(status().isCreated());
+        crearRepartidorSinHabilitar(correo, "Repartidor Rend", SoporteRegistro.celular(semilla), "%s");
         Usuario usuario = usuarioRepository.findByUsername(correo).orElseThrow();
         usuario.marcarEmailVerificado();
         usuarioRepository.save(usuario);

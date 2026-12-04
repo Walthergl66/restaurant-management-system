@@ -2,7 +2,7 @@ Hola:
 
 Recibimos una solicitud para restablecer tu contraseña en {{restaurante}}.
 
-Tu código de recuperación es:
+Tu código de recuperación de 8 dígitos es:
 
     {{token}}
 

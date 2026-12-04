@@ -8,7 +8,7 @@ El backend es un monolito modular Spring Modulith bajo `com.restaurante`.
 
 | Módulo | Responsabilidad observada |
 |---|---|
-| `usuarios` | Inicio/cierre de sesión, renovación de tokens, perfil, registro de clientes y repartidores, verificación de correo, recuperación/cambio de contraseña, administración de usuarios, taxonomía de roles, catálogo y asignación de permisos. Roles y permisos controlan acceso a funciones. Entre los roles asignables están `COCINA` y `IMPRESION` (cuenta técnica del agente de impresión; solo consulta y confirma órdenes de impresión y no entra a la web). |
+| `usuarios` | Inicio/cierre de sesión, renovación de tokens, perfil, registro de clientes (los repartidores los crea el administrador), verificación de correo, recuperación/cambio de contraseña, administración de usuarios, taxonomía de roles, catálogo y asignación de permisos. Roles y permisos controlan acceso a funciones. Entre los roles asignables están `COCINA`, `CAJERO`, `MESERO` y `DELIVERY` (el repartidor nace habilitado, con celular obligatorio, y sin recuperación de contraseña por correo); `IMPRESION` es una identidad técnica que no se asigna desde el panel: el agente de impresión se autentica con la clave `AGENTE_IMPRESION_CLAVE` (encabezado `X-Agente-Clave`), válida solo para consultar y confirmar órdenes de impresión. |
 | `clientes` | Perfil del cliente, menú, carrito, pedidos e historial, direcciones y métodos de pago mediante contratos SPI/API cliente. Mesero o cocina entregan en el mostrador los pedidos de retiro y envían los domicilios a entrega; cada domicilio tiene un PIN de 4 dígitos que solo ve su dueño. |
 | `catalogo` | Categorías, áreas de preparación, productos, extras y menú público consultable, incluso para pedidos desde QR. |
 | `configuracion` | Parámetros operativos e impresoras disponibles para la operación. |
@@ -24,14 +24,14 @@ El backend es un monolito modular Spring Modulith bajo `com.restaurante`.
 | `reportes` | Consultas agregadas para reportes operativos y de ventas (incluye lo cobrado de los pedidos de la app; el desglose por producto de la app queda pendiente). |
 | `finanzas` | Consultas financieras asociadas a la operación y sus cobros (cuentas de mesa y pedidos de la app ya cobrados). |
 | `auditoria` | Registrar y consultar eventos auditables con contexto de la petición. |
-| `delivery` | Reparto a domicilio: habilitación de repartidores, asignación de pedidos listos (por el administrador) y toma de pedidos enviados por el propio repartidor, con tope de pedidos sin entregar y entrega con el PIN del cliente, recorridos individuales y de varias entregas con rutas por carretera (OpenRouteService), incidencias, doble confirmación de la entrega (repartidor y cliente), ubicación del restaurante como origen, **zona de entrega** (radio máximo que define el administrador y que se aplica al crear y confirmar domicilios) y búsqueda de direcciones para el checkout. |
+| `delivery` | Reparto a domicilio: habilitación y suspensión de repartidores (el listado incluye las cuentas DELIVERY aún sin habilitar y se rechaza suspender con entregas activas), asignación/toma de pedidos, recorridos, incidencias y doble confirmación con PIN. Ubicación del restaurante como origen y **cobertura de entrega configurable** (`DESACTIVADA`, `RADIO`, `POLIGONO`, `NO_CONFIGURADA`) persistida en BD; validación geográfica centralizada en backend (Haversine/punto en polígono) aplicada al crear y confirmar domicilios. ORS se conserva para búsqueda de direcciones y rutas/vista previa, no para decidir cobertura. |
 | `archivos` | Lectura de los archivos multimedia ya vinculados a productos (redirige a la base pública de lectura); las cargas nuevas se hacen por el servidor de archivos WebDAV desde el catálogo. |
 
 ## Aplicaciones cliente
 
 - **Web** (`frontend/src/app`, `frontend/src/features`): login (solo administrador y cajero), dashboard, mesas y zonas del restaurante, monitor de pedidos y de comandas (solo lectura), cuentas, caja, catálogo de productos, administración de usuarios, auditoría, anulaciones y reportes. El código visible de mesa (`M01`) se deriva de `numero`; en vistas de pedidos se obtiene el número a partir de `mesaId` mediante el catálogo de mesas. El rewrite de Next.js enruta `/api/*` al backend.
 - **Móvil** (`mobile/src/app`, `mobile/src/features`): registro/login, verificación y recuperación de cuenta; exploración de menú y producto, carrito, checkout, seguimiento e historial de pedidos, direcciones y métodos de pago; vistas de ayuda, términos y privacidad; atención de mesas y pedidos para meseros (con una pestaña de cocina) pantalla de comandas para el rol cocina y entrega de pedidos listos (mostrador) por mesero y cocina; app del repartidor (mis entregas, rutas, recorridos individuales y de varias entregas, incidencias).
-- **Base de datos** (`backend/src/main/resources/db/migration`): migraciones Flyway; scripts de respaldo/restauración en `database/`.
+- **Base de datos** (`backend/src/main/resources/db/migration`): migraciones Flyway; el repositorio ya no incluye scripts de respaldo (pendiente de definir).
 
 ## Responsabilidades transversales
 

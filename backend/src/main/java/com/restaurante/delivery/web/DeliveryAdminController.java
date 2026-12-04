@@ -76,6 +76,9 @@ public class DeliveryAdminController {
     public record RepartidorResponse(
             Long id,
             Long usuarioId,
+            String username,
+            String nombre,
+            String celular,
             String estado,
             String habilitadoPor,
             String habilitadoAt) {
@@ -84,6 +87,9 @@ public class DeliveryAdminController {
             return new RepartidorResponse(
                     r.id(),
                     r.usuarioId(),
+                    r.username(),
+                    r.nombre(),
+                    r.celular(),
                     r.estado().name(),
                     r.habilitadoPor(),
                     r.habilitadoAt() != null ? r.habilitadoAt().toString() : null);

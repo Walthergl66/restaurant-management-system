@@ -1,9 +1,9 @@
 # Estación Burger — App móvil
 
-App de cliente (Expo SDK 58 + React Native + Expo Router) del
+App móvil (Expo SDK 58 + React Native + Expo Router) del
 sistema de gestión de restaurante. Consume la API REST del
-backend (`/api/v1`) **sin modificarlo**: el backend es el
-contrato, la app se adapta a él.
+backend (`/api/v1`) según sus contratos; las pantallas móviles
+se adaptan a esa API y no acceden directamente a la base de datos.
 
 ## Estructura modular
 
@@ -14,10 +14,11 @@ feature con un barrel (`index.ts`) como única superficie pública, rutas
 ```
 src/
 ├── app/                        # Expo Router (cada archivo = ruta fina)
-│   ├── (tabs)/                 # Menú, Carrito, Pedidos y perfil accesible desde el encabezado
-│   ├── (waiter)/               # Mesero: pestañas Mesas, Cocina y Listos; armado de pedido y producto
+│   ├── (tabs)/                 # Menú, Carrito y Pedidos
+│   ├── (waiter)/               # Mesero: Stack con las pestañas (panel) Mesas, Cocina y Listos, y encima el armado de pedido y el producto
 │   ├── (kitchen)/              # Cocina (rol COCINA): pestañas Comandas y Mostrador
 │   ├── checkout.tsx            # Flujo de pedido idempotente
+│   ├── profile.tsx             # Perfil del cliente, abierto desde el encabezado
 │   ├── login.tsx               # Auth
 │   └── product/[id].tsx        # Detalle (reexport del barrel del feature)
 ├── components/                 # UI compartida (Header, Cards, ChipTabs, ui/* incl. QuantityStepper y `dialogo.ts`)
@@ -60,7 +61,9 @@ Reglas:
 
 ### Acceso móvil
 
-El login usa un fondo oscuro con el logo, un fondo gris oscuro uniforme, campos crema y acceso a ayuda, recuperación y registro. El registro mantiene el mismo fondo gris y un panel crema. Admite correo o usuario y contraseña. El registro de clientes se organiza en dos pasos: datos personales y datos de acceso; al finalizar dirige a la verificación de correo. La recuperación de contraseña usa el mismo fondo oscuro y campos crema: solicita el código y luego permite ingresar el código y la nueva contraseña. La flecha vuelve al paso anterior o al inicio de sesión si no hay historial. Los formularios muestran errores y el botón indica la carga durante la solicitud.
+El login usa un fondo oscuro con el logo, un fondo gris oscuro uniforme, campos crema y acceso a ayuda, recuperación y registro. El registro mantiene el mismo fondo gris y un panel crema. Admite correo o usuario y contraseña. El registro de clientes se organiza en dos pasos: datos personales y datos de acceso; al finalizar dirige a la verificación de correo. La recuperación de contraseña usa el mismo fondo oscuro y campos crema: solicita un código numérico de 8 dígitos y luego permite ingresarlo junto con la nueva contraseña. La flecha vuelve al paso anterior o al inicio de sesión si no hay historial. Los formularios muestran errores y el botón indica la carga durante la solicitud.
+
+Los formularios con campos editables se desplazan con el teclado abierto: en Android la ventana usa `resize` y las pantallas ajustan su altura; en iOS se aplica el desplazamiento con `KeyboardAvoidingView`. Las áreas de formulario permanecen desplazables y no ocultan el campo enfocado ni descartan el teclado al arrastrar la pantalla.
 
 Copia `mobile/.env.example` a `mobile/.env`. En Expo Go, la IP del servidor se detecta automáticamente, así que no hace falta definir la URL. Para builds standalone configura `EXPO_PUBLIC_API_URL` con una dirección accesible desde el teléfono. `EXPO_PUBLIC_MAPBOX_TOKEN` se usa para mapas; es un valor público que queda dentro de la app. No pongas secretos del backend en el móvil.
 
@@ -124,21 +127,26 @@ en `app.json`. El token Mapbox puede definirse como `EXPO_PUBLIC_MAPBOX_TOKEN`
 en el mismo archivo; es configuración pública incluida en el cliente. No pongas
 secretos del backend en el entorno móvil.
 
+Si la app móvil debe tolerar la caída de una de dos instancias backend, apunta
+`EXPO_PUBLIC_API_URL` al origen HTTPS del gateway más `/api/v1`. El gateway
+realiza la selección del backend; la app móvil mantiene una sola URL. Consulta
+la [guía del gateway HA](../docs/operacion/gateway-ha.md).
+
 
 ## Pantallas del cliente
 
-El cliente dispone de tres pestañas: Menú, Carrito y Pedidos. El perfil se abre desde el botón superior y permite volver al menú. El menú muestra categorías y productos reales, destaca un producto y permite abrir su detalle o agregar productos al carrito. El carrito conserva cantidades, extras y los ingredientes retirados y permite continuar al checkout.
+El cliente dispone de tres pestañas: Menú, Carrito y Pedidos. El perfil es una pantalla principal que se abre desde el botón superior y permite volver al menú; consulta `GET /clientes/perfil` para mostrar nombre, cédula y teléfono, y usa los datos de sesión para el correo y el rol. El menú muestra categorías y productos reales y destaca uno en una tarjeta horizontal compacta. Al tocar la tarjeta o `Ver detalle` se abre la ruta de producto exclusiva del cliente, con imagen ampliada sin recortar, descripción disponible, extras y selector de cantidad; si no hay descripción registrada, la ficha lo indica. El botón `+` agrega una unidad directamente al carrito sin abrir el detalle. El carrito conserva cantidades, extras y los ingredientes retirados y permite continuar al checkout.
 
 ## Pantalla del mesero
 
-El mesero (permiso `pedidos:crear`) entra directamente a su grupo de rutas `(waiter)`:
+El mesero (permiso `pedidos:crear`) entra directamente a su grupo de rutas `(waiter)`. El grupo es un **Stack** que contiene las pestañas (`(panel)`: Mesas, Cocina, Listos y, con permiso, Efectivo) y, por encima de ellas, el armado del pedido (`mesa/[id]`) y la personalización de un producto (`product/[id]`). Estas dos pantallas no son pestañas ocultas: en iPhone (Expo Go) el navegador de pestañas activaba `mesa/[id]` pero nunca la dibujaba y devolvía al usuario a Mesas, así que el mesero no podía tomar pedidos.
 
-1. **Seleccionar mesa.** Las mesas se agrupan en pestañas por **zona**, en el orden que define el
-   administrador en la web (las zonas sin mesas habilitadas no se muestran). Cada mesa se dibuja con
-   sus sillas según su capacidad y una mesa **ocupada** (`mesa.estado = OCUPADA`, mientras tenga una cuenta abierta) lleva un
-   check. Se actualiza cada 30 s y con *pull to refresh*. Una mesa ocupada sigue
-   siendo seleccionable: el pedido se suma a su cuenta. El ícono de perfil abre el panel con el
-   nombre, el correo y el rol, y el botón **Cerrar sesión**.
+1. **Mesas.** La cabecera muestra el logo vigente, un resumen del turno y el acceso al perfil. Las
+   mesas se agrupan en zonas en el orden que define el administrador; un resumen cuenta las mesas
+   libres, ocupadas y reservadas de la zona activa, y un mosaico compacto muestra el estado real que
+   entrega el backend. Se actualiza cada 30 s y con *pull to refresh*. Una mesa ocupada sigue
+   siendo seleccionable: el pedido se suma a su cuenta. El panel de perfil muestra nombre, correo,
+   rol y **Cerrar sesión**.
 2. **Pedido · Mesa N.** Pestañas de categoría, lista de productos con stepper −/+ (agrega sin
    personalización) y chevron para elegir extras e ingredientes. Una barra inferior muestra
    "N productos seleccionados · Ver pedido".
@@ -149,6 +157,10 @@ El mesero (permiso `pedidos:crear`) entra directamente a su grupo de rutas `(wai
 
 La lógica pura se prueba con `node --test` (por ejemplo `src/features/mesero/zonas.test.mjs`,
 `geometriaMesa.test.mjs` y `enviarPedido.test.mjs`).
+
+El código de pedido que genera la app (`MOB-` + hora + aleatorio, en `features/pedidos/idempotencia.ts`) se
+muestra abreviado a sus últimos 6 caracteres con `codigoCorto` (`shared/codigoPedido.ts`, prueba en
+`shared/codigoPedido.test.mjs`). Es solo visual: el backend, las rutas y la comanda usan el código completo.
 
 ## Pantalla de inicio según el usuario
 
@@ -171,15 +183,15 @@ Muestra las comandas de `GET /comandas?activas=true` y se actualiza cada 8 s y c
 comandas pendientes nuevas vibra brevemente.
 
 - **Filtro por área** de preparación (Todas, Cocina, Barra…) y pestañas **Pendientes / Preparando / Listos**
-  con su contador.
-- Cada tarjeta indica el número de comanda, el origen (**Mesa N**, **Retiro**, **Domicilio** o *Pedido app*), el
-  área, el código del pedido y las líneas con extras, ingredientes removidos y observaciones.
+  con su contador. En la pestaña del mesero, la cabecera también resume cuántas comandas están pendientes.
+- Cada tarjeta destaca mesa u origen, estado, área y código del pedido; muestra las líneas con extras,
+  ingredientes removidos y observaciones.
 - Acciones: **Preparar**, **Listo** (desde Pendiente encadena preparación y listo) y **Enterado** para las
   comandas de **cancelación** (aviso de que una anulación aprobada cambia lo que se preparaba), que se muestran
   primero y en rojo.
 - Si una acción falla (por ejemplo, sin conexión) se avisa y la tarjeta no cambia: el backend es la fuente de verdad.
 - La pantalla es la misma para el rol COCINA (con perfil y cierre de sesión) y para la pestaña Cocina del
-  mesero. *Pendiente:* contador de pendientes en el ícono de la pestaña.
+  mesero.
 
 ## Mostrador: entrega de pedidos listos
 
@@ -193,6 +205,8 @@ Pantalla compartida donde se entrega lo que cocina ya dejó listo. Se llama **Li
 
 - Cada tarjeta muestra el código, "Mesa N", "Retiro · nombre" o "Domicilio · nombre" y las líneas del pedido. Antes
   de registrar la entrega o el envío se pide confirmación.
+- En la app del mesero, filtros por **Todos / Mesas / Recoger / Domicilio** ayudan a encontrar el siguiente pedido;
+  los contadores corresponden a los pedidos cargados y las acciones conservan las reglas de entrega existentes.
 - La entrega de retiro **no lleva PIN** (el cliente está presente), pero **solo se entrega pagado**: mientras no se
   cobre en caja la tarjeta muestra "Por cobrar en caja" en lugar del botón (`pagado` de `GET /clientes/operacion/pedidos`;
   el backend responde 422 si se intenta entregar sin pagar).
@@ -210,8 +224,8 @@ Pantalla compartida donde se entrega lo que cocina ya dejó listo. Se llama **Li
 ### Efectivo de los repartidores (mesero, solo lectura)
 
 Con el permiso `pagos:rendiciones-ver` el mesero ve la pestaña **Efectivo**: lo que cada repartidor cobró contra entrega y
-aún no rinde al cajero, con el total (`GET /cobros/rendiciones/pendientes`; se actualiza cada 20 s). Es solo lectura: el cajero
-recibe el dinero desde la web (*Cobros de la app*).
+aún no rinde al cajero, agrupado por repartidor y pedido, con el total (`GET /cobros/rendiciones/pendientes`; se actualiza
+cada 20 s). Es solo lectura: el cajero recibe el dinero desde la web (*Cobros de la app*).
 
 ## Pedido a domicilio (cliente)
 
@@ -233,31 +247,42 @@ En el detalle de un pedido (`app/pedido/[codigo]`) y en *Mis pedidos*:
 
 ### Checkout a domicilio: "¿Dónde te lo llevamos?"
 
-Al elegir *Domicilio* en el checkout (`app/checkout.tsx`) el cliente marca **dónde vive** como en las apps de
-reparto:
+El checkout (`app/checkout.tsx`) guía al cliente por tres pasos: **Pedido**, **Entrega** y **Pago**. Puede volver a
+los pasos anteriores desde el indicador superior. El resumen del pedido y el total permanecen visibles en la franja
+inferior, y la confirmación conserva la misma clave de idempotencia durante el flujo.
+
+Al elegir *Domicilio*, el cliente marca **dónde vive** como en las apps de reparto:
 
 1. **Mis direcciones:** si ya tiene direcciones registradas, las ve como fichas; al tocar una se rellena todo
    (etiqueta, descripción, referencia, teléfono y punto del mapa). Si no la modifica, el pedido **reutiliza esa
    dirección** en lugar de crear una nueva por pedido; si cambia algo, se registra una dirección nueva.
 2. **Mapa (`SelectorUbicacion`):** busca una dirección (al elegir un resultado se coloca el **marcador** en ese punto),
-   usa *Mi ubicación actual* o hace la **marcación libre** tocando el mapa o arrastrando el marcador. El punto es
-   obligatorio para el domicilio y solo se fija al pulsar *Confirmar ubicación*.
-3. **Zona de entrega:** si el administrador definió un radio, el mapa dibuja el **círculo** de la zona y, al mover el
-   marcador, la app pregunta al backend (`GET /clientes/entrega/cobertura`) y muestra "Entregamos aquí · 2,3 km" o
+   usa *Mi ubicación actual* o marca un punto tocando el mapa. La vista es **2D**, con fondo oscuro, ruta naranja,
+   control para centrar y fuentes alternativas de teselas si un proveedor no responde.
+   La app comprueba el permiso y el servicio GPS, usa una ubicación reciente si está disponible y limita la espera
+   por una lectura nueva; si no puede obtenerla, explica qué revisar y deja ajustar el marcador manualmente.
+   El punto es obligatorio para el domicilio y solo se fija al pulsar *Confirmar ubicación*.
+3. **Ruta estimada:** desde el mapa puede solicitar la ruta vial desde el restaurante. El backend usa OpenRouteService,
+   mantiene su clave del lado del servidor y devuelve la geometría, distancia y duración estimadas para dibujarlas en
+   naranja sobre el mapa. Si el servicio de rutas no responde, el cliente puede continuar con la ubicación marcada.
+4. **Zona de entrega:** si el administrador definió un radio, el mapa dibuja el **círculo** de la zona y, al marcar el
+   punto, la app pregunta al backend (`GET /clientes/entrega/cobertura`) y muestra "Entregamos aquí · 2,3 km" o
    "Fuera de la zona de entrega (máximo 5,0 km)"; fuera de la zona no deja confirmar el punto. La app no mide
    distancias: presenta lo que responde el backend (`features/ubicacion/cobertura.ts`, con pruebas). El backend
    vuelve a validar al crear y confirmar el pedido.
-4. **Referencia y teléfono:** en la misma pantalla, debajo del mapa ("Casa blanca, portón negro…").
-5. **Método de pago:** la app ofrece los que el backend tiene habilitados (hoy **efectivo** y **transferencia**) y
+5. **Referencia y teléfono:** en la misma pantalla, debajo del mapa ("Casa blanca, portón negro…").
+6. **Método de pago:** la app ofrece los que el backend tiene habilitados (hoy **efectivo** y **transferencia**) y
    muestra la **tarjeta como "Próximamente"**, sin poder elegirla, hasta que exista la pasarela de pagos
    (`features/pedidos/pago.ts`, con pruebas).
-6. **Costo de envío:** el recargo lo informa el backend (`GET /clientes/entrega/condiciones`); la app ya no lo trae
+7. **Costo de envío:** el recargo lo informa el backend (`GET /clientes/entrega/condiciones`); la app ya no lo trae
    escrito. La etiqueta de la dirección viene como "Casa" y se puede cambiar.
 
 ## App del repartidor
 
-Entra aquí quien tiene el permiso `delivery:mis-entregas` (rol `DELIVERY`). Todo el código está en
-`src/features/delivery` y las rutas en `src/app/(delivery)`. Tiene dos pestañas, **Mis entregas** y **Disponibles**;
+Entra aquí quien tiene el rol `DELIVERY`, para mostrar también el estado cuando aún no está habilitado. Las
+operaciones requieren los permisos `delivery:mis-entregas` y `delivery:recorrido-operar`, y el backend valida
+además el estado operativo. Todo el código está en `src/features/delivery` y las rutas en `src/app/(delivery)`.
+Tiene dos pestañas, **Mis entregas** y **Disponibles**;
 el detalle, el recorrido y la multientrega ocultan la barra mientras se usan. La interfaz usa fondo gris oscuro, tarjetas crema, acciones naranjas y una cabecera con logo y perfil; el detalle presenta el mapa y los datos del pedido.
 
 | Pantalla | Qué hace |
@@ -288,8 +313,10 @@ Detalles de comportamiento:
 - Un repartidor que aún no está `HABILITADO` (pendiente o suspendido) recibe **422** del backend y quien no
   figura como repartidor recibe **403**: en ambos casos la pantalla muestra el aviso "Aún no estás habilitado"
   (regla en `features/delivery/acceso.ts`, con prueba).
-- Estado actual y pendientes: el alta del repartidor se hace por API (`POST /auth/registro-repartidor`), la app no
-  tiene pantalla de registro. 
+- Las cuentas de repartidor las crea el administrador desde la web (no hay registro en la app) y nacen habilitadas. Si
+  el administrador lo suspende, la app muestra «Tu cuenta está suspendida» (backend: 422 con «suspendida»; ver
+  `avisoNoHabilitado` en `features/delivery/acceso.ts`, con prueba); si nunca fue habilitado, «Aún no estás habilitado».
+
 ## Probar en el navegador
 
 `npx expo start --web` sirve para revisar pantallas rápido, pero no reproduce todo el comportamiento del teléfono:
@@ -312,7 +339,7 @@ Su tabla de mapeo y casos de prueba están documentados en
 | Login / refresh / logout / me | `/api/v1/auth/*` | login: no; resto: sí |
 | Historial / carrito / dirección | `/api/v1/clientes/*` | sí |
 | PIN de entrega de un domicilio | `GET /clientes/pedidos/{codigo}/pin-entrega` | sí |
-| Checkout a domicilio: zona y recargo | `GET /clientes/entrega/condiciones`, `GET /clientes/entrega/cobertura?lat=&lng=`, `GET /clientes/direcciones` | sí |
+| Checkout a domicilio: zona, recargo y ruta estimada | `GET /clientes/entrega/condiciones`, `GET /clientes/entrega/cobertura?lat=&lng=`, `POST /clientes/entrega/ruta`, `GET /clientes/direcciones` | sí |
 | Checkout | `POST /clientes/pedidos` → `POST /clientes/pedidos/{codigo}/confirmar` | sí |
 | Mesero: mesas y zonas | `GET /mesas` | sí |
 | Mesero: enviar pedido | `POST /pedidos` → `POST /pedidos/{codigo}/items` → `POST /pedidos/{codigo}/confirmar` (si falla, `DELETE /pedidos/{codigo}`) | sí |
@@ -350,8 +377,9 @@ key no se necesita para abrir el proyecto en Expo Go.
 
 ## Pendientes
 
-- Alta del repartidor desde la app (hoy por API) y su pantalla de espera de habilitación.
 - Domicilio: autocompletar la descripción de la dirección a partir del punto marcado en el mapa (hoy solo se
   rellena al elegir un resultado de la búsqueda) y gestionar las direcciones guardadas desde el checkout.
 - Cobro de los pedidos de la app (efectivo contra entrega en el domicilio, caja en el retiro). El pago con
   tarjeta queda pendiente de la pasarela de pagos.
+
+La ficha de producto del cliente se abre en una pantalla independiente con imagen, descripción, extras disponibles y cantidad. El botón + de la tarjeta agrega directamente al carrito.

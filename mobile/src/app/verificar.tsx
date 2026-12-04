@@ -84,7 +84,7 @@ export default function VerificarScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
         contentContainerStyle={[
@@ -92,6 +92,7 @@ export default function VerificarScreen() {
           { paddingTop: insets.top + 24 },
         ]}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="none"
       >
         <View style={styles.header}>
           <TouchableOpacity

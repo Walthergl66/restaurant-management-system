@@ -59,6 +59,7 @@ class DeliveryDobleConfirmacionIntegrationTest extends AbstractIntegracionApi {
 
     @BeforeEach
     void stubOrs() {
+        habilitarCoberturaDomicilioParaPruebas();
         Mockito.reset(orsClient);
         Mockito.when(orsClient.geocodeDireccion(anyString()))
                 .thenReturn(Optional.of(Coordenada.of(-0.19, -78.48)));
@@ -275,12 +276,7 @@ class DeliveryDobleConfirmacionIntegrationTest extends AbstractIntegracionApi {
         String correo = "repartidor_f2_" + Math.abs(semilla) + "@test.com";
         String celular = SoporteRegistro.celular(semilla);
         String password = "Clave#123";
-        mockMvc.perform(post("/api/v1/auth/registro-repartidor")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"username":"%s","nombre":"Repartidor F2","celular":"%s","password":"%s"}
-                                """.formatted(correo, celular, password)))
-                .andExpect(status().isCreated());
+        crearRepartidorSinHabilitar(correo, "Repartidor F2", celular, "%s");
         long usuarioId = usuarioRepository.findByUsername(correo).orElseThrow().getId();
         Usuario usuario = usuarioRepository.findByUsername(correo).orElseThrow();
         usuario.marcarEmailVerificado();

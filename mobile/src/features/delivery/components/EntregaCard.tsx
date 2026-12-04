@@ -6,6 +6,7 @@ import { textoACobrar } from '../efectivo';
 import { estiloEstadoAsignacion } from '../estados';
 import type { EntregaResumen } from '../types';
 import EstadoBadge from './EstadoBadge';
+import { codigoCorto } from '@/shared/codigoPedido';
 
 /** Tarjeta de una entrega asignada: código, dirección, cliente, estado y acceso al detalle. */
 export default function EntregaCard({
@@ -21,32 +22,33 @@ export default function EntregaCard({
   const estado = estiloEstadoAsignacion(entrega.estadoAsignacion);
   const cobro = textoACobrar(entrega.montoACobrar);
   return (
-    <TouchableOpacity
-      style={styles.card}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`Pedido ${entrega.codigo}, ${entrega.clienteNombre}, ${estado.etiqueta}. Ver detalle`}
-    >
+    <View style={styles.card}>
       <View style={styles.headerRow}>
-        <Text style={styles.codigo}>#{entrega.codigo}</Text>
+        <View style={styles.codeGroup}>
+          <View style={styles.iconoPedido}>
+            <Ionicons name="bicycle-outline" size={17} color={colors.neonOrange} />
+          </View>
+          <Text style={styles.codigo}>#{codigoCorto(entrega.codigo)}</Text>
+        </View>
         <EstadoBadge etiqueta={estado.etiqueta} color={estado.color} />
       </View>
 
-      <View style={styles.row}>
-        <Ionicons name="location-outline" size={16} color={colors.neonOrange} />
-        <Text style={styles.direccion} numberOfLines={2}>
-          {entrega.direccion}
-        </Text>
-      </View>
-
-      <View style={styles.row}>
-        <Ionicons name="person-outline" size={16} color={colors.textMuted} />
-        <Text style={styles.cliente}>{entrega.clienteNombre}</Text>
+      <View style={styles.detailRows}>
+        <View style={styles.row}>
+          <Ionicons name="person-outline" size={16} color={colors.textMuted} />
+          <Text style={styles.cliente} numberOfLines={1}>{entrega.clienteNombre}</Text>
+        </View>
+        <View style={styles.row}>
+          <Ionicons name="location-outline" size={16} color={colors.neonOrange} />
+          <Text style={styles.direccion} numberOfLines={2}>
+            {entrega.direccion}
+          </Text>
+        </View>
       </View>
 
       {cobro && (
-        <View style={styles.row}>
-          <Ionicons name="cash-outline" size={16} color={colors.neonOrange} />
+        <View style={styles.cobroPill}>
+          <Ionicons name="cash-outline" size={17} color="#805000" />
           <Text style={styles.cobro}>{cobro}</Text>
         </View>
       )}
@@ -57,38 +59,51 @@ export default function EntregaCard({
             <Text style={styles.soltar}>Soltar pedido</Text>
           </TouchableOpacity>
         )}
-        <View style={styles.detailButton}><Text style={styles.verDetalle}>Ver entrega</Text></View>
+        <TouchableOpacity
+          onPress={onPress}
+          style={styles.detailButton}
+          accessibilityRole="button"
+          accessibilityLabel={`Ver pedido ${entrega.codigo}`}
+          hitSlop={6}
+        >
+          <Text style={styles.verDetalle}>Ver entrega</Text>
+          <Ionicons name="chevron-forward" size={16} color="#171717" />
+        </TouchableOpacity>
       </View>
-    </TouchableOpacity>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     padding: 14,
-    borderRadius: 16,
+    borderRadius: 18,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
-    gap: 8,
+    gap: 10,
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  codeGroup: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  iconoPedido: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.neonOrangeAlpha, alignItems: 'center', justifyContent: 'center' },
   codigo: { color: colors.textOnSurface, fontSize: 15, fontWeight: '900', flexShrink: 1 },
+  detailRows: { gap: 7 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  direccion: { color: colors.textSecondary, fontSize: 13, flex: 1, lineHeight: 18 },
-  cliente: { color: colors.textMuted, fontSize: 12 },
-  cobro: { color: '#744600', fontSize: 13, fontWeight: '800' },
+  direccion: { color: colors.textOnSurface, fontSize: 13, flex: 1, lineHeight: 18 },
+  cliente: { color: colors.textSecondary, fontSize: 12, fontWeight: '600', flex: 1 },
+  cobroPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 11, backgroundColor: colors.neonOrangeAlpha },
+  cobro: { color: '#744600', fontSize: 12, fontWeight: '800' },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    gap: 4,
-    marginTop: 4,
-    paddingTop: 8,
+    gap: 8,
+    marginTop: 1,
+    paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.surfaceBorder,
   },
-  detailButton: { backgroundColor: '#FFA000', borderRadius: 10, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
-  verDetalle: { color: '#171717', fontSize: 14, fontWeight: '800' },
-  soltar: { color: colors.textMuted, fontSize: 12, fontWeight: '700', marginRight: 'auto' },
+  detailButton: { flexDirection: 'row', gap: 6, backgroundColor: '#FFA000', borderRadius: 11, paddingHorizontal: 14, minHeight: 42, justifyContent: 'center', alignItems: 'center' },
+  verDetalle: { color: '#171717', fontSize: 13, fontWeight: '800' },
+  soltar: { color: colors.textSecondary, fontSize: 12, fontWeight: '700', marginRight: 'auto', paddingVertical: 10 },
 });

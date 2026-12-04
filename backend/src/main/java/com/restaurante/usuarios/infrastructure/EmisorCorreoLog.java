@@ -30,7 +30,7 @@ public class EmisorCorreoLog implements EmisorCorreo {
 
     @Override
     public void enviarRecuperacionPassword(String correo, String token, Duration vigencia) {
-        log.warn("Correo de recuperación para '{}'. Token válido {} min (entrega manual en dev): {}",
+        log.warn("Correo de recuperación para '{}'. Código válido {} min (entrega manual en dev): {}",
                 correo, vigencia.toMinutes(), token);
     }
 }

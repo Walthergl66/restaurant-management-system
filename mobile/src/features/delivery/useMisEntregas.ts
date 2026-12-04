@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/shared/api/apiError';
 import { deliveryService } from './api';
-import { esRepartidorNoHabilitado } from './acceso';
+import { esRepartidorNoHabilitado, esRepartidorSuspendido } from './acceso';
 import type { MisEntregas } from './types';
 
 export interface EstadoMisEntregas {
@@ -18,6 +18,8 @@ export interface EstadoMisEntregas {
   refreshing: boolean;
   error: string | null;
   noHabilitado: boolean;
+  /** La cuenta está suspendida (no solo pendiente de habilitar). */
+  suspendido: boolean;
   refrescar: () => Promise<void>;
 }
 
@@ -27,6 +29,7 @@ export function useMisEntregas(): EstadoMisEntregas {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [noHabilitado, setNoHabilitado] = useState(false);
+  const [suspendido, setSuspendido] = useState(false);
 
   const mountedRef = useRef(true);
   useEffect(() => () => {
@@ -37,6 +40,7 @@ export function useMisEntregas(): EstadoMisEntregas {
     if (esRefresh) setRefreshing(true);
     setError(null);
     setNoHabilitado(false);
+    setSuspendido(false);
     try {
       const respuesta = await deliveryService.misEntregas();
       if (!mountedRef.current) return;
@@ -48,6 +52,7 @@ export function useMisEntregas(): EstadoMisEntregas {
           setError('Tu sesión ha expirado. Inicia sesión nuevamente.');
         } else if (esRepartidorNoHabilitado(e.status, e.message)) {
           setNoHabilitado(true);
+          setSuspendido(esRepartidorSuspendido(e.message));
         } else if (e.status === 0) {
           setError('Sin conexión. Verifica que el backend esté activo y la URL sea correcta.');
         } else {
@@ -70,5 +75,5 @@ export function useMisEntregas(): EstadoMisEntregas {
 
   const refrescar = useCallback(() => cargar(true), [cargar]);
 
-  return { datos, loading, refreshing, error, noHabilitado, refrescar };
+  return { datos, loading, refreshing, error, noHabilitado, suspendido, refrescar };
 }

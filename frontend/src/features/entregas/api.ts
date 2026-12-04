@@ -1,4 +1,5 @@
 'use client'
+import type { FeatureCollection } from 'geojson'
 import api from '@/shared/api/client'
 import type {
   AsignacionResponse,
@@ -104,10 +105,20 @@ export async function fijarCoordenadasRestaurante(
   return data
 }
 
-/** Fija el radio máximo de entrega en km, o lo quita con `null` (sin límite). Exige la ubicación ya guardada. */
-export async function fijarRadioRestaurante(radioKm: number | null): Promise<ConfigRestauranteResumen> {
-  const { data } = await api.put('/delivery/config-restaurante/cobertura', { radioKm })
+/** Configura la cobertura a domicilio: desactivada, radio o polígonos. */
+export async function configurarCoberturaRestaurante(payload: {
+  tipoCobertura: 'DESACTIVADA' | 'RADIO' | 'POLIGONO' | 'NO_CONFIGURADA'
+  radioKm?: number | null
+  zonasGeojson?: FeatureCollection | null
+}): Promise<ConfigRestauranteResumen> {
+  const { data } = await api.put('/delivery/config-restaurante/cobertura', payload)
   return data
+}
+
+/** Compatibilidad: configura radio o deja sin configurar. */
+export async function fijarRadioRestaurante(radioKm: number | null): Promise<ConfigRestauranteResumen> {
+  if (radioKm == null) return configurarCoberturaRestaurante({ tipoCobertura: 'NO_CONFIGURADA' })
+  return configurarCoberturaRestaurante({ tipoCobertura: 'RADIO', radioKm })
 }
 
 // ---- Confirmaciones pendientes (delivery:confirmacion-resolver) ----

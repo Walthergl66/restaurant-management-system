@@ -9,8 +9,8 @@ import java.util.ArrayDeque;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Rate limiter de intentos de login/refresh — RNF-07: máximo 5 por IP por
- * minuto. A-07: el registro de intentos es atómico por clave (compute sobre
+ * Rate limiter de intentos de autenticación/recuperación — RNF-07: máximo 5
+ * por IP por minuto. El registro de intentos es atómico por clave (compute sobre
  * {@link ConcurrentHashMap}), los intentos caducan por TTL y las claves
  * expiradas se purgan para acotar la memoria frente a IPs distintas.
  */

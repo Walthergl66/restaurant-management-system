@@ -1,13 +1,17 @@
 package com.restaurante.delivery.application;
 
 import com.restaurante.auditoria.Auditoria;
+import com.restaurante.delivery.domain.EstadoAsignacion;
 import com.restaurante.delivery.domain.EstadoRepartidor;
 import com.restaurante.delivery.domain.Repartidor;
+import com.restaurante.delivery.infrastructure.AsignacionRepository;
 import com.restaurante.delivery.infrastructure.RepartidorRepository;
 import com.restaurante.shared.domain.exception.BusinessRuleException;
+import com.restaurante.usuarios.RepartidorCreadoPorAdministrador;
 import com.restaurante.usuarios.Usuarios;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
+import org.springframework.context.event.EventListener;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,14 +38,20 @@ public class RepartidorService {
     private static final String ROL_DELIVERY = "DELIVERY";
     private static final String CATEGORIA_AUDITORIA = "DELIVERY";
 
+    /** Estados de una asignación que dejan al repartidor con una entrega en curso. */
+    private static final List<EstadoAsignacion> ESTADOS_EN_CURSO =
+            List.of(EstadoAsignacion.ASIGNADA, EstadoAsignacion.EN_RUTA);
+
     private final RepartidorRepository repartidores;
+    private final AsignacionRepository asignaciones;
     private final Usuarios usuarios;
     private final Auditoria auditoria;
     private final ObjectMapper objectMapper;
 
-    public RepartidorService(RepartidorRepository repartidores, Usuarios usuarios,
-                             Auditoria auditoria, ObjectMapper objectMapper) {
+    public RepartidorService(RepartidorRepository repartidores, AsignacionRepository asignaciones,
+                             Usuarios usuarios, Auditoria auditoria, ObjectMapper objectMapper) {
         this.repartidores = repartidores;
+        this.asignaciones = asignaciones;
         this.usuarios = usuarios;
         this.auditoria = auditoria;
         this.objectMapper = objectMapper;
@@ -61,7 +71,24 @@ public class RepartidorService {
         auditoria.registrar("REPARTIDOR_HABILITADO", "REPARTIDOR",
                 String.valueOf(repartidor.getId()),
                 json(Map.of("usuarioId", String.valueOf(usuarioId))), CATEGORIA_AUDITORIA);
-        return RepartidorResumen.de(repartidor);
+        return resumen(repartidor);
+    }
+
+    /**
+     * El administrador creó una cuenta de repartidor: crearla ya es la autorización, así que nace HABILITADO
+     * (la cuenta no puede quedarse esperando una aprobación aparte). Corre en la misma transacción que la alta.
+     */
+    @EventListener
+    public void alCrearRepartidor(RepartidorCreadoPorAdministrador evento) {
+        Repartidor repartidor = repartidores.findByUsuarioId(evento.usuarioId())
+                .orElseGet(() -> new Repartidor(evento.usuarioId()));
+        if (!repartidor.estaHabilitado()) {
+            repartidor.habilitar(evento.actor());
+        }
+        repartidores.save(repartidor);
+        auditoria.registrar("REPARTIDOR_HABILITADO", "REPARTIDOR",
+                String.valueOf(repartidor.getId()),
+                json(Map.of("usuarioId", String.valueOf(evento.usuarioId()))), CATEGORIA_AUDITORIA);
     }
 
     /**
@@ -72,26 +99,44 @@ public class RepartidorService {
         Repartidor repartidor = repartidores.findByUsuarioId(usuarioId)
                 .orElseThrow(() -> new BusinessRuleException(
                         "El usuario no es un repartidor registrado"));
+        long enCurso = asignaciones.countByRepartidorIdAndEstadoIn(repartidor.getId(), ESTADOS_EN_CURSO);
+        if (enCurso > 0) {
+            throw new BusinessRuleException("El repartidor tiene " + enCurso
+                    + " entregas activas: reasígnalas o termínalas antes de suspenderlo");
+        }
         repartidor.suspender();
         repartidores.save(repartidor);
         auditoria.registrar("REPARTIDOR_SUSPENDIDO", "REPARTIDOR",
                 String.valueOf(repartidor.getId()),
                 json(Map.of("usuarioId", String.valueOf(usuarioId))), CATEGORIA_AUDITORIA);
-        return RepartidorResumen.de(repartidor);
+        return resumen(repartidor);
     }
 
+    /**
+     * Todas las cuentas DELIVERY: las que ya tienen registro operativo con su estado y las que nunca fueron
+     * habilitadas (cuentas antiguas auto-registradas) como PENDIENTE, para que el administrador las vea.
+     */
     @Transactional(readOnly = true)
     public List<RepartidorResumen> listarRepartidores() {
-        return repartidores.findAllByOrderByIdAsc().stream()
-                .map(RepartidorResumen::de)
+        Map<Long, Repartidor> porUsuario = new java.util.HashMap<>();
+        repartidores.findAllByOrderByIdAsc().forEach(r -> porUsuario.put(r.getUsuarioId(), r));
+        return usuarios.listarPorRol(ROL_DELIVERY).stream()
+                .map(u -> {
+                    Repartidor r = porUsuario.get(u.id());
+                    return r == null ? RepartidorResumen.pendiente(u) : RepartidorResumen.de(r, u);
+                })
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public List<RepartidorResumen> listarHabilitados() {
         return repartidores.findByEstadoOrderByIdAsc(EstadoRepartidor.HABILITADO).stream()
-                .map(RepartidorResumen::de)
+                .map(this::resumen)
                 .toList();
+    }
+
+    private RepartidorResumen resumen(Repartidor repartidor) {
+        return RepartidorResumen.de(repartidor, usuarios.porId(repartidor.getUsuarioId()).orElse(null));
     }
 
     /**
@@ -107,8 +152,10 @@ public class RepartidorService {
                 .orElseThrow(() -> new AccessDeniedException(
                         "El usuario actual no es un repartidor"));
         if (!repartidor.estaHabilitado()) {
-            throw new BusinessRuleException(
-                    "El repartidor no está habilitado para operar");
+            // El móvil distingue "suspendido" por esta palabra para mostrar el aviso correcto.
+            throw new BusinessRuleException(repartidor.getEstado() == EstadoRepartidor.SUSPENDIDO
+                    ? "El repartidor no está habilitado para operar: su cuenta está suspendida"
+                    : "El repartidor no está habilitado para operar");
         }
         return repartidor;
     }

@@ -231,22 +231,23 @@ export default function MapaRuta({
 
 const styles = StyleSheet.create({
   contenedor: {
-    height: 260,
-    borderRadius: 16,
+    height: 310,
+    borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors.surfaceBorder,
-    backgroundColor: colors.surface,
+    borderColor: 'rgba(248, 238, 226, 0.38)',
+    backgroundColor: colors.background,
   },
-  mapa: { flex: 1, backgroundColor: colors.surface },
+  mapa: { flex: 1, backgroundColor: colors.background },
   vacio: {
-    height: 160,
-    borderRadius: 16,
-    backgroundColor: colors.surface,
+    height: 180,
+    borderRadius: 20,
+    backgroundColor: '#292929',
     borderWidth: 1,
-    borderColor: colors.surfaceBorder,
+    borderColor: 'rgba(248, 238, 226, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
+    padding: 18,
   },
-  vacioText: { color: colors.textMuted, fontWeight: '700' },
+  vacioText: { color: '#E5D8CC', fontWeight: '700', textAlign: 'center' },
 });

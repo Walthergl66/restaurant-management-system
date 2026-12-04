@@ -10,8 +10,8 @@ import java.time.Instant;
 
 /**
  * Código de verificación de correo del cliente (RF-45): un solo uso, con
- * expiración y guardado hasheado (SHA-256), igual que el token de recuperación
- * de contraseña. Nunca se guarda el código en claro.
+ * expiración y guardado hasheado (SHA-256). La recuperación de contraseña usa
+ * un código corto almacenado con HMAC-SHA-256. Nunca se guarda en claro.
  */
 @Entity
 @Table(name = "verificacion_email", schema = "seguridad")

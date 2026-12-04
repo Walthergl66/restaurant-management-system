@@ -2,6 +2,7 @@ package com.restaurante.delivery.web;
 
 import com.restaurante.delivery.application.ConfigRestauranteResumen;
 import com.restaurante.delivery.application.ConfigRestauranteService;
+import com.restaurante.delivery.domain.TipoCobertura;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -66,9 +67,22 @@ public class DeliveryConfigRestauranteController {
 
     @PutMapping("/cobertura")
     @PreAuthorize("hasAuthority('delivery:config-gestionar')")
-    @Operation(summary = "Fijar el radio máximo de entrega en km (null = sin límite)")
+    @Operation(summary = "Configura la zona de cobertura a domicilio (desactivada, radio o polígonos)")
     public ConfigRestauranteResumen fijarCobertura(@Valid @RequestBody CoberturaRequest request) {
+        if (request.tipoCobertura() != null) {
+            TipoCobertura tipo = parseTipo(request.tipoCobertura());
+            return config.configurarCobertura(tipo, request.radioKm(), request.zonasGeojson(), actorActual());
+        }
+        // Compatibilidad: cuerpo antiguo {radioKm}.
         return config.fijarRadio(request.radioKm(), actorActual());
+    }
+
+    private TipoCobertura parseTipo(String valor) {
+        try {
+            return TipoCobertura.valueOf(valor.trim().toUpperCase());
+        } catch (Exception e) {
+            throw new com.restaurante.shared.domain.exception.BusinessRuleException("Tipo de cobertura no válido");
+        }
     }
 
     private String actorActual() {
@@ -81,10 +95,12 @@ public class DeliveryConfigRestauranteController {
             @NotBlank @Size(max = 200) String direccion) {
     }
 
-    /** Radio máximo de entrega en km; nulo quita el límite. */
+    /** Configuración de cobertura: modalidad, radio (RADIO) y/o zonas GeoJSON (POLIGONO). */
     public record CoberturaRequest(
+            String tipoCobertura,
             @DecimalMin(value = "0.01", message = "El radio debe ser mayor que cero")
-            @DecimalMax(value = "500", message = "El radio no puede superar 500 km") BigDecimal radioKm) {
+            @DecimalMax(value = "500", message = "El radio no puede superar 500 km") BigDecimal radioKm,
+            tools.jackson.databind.JsonNode zonasGeojson) {
     }
 
     /** Cuerpo con las coordenadas que el administrador marcó en el mapa. */

@@ -104,8 +104,8 @@ export default function RecuperarScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="none">
         <View style={styles.content}>
           <TouchableOpacity onPress={volver} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Volver">
             <Ionicons name="arrow-back" size={26} color="#FFF8EF" />
@@ -120,7 +120,7 @@ export default function RecuperarScreen() {
               </View>
             ) : <>
               <View style={styles.field}>
-                <TextInput style={styles.input} accessibilityLabel="Código de recuperación" placeholder="Código de recuperación" placeholderTextColor="#45413D" value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} />
+                <TextInput style={styles.input} accessibilityLabel="Código de recuperación" placeholder="Código de recuperación" placeholderTextColor="#45413D" value={token} onChangeText={value => setToken(value.replace(/[^0-9]/g, '').slice(0, 8))} keyboardType="number-pad" maxLength={8} autoCorrect={false} />
               </View>
               <View style={styles.field}>
                 <TextInput style={styles.input} accessibilityLabel="Nueva contraseña" placeholder="Nueva contraseña" placeholderTextColor="#45413D" value={password} onChangeText={setPassword} secureTextEntry={!mostrarPassword} autoComplete="new-password" maxLength={72} />

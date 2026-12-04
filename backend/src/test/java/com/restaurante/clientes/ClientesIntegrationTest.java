@@ -27,6 +27,7 @@ class ClientesIntegrationTest extends AbstractIntegracionApi {
 
     @BeforeEach
     void preparar() {
+        habilitarCoberturaDomicilioParaPruebas();
         adminToken = tokenAdmin();
         clienteToken = tokenCliente("cliente_test_cli", "claveCli123");
         cocinaToken = tokenEmpleadoCocina("cocina_cli");

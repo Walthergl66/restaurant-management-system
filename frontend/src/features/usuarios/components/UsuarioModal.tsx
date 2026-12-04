@@ -4,55 +4,44 @@ import { X, Check, Eye, EyeOff } from 'lucide-react'
 import { useCrearUsuario, useActualizarUsuario, usePermisos, useTaxonomiaRoles } from '../hooks'
 import type { RolDto, UsuarioAdminResponse } from '../types'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
+import { descripcionRol, etiquetaRol, esRolTecnico } from '@/shared/lib/rbac'
 
 export default function UsuarioModal({ editing, roles, onClose }: { editing: UsuarioAdminResponse | null; roles: RolDto[]; onClose: () => void }) {
   const taxonomiaQuery = useTaxonomiaRoles()
   const { data: taxonomia } = taxonomiaQuery
 
-  /* El panel solo ofrece los roles marcados como asignables (lo decide la
-   * base de datos: ADMIN es una cuenta única y CLIENTE/DELIVERY nacen por
-   * auto-registro). Los asignables son los subroles de la categoría
-   * EMPLEADO: el admin elige entre ellos al crear el usuario. */
-  const rolesAsignables = roles.filter(r => r.asignablePorAdmin)
+  /* Solo roles humanos asignables por administración. */
+  const rolesAsignables = roles.filter(r => r.asignablePorAdmin && !esRolTecnico(r.codigo))
 
-  /* Al editar, el rol actual del usuario se muestra aunque no sea asignable:
-   * es su rol y no se le puede quitar (queda bloqueado y visible). */
+  /* Al editar, el rol actual del usuario se muestra aunque no sea asignable. */
   const rolEnEdicion = editing ? roles.find(r => r.codigo === editing.rol) : undefined
-  const rolBloqueado = rolEnEdicion && !rolEnEdicion.asignablePorAdmin ? rolEnEdicion : undefined
+  const rolBloqueado = rolEnEdicion && (!rolEnEdicion.asignablePorAdmin || esRolTecnico(rolEnEdicion.codigo)) ? rolEnEdicion : undefined
 
-  /* Categoría de los roles asignables: la que decide la base de datos
-   * (EMPLEADO, con los subroles mesero y cajero). */
   const categoriaAsignables = taxonomia?.categorias.find(c =>
     c.roles.some(r => rolesAsignables.some(a => a.codigo === r.codigo)))
 
   const [username, setUsername] = useState(editing?.username ?? '')
   const [nombre,   setNombre]   = useState(editing?.nombre ?? '')
   const [password, setPassword] = useState('')
+  const [celular,  setCelular]  = useState(editing?.celular ?? '')
   const [showPassword, setShowPassword] = useState(false)
   const [activo,   setActivo]   = useState(editing?.activo ?? true)
-  /* Al crear, el rol arranca sin elegir: el admin escoge explícitamente
-   * entre los asignables (mesero o cajero). Al editar, el rol actual. */
   const [rolCodigo, setRolCodigo] = useState(editing?.rol ?? '')
 
   const permisosQuery = usePermisos()
   const { data: permisosCatalogo = [] } = permisosQuery
 
-  /* Solo los roles configurables admiten funcionalidades propias; el resto
-   * (ADMIN, CLIENTE, DELIVERY) nacen con las suyas por defecto. */
   const rolActual = roles.find(r => r.codigo === rolCodigo)
   const esConfigurable = rolActual?.configurable ?? false
+  /* El repartidor necesita un celular de contacto (obligatorio). */
+  const esRepartidor = rolCodigo === 'DELIVERY'
+  const celularFalta = esRepartidor && !celular.trim()
 
-  /* Set editable de funcionalidades. Al cambiar de rol se re-marcan los
-   * defaults del nuevo rol; al editar, si el usuario ya tiene permisos
-   * explícitos se cargan esos. */
   const defaultsDeRol = (codigo: string) => roles.find(r => r.codigo === codigo)?.permisos ?? []
   const [permisos, setPermisos] = useState<string[]>(
     editing?.permisos?.length ? editing.permisos : defaultsDeRol(editing?.rol ?? rolCodigo),
   )
 
-  /* Cambio de rol: si el set actual aún coincide con los defaults de algún
-   * rol (el admin no lo personalizó), se reemplaza por los del rol nuevo.
-   * Se hace en el handler, no en un efecto, para evitar renders en cascada. */
   const cambiarRol = (nuevoRol: string) => {
     const actuales = new Set(permisos)
     const esSetDe = (codigo: string) => {
@@ -68,7 +57,6 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
   const togglePermiso = (codigo: string) =>
     setPermisos(lista => lista.includes(codigo) ? lista.filter(p => p !== codigo) : [...lista, codigo])
 
-  /* Agrupa el catálogo por módulo para mostrarlo por secciones. */
   const porModulo = useMemo(() => {
     const grupos = new Map<string, { codigo: string; descripcion: string }[]>()
     for (const p of permisosCatalogo) {
@@ -87,13 +75,16 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
     if (editing) {
       actualizar.mutate({
         id: editing.id,
-        payload: esConfigurable
-          ? { nombre, rolCodigo, activo, permisos }
-          : { nombre, rolCodigo, activo },
+        payload: {
+          nombre, rolCodigo, activo,
+          ...(esRepartidor ? { celular: celular.trim() } : {}),
+          ...(esConfigurable ? { permisos } : {}),
+        },
       })
     } else {
       crear.mutate({
         username, nombre, password, rolCodigo,
+        ...(esRepartidor ? { celular: celular.trim() } : {}),
         ...(esConfigurable ? { permisos } : {}),
       })
     }
@@ -109,10 +100,15 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
 
   return (
     <div className="overlay">
-      <div style={{ width: '100%', maxWidth: 480, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 20, padding: 24, maxHeight: '90vh', overflowY: 'auto' }}>
+      <div style={{ width: '100%', maxWidth: 560, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 20, padding: 24, maxHeight: '90vh', overflowY: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20 }}>
-          <h2 style={{ fontWeight: 700, fontSize: 16 }}>{editing ? 'Editar usuario' : 'Nuevo usuario'}</h2>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={18} /></button>
+          <div>
+            <h2 style={{ fontWeight: 700, fontSize: 16 }}>{editing ? 'Editar usuario' : 'Nuevo usuario'}</h2>
+            <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
+              Asigna solo roles humanos autorizados. Las identidades técnicas no se gestionan como personal.
+            </p>
+          </div>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }} aria-label="Cerrar"><X size={18} /></button>
         </div>
         <QueryBoundary queries={queries} label="los roles y las funcionalidades del usuario">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -161,7 +157,7 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
                   rol={rolBloqueado}
                   seleccionado={rolCodigo === rolBloqueado.codigo}
                   bloqueado
-                  nota="Rol actual: no se asigna desde el panel"
+                  nota="Rol actual no asignable desde el panel. No puede reasignarse a roles técnicos o restringidos."
                   onSelect={() => cambiarRol(rolBloqueado.codigo)}
                 />
               )}
@@ -177,7 +173,21 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
             {!rolCodigo && (
               <p style={{ fontSize: 11, color: 'var(--muted)', marginTop: 6 }}>Elige el rol del usuario para poder guardarlo.</p>
             )}
+            {rolActual && (
+              <p style={{ fontSize: 11, color: 'var(--muted)', marginTop: 6 }}>
+                Rol seleccionado: <strong style={{ color: 'var(--text)' }}>{etiquetaRol(rolActual.codigo)}</strong>. {rolActual.configurable ? 'Sus funcionalidades pueden ajustarse por usuario.' : 'Sus funcionalidades son fijas por política del rol.'}
+              </p>
+            )}
           </div>
+          {esRepartidor && (
+            <div>
+              <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)', letterSpacing: 1, textTransform: 'uppercase', display: 'block', marginBottom: 5 }}>CELULAR DE CONTACTO</label>
+              <input type="tel" value={celular} onChange={e => setCelular(e.target.value)} className="input" maxLength={20} />
+              <p style={{ fontSize: 11, color: 'var(--muted)', marginTop: 6 }}>
+                Obligatorio. La cuenta nace habilitada: entrégale el usuario y la contraseña al repartidor. Tú controlas su contraseña, su habilitación y su acceso.
+              </p>
+            </div>
+          )}
           {editing && (
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--muted)', cursor: 'pointer' }}>
               <input type="checkbox" checked={activo} onChange={e => setActivo(e.target.checked)} />
@@ -193,17 +203,19 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {porModulo.map(([modulo, items]) => (
-                  <div key={modulo}>
-                    <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--yellow)', marginBottom: 4 }}>{modulo}</p>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <div key={modulo} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 10 }}>
+                    <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--yellow)', marginBottom: 6 }}>{modulo}</p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                       {items.map(p => (
-                        <label key={p.codigo} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--muted)', cursor: 'pointer' }}>
+                        <label key={p.codigo} style={{ display: 'grid', gridTemplateColumns: '18px 1fr auto', alignItems: 'start', gap: 8, fontSize: 12, color: 'var(--muted)', cursor: 'pointer' }}>
                           <input
                             type="checkbox"
                             checked={permisos.includes(p.codigo)}
                             onChange={() => togglePermiso(p.codigo)}
+                            style={{ marginTop: 2 }}
                           />
-                          {p.descripcion}
+                          <span>{p.descripcion}</span>
+                          <span style={{ fontSize: 10, color: 'var(--dim)', whiteSpace: 'nowrap' }}>{tipoPermiso(p.codigo)}</span>
                         </label>
                       ))}
                     </div>
@@ -215,7 +227,7 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
         </div>
         </QueryBoundary>
         <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
-          <button className="btn-yellow" style={{ flex: 1, justifyContent: 'center' }} onClick={guardar} disabled={!datosDisponibles || isPending || !nombre || !rolCodigo || (!editing && !username) || (muestraChecklist && permisos.length === 0)}>
+          <button className="btn-yellow" style={{ flex: 1, justifyContent: 'center' }} onClick={guardar} disabled={!datosDisponibles || isPending || !nombre || !rolCodigo || celularFalta || (!editing && !username) || (muestraChecklist && permisos.length === 0)}>
             <Check size={14} /> {isPending ? 'Guardando…' : 'Guardar'}
           </button>
           <button className="btn-ghost" onClick={onClose}>Cancelar</button>
@@ -225,8 +237,6 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
   )
 }
 
-/** Tarjeta de un rol: la opción que el admin puede escoger (mesero o cajero).
- *  Muestra el nombre del rol, su descripción y cuántas functionalities trae. */
 function TarjetaRol({ rol, seleccionado, bloqueado = false, nota, onSelect }: {
   rol: RolDto
   seleccionado: boolean
@@ -234,6 +244,8 @@ function TarjetaRol({ rol, seleccionado, bloqueado = false, nota, onSelect }: {
   nota?: string
   onSelect: () => void
 }) {
+  const label = etiquetaRol(rol.codigo)
+  const descripcion = descripcionRol(rol.codigo) || rol.descripcion
   return (
     <button
       type="button"
@@ -255,8 +267,8 @@ function TarjetaRol({ rol, seleccionado, bloqueado = false, nota, onSelect }: {
         background: seleccionado ? 'var(--yellow)' : 'transparent',
       }} />
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontWeight: 700, fontSize: 13 }}>{etiquetaRol(rol.codigo)}</span>
-        <span style={{ display: 'block', fontSize: 11, color: 'var(--muted)' }}>{rol.descripcion}</span>
+        <span style={{ display: 'block', fontWeight: 700, fontSize: 13 }}>{label}</span>
+        <span style={{ display: 'block', fontSize: 11, color: 'var(--muted)' }}>{descripcion}</span>
         {nota && <span style={{ display: 'block', fontSize: 10, color: 'var(--muted)', marginTop: 2 }}>{nota}</span>}
       </span>
       <span style={{ fontSize: 10, color: 'var(--muted)', flexShrink: 0 }}>{rol.permisos.length} func.</span>
@@ -264,7 +276,8 @@ function TarjetaRol({ rol, seleccionado, bloqueado = false, nota, onSelect }: {
   )
 }
 
-/** "MESERO" -> "Mesero" */
-function etiquetaRol(codigo: string) {
-  return codigo.charAt(0) + codigo.slice(1).toLowerCase()
+function tipoPermiso(codigo: string) {
+  const accion = codigo.split(':')[1] ?? ''
+  if (/(ver|consultar|listar|historial)/.test(accion)) return 'Consulta'
+  return 'Operación'
 }

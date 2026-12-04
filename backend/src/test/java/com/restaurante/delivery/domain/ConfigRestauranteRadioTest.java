@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/** Radio máximo de entrega: solo tiene sentido con la ubicación del restaurante ya marcada. */
+/** Radio máximo de entrega: exige la ubicación del restaurante y cambia la modalidad a RADIO. */
 class ConfigRestauranteRadioTest {
 
     private ConfigRestaurante conUbicacion() {
@@ -19,23 +19,27 @@ class ConfigRestauranteRadioTest {
     }
 
     @Test
-    void sinRadioNoHayLimite() {
-        assertNull(conUbicacion().getRadioMaxKm());
+    void sinConfigurarNoHayRadio() {
+        ConfigRestaurante config = conUbicacion();
+        assertNull(config.getRadioMaxKm());
+        assertEquals(TipoCobertura.NO_CONFIGURADA, config.getTipoCobertura());
     }
 
     @Test
-    void fijaElRadioConDosDecimales() {
+    void fijaElRadioConDosDecimalesYModoRadio() {
         ConfigRestaurante config = conUbicacion();
         config.fijarRadio(new BigDecimal("5.456"));
         assertEquals(new BigDecimal("5.46"), config.getRadioMaxKm());
+        assertEquals(TipoCobertura.RADIO, config.getTipoCobertura());
     }
 
     @Test
-    void nuloQuitaElLimite() {
+    void nuloQuitaElRadioYDejaCoberturaNoConfigurada() {
         ConfigRestaurante config = conUbicacion();
         config.fijarRadio(new BigDecimal("5"));
         config.fijarRadio(null);
         assertNull(config.getRadioMaxKm());
+        assertEquals(TipoCobertura.NO_CONFIGURADA, config.getTipoCobertura());
     }
 
     @Test
@@ -57,7 +61,7 @@ class ConfigRestauranteRadioTest {
     }
 
     @Test
-    void quitarElLimiteNoExigeUbicacion() {
+    void quitarElRadioNoExigeUbicacion() {
         new ConfigRestaurante("Av. Principal 1").fijarRadio(null);
     }
 }

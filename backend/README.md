@@ -53,25 +53,23 @@ la BD está en el mismo equipo que Docker, usa `DB_HOST=host.docker.internal`;
 para un host remoto, usa su DNS o IP. TLS es obligatorio por defecto
 (`DB_SSLMODE=require`); usa `disable` solo si el servidor no admite TLS.
 
-Para desarrollo con PostgreSQL en Docker y el backend ejecutado con Maven,
-usa `database/run-backend-dev.ps1` desde la raíz. Lee `database/.env.dev`,
-sobrescribe la conexión solo durante ese proceso y conserva `backend/.env`
-para la VM. Véase [database/README.md](../database/README.md).
-
 ### Opción 2: De forma nativa con Maven
 
-Desde la raíz del repositorio utilizando el script utilitario (que carga automáticamente `.env` y el JDK):
-
-```bash
-./scripts/run-backend.sh
-```
-
-O directamente dentro del directorio `backend/`:
+Desde WSL o Linux, ejecuta el wrapper dentro de `backend/`:
 
 ```bash
 cd backend
+./mvnw spring-boot:run
+```
+
+El archivo `backend/mvnw` se conserva con finales LF para que su shebang
+`#!/bin/sh` funcione desde WSL. En Windows nativo se usa `mvnw.cmd`.
+
+Para empaquetar y ejecutar el JAR manualmente:
+
+```bash
 ./mvnw -q clean package -DskipTests
-java -jar target/*.jar        # o: ./mvnw spring-boot:run
+java -jar target/*.jar
 ```
 
 La aplicación queda en `http://localhost:8080` (health real:
@@ -84,7 +82,7 @@ La aplicación arma la URL JDBC con `DB_HOST`, `DB_PORT` y `DB_NAME`, y lee el
 archivo `.env` **por sí sola**: `spring.config.import` busca `./.env` y
 `./backend/.env`, así que funciona arrancando desde `backend/` o desde la raíz.
 El archivo pertenece al backend y se comparte con las utilidades de base de datos.
-Para desarrollo se puede usar `./scripts/run-backend.sh`, que exporta las variables.
+Spring Boot carga esta configuración desde `backend/.env` al ejecutar desde `backend/`.
 
 Ojo con el perfil: `SPRING_PROFILES_ACTIVE` **no activa el perfil si está dentro
 de `.env`** (verificado: el perfil se decide antes de procesar los archivos
@@ -117,6 +115,7 @@ base de datos.
 | `DB_USER` | `restaurante` | Usuario de BD |
 | `DB_PASSWORD` | *(obligatoria en el entorno)* | Contraseña de BD |
 | `DB_SSLMODE` | `require` | Modo TLS de PostgreSQL; `disable` para servidores sin TLS |
+| Pool Hikari (perfil base) | 3 conexiones máximo, 1 ociosa | Reduce el consumo al ejecutar una instancia local contra una BD compartida; `prod` usa 20/5. |
 | `SERVER_PORT` | `8080` | Puerto HTTP |
 | `JWT_SECRET` | *(obligatorio en todos los perfiles)* | Secreto de firma HS512, mínimo 32 chars (64+ recomendado). Sin él la app no arranca. |
 | `JWT_EXPIRATION_MS` | `3600000` | Expiración del access token (1 hora) |
@@ -162,6 +161,12 @@ la API de Brevo (`POST /v3/smtp/email`). El contenido sale de las plantillas
 versionadas en `src/main/resources/correo/` (`verificacion|recuperacion`
 `.html` y `.txt`), no de plantillas del panel de Brevo.
 
+El código de recuperación tiene 8 dígitos numéricos, vence en 30 minutos y se
+puede usar una sola vez. Solicitar otro invalida los códigos anteriores de esa
+cuenta. El hash se calcula como HMAC-SHA-256 con el secreto JWT compartido por
+las instancias. Las solicitudes y los intentos de restablecimiento tienen un
+límite de 5 por minuto por IP.
+
 - En desarrollo y pruebas `BREVO_HABILITADO=false`: el código se registra en el
   log del backend para entrega manual (`EmisorCorreoLog`).
 - En `prod` el perfil fuerza `habilitado=true` y la app **no arranca** si falta
@@ -191,6 +196,7 @@ cd backend
 - Autenticación: `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`
 - Docs interactivas: `/swagger-ui.html`
 - Menú público (QR, sin autenticación): `GET /api/v1/menu`
+- Vista previa de ruta vial del checkout cliente: `POST /api/v1/clientes/entrega/ruta` (`clientes:carrito-gestionar`); OpenRouteService se invoca solo desde backend.
 
 ## Docker
 
@@ -232,13 +238,7 @@ open http://localhost:8080/swagger-ui.html
 
 ## Respaldos (RNF-05)
 
-```bash
-./database/backup.sh                          # ./database/backups/restaurante_YYYYMMDD_HHMMSS.dump
-./database/backup.sh /tmp/manual.dump
-./database/restore.sh ./database/backups/restaurante_20260922_120000.dump  # DROP+CREATE+pg_restore --if-exists
-```
-
-El backup usa `pg_dump -F c` (custom) contra el servidor PostgreSQL configurado; requiere `pg_dump` en el host o un cliente PostgreSQL disponible. Validación con `pg_restore --list`.
+Pendiente de definir: el repositorio ya no incluye scripts de respaldo ni restauración (la carpeta `database/` se eliminó por decisión del equipo). Quien administra la BD compartida realiza los respaldos; antes de aplicar migraciones en una base con datos, solicítalo.
 
 ## Pruebas de carga (RNF-04/RNF-17)
 
@@ -248,7 +248,7 @@ El backup usa `pg_dump -F c` (custom) contra el servidor PostgreSQL configurado;
 ./backend/mvnw -f backend/pom.xml test -Dtest=CargaConcurrenteTest
 ```
 
-Ver `docs/operacion/pruebas-carga.md` y `docs/api/README.md`. Rate limit login `5/min` por IP (429 `urn:problem:restaurante:rate-limit`, deshabilitado en `test`).
+Ver `docs/operacion/pruebas-carga.md` y `docs/api/README.md`. Rate limit de login, refresh y recuperación `5/min` por IP (429 `urn:problem:restaurante:rate-limit`, deshabilitado en `test`).
 
 ## CI
 

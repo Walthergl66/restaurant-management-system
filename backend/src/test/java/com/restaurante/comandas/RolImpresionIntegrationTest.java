@@ -44,6 +44,15 @@ class RolImpresionIntegrationTest extends AbstractIntegracionApi {
 
     /** Crea (si no existe) un usuario con el rol dado y devuelve su token. */
     private String tokenConRol(String username, String rol) throws Exception {
+        if ("IMPRESION".equals(rol)) {
+            // El panel rechaza el rol técnico IMPRESION (UsuarioService.exigirRolAsignable): se crea directo en la BD.
+            if (!usuarioRepository.existsByUsername(username)) {
+                var rolImpresion = rolRepository.findByCodigo("IMPRESION").orElseThrow();
+                usuarioRepository.save(new com.restaurante.usuarios.domain.Usuario(
+                        username, passwordEncoder.encode("clave123"), username, rolImpresion));
+            }
+            return loginToken(username, "clave123");
+        }
         mockMvc.perform(post("/api/v1/usuarios")
                         .header("Authorization", "Bearer " + tokenAdmin())
                         .contentType(MediaType.APPLICATION_JSON)

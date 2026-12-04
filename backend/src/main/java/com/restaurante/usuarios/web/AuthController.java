@@ -6,7 +6,6 @@ import com.restaurante.usuarios.web.dto.LoginRequest;
 import com.restaurante.usuarios.web.dto.ReenviarVerificacionRequest;
 import com.restaurante.usuarios.web.dto.RefreshTokenRequest;
 import com.restaurante.usuarios.web.dto.RegistroPendienteResponse;
-import com.restaurante.usuarios.web.dto.RegistroRepartidorRequest;
 import com.restaurante.usuarios.web.dto.RegistroRequest;
 import com.restaurante.usuarios.web.dto.RestablecerPasswordRequest;
 import com.restaurante.usuarios.web.dto.SolicitarRecuperacionRequest;
@@ -58,18 +57,6 @@ public class AuthController {
         return ResponseEntity.created(URI.create("/api/v1/auth/verificar-email")).body(respuesta);
     }
 
-    @PostMapping("/registro-repartidor")
-    @Operation(summary = "Auto-registro público de un repartidor (rol DELIVERY); queda pendiente de verificar el correo")
-    public ResponseEntity<RegistroPendienteResponse> registroRepartidor(
-            @Valid @RequestBody RegistroRepartidorRequest request) {
-        authService.registroRepartidor(request.username(), request.nombre(),
-                request.password(), request.celular());
-        RegistroPendienteResponse respuesta = new RegistroPendienteResponse(
-                request.username(), false,
-                "Te enviamos un código de verificación a tu correo");
-        return ResponseEntity.created(URI.create("/api/v1/auth/verificar-email")).body(respuesta);
-    }
-
     @PostMapping("/verificar-email")
     @Operation(summary = "Verifica el correo con el código (RF-45) e inicia sesión")
     public AuthResponse verificarEmail(@Valid @RequestBody VerificarEmailRequest request) {
@@ -91,7 +78,7 @@ public class AuthController {
 
     @PostMapping("/solicitar-recuperacion")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Solicita un token de recuperación de contraseña (RF-45)")
+    @Operation(summary = "Solicita un código de recuperación de contraseña de 8 dígitos (RF-45)")
     public void solicitarRecuperacion(@Valid @RequestBody SolicitarRecuperacionRequest request) {
         authService.solicitarRecuperacion(request.username());
     }

@@ -130,15 +130,16 @@ public class Usuario extends AuditableEntity {
     }
 
     /**
-     * Permisos efectivos: si el administrador asignó permisos explícitos al
-     * usuario, esos mandan (agregar/quitar funcionalidades por usuario);
-     * si no, rigen los permisos por defecto del rol.
+     * Permisos efectivos: los permisos explícitos solo pueden personalizar
+     * roles configurables. Los roles no configurables siempre conservan los
+     * permisos predeterminados del rol, incluso si quedaron filas antiguas
+     * de permisos explícitos tras un cambio externo de rol.
      */
     public Set<String> getPermisoCodigos() {
         if (!activo) {
             return Collections.emptySet();
         }
-        if (!permisosExplicitos.isEmpty()) {
+        if (rol.isConfigurable() && !permisosExplicitos.isEmpty()) {
             return permisosExplicitos.stream().map(Permiso::getCodigo)
                     .collect(java.util.stream.Collectors.toUnmodifiableSet());
         }

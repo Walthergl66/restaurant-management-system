@@ -9,6 +9,7 @@ import com.restaurante.usuarios.PoliticaCorreos;
 import com.restaurante.usuarios.RecuperacionPasswordGenerada;
 import com.restaurante.usuarios.domain.RecuperacionPassword;
 import com.restaurante.usuarios.domain.RefreshToken;
+import com.restaurante.usuarios.domain.RolCodigo;
 import com.restaurante.usuarios.domain.Usuario;
 import com.restaurante.usuarios.domain.VerificacionEmail;
 import com.restaurante.usuarios.infrastructure.RecuperacionPasswordRepository;
@@ -98,17 +99,6 @@ public class AuthService {
     }
 
     /**
-     * Registro público de un repartidor (rol DELIVERY): crea la cuenta con su
-     * celular de contacto, pendiente de verificar el correo, y le envía el
-     * código. No inicia sesión: hasta confirmar el código la cuenta no puede
-     * autenticarse. Mismo contrato que el registro de cliente.
-     */
-    public void registroRepartidor(String username, String nombre, String password, String celular) {
-        Usuario usuario = usuarioService.registrarRepartidor(username, password, nombre, celular);
-        enviarCodigoVerificacion(usuario);
-    }
-
-    /**
      * Verifica el correo con el código de un solo uso (RF-45) y, si es válido,
      * activa la cuenta y deja la sesión iniciada (mismo contrato que el login).
      */
@@ -152,9 +142,9 @@ public class AuthService {
     }
 
     /**
-     * RF-45: solicita un token de recuperación. No revela si el usuario existe
-     * (respuesta uniforme). El correo con el token sale tras confirmar la
-     * transacción; si el envío falla, el token queda guardado y puede pedirse otro.
+     * RF-45: solicita un código de recuperación. No revela si el usuario existe
+     * (respuesta uniforme). El correo con el código sale tras confirmar la
+     * transacción; si el envío falla, el código queda guardado y puede pedirse otro.
      */
     public void solicitarRecuperacion(String username) {
         Optional<Usuario> posible = usuarioRepository.findByUsernameAndActivoTrue(username);
@@ -162,24 +152,42 @@ public class AuthService {
             return;
         }
         Usuario usuario = posible.get();
-        String token = UUID.randomUUID().toString();
+        if (usuario.getRol() != null && RolCodigo.DELIVERY.equals(usuario.getRol().getCodigo())) {
+            // El administrador controla las contraseñas de los repartidores: no hay recuperación por su cuenta.
+            return;
+        }
+        recuperacionRepository.findAllByUsuarioIdAndUsadoFalse(usuario.getId())
+                .forEach(RecuperacionPassword::marcarUsado);
+        String token = generarCodigoRecuperacion();
         RecuperacionPassword recuperacion = new RecuperacionPassword(
-                usuario.getId(), RecuperacionPassword.hash(token), Instant.now().plus(PoliticaCorreos.RECUPERACION));
+                usuario.getId(), hashCodigoRecuperacion(token), Instant.now().plus(PoliticaCorreos.RECUPERACION));
         recuperacionRepository.save(recuperacion);
         eventPublisher.publishEvent(
                 new RecuperacionPasswordGenerada(usuario.getUsername(), token, PoliticaCorreos.RECUPERACION));
     }
 
+    private String generarCodigoRecuperacion() {
+        String codigo;
+        do {
+            codigo = String.format(Locale.ROOT, "%08d", CODIGO_RANDOM.nextInt(100_000_000));
+        } while (recuperacionRepository.existsByTokenHash(hashCodigoRecuperacion(codigo)));
+        return codigo;
+    }
+
+    private String hashCodigoRecuperacion(String codigo) {
+        return RecuperacionPassword.hash(codigo, jwtProperties.getSecret());
+    }
+
     /**
-     * RF-45: restablece la contraseña con un token de un solo uso válido. Al
+     * RF-45: restablece la contraseña con un código de un solo uso válido. Al
      * cambiarla se revocan todas las sesiones activas (refresh + versión).
      */
     public void restablecerPassword(String token, String nuevaPassword) {
         RecuperacionPassword recuperacion = recuperacionRepository
-                .findByTokenHash(RecuperacionPassword.hash(token))
-                .orElseThrow(() -> new BusinessRuleException("Token de recuperación inválido"));
+                .findByTokenHash(hashCodigoRecuperacion(token))
+                .orElseThrow(() -> new BusinessRuleException("Código de recuperación inválido"));
         if (recuperacion.isUsado() || recuperacion.isExpirado()) {
-            throw new BusinessRuleException("El token de recuperación está vencido o ya fue usado");
+            throw new BusinessRuleException("El código de recuperación está vencido o ya fue usado");
         }
         Usuario usuario = usuarioRepository.findById(recuperacion.getUsuarioId())
                 .orElseThrow(() -> new NotFoundException("Usuario no encontrado"));

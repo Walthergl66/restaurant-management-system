@@ -11,5 +11,6 @@ public record MovimientoResponse(
         BigDecimal monto,
         String metodo,
         Long pagoId,
+        Boolean afectaEfectivo,
         Instant created_at) {
 }
