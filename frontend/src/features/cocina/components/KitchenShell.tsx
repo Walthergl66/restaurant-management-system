@@ -77,27 +77,45 @@ export default function KitchenShell({
           height: '100dvh',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'space-between', gap: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-            <Image src="/Estacion-Burger-Logo.png" alt="Estación Burger" width={collapsed ? 42 : 48} height={collapsed ? 42 : 48} style={{ borderRadius: 10, background: '#fff7ee' }} />
-            {!collapsed && (
-              <div style={{ minWidth: 0 }}>
-                <div className="kitchen-script" style={{ fontSize: 30, lineHeight: 0.9, color: '#f5a623' }}>Kitchen Pass</div>
-                <div style={{ fontSize: 11, color: '#cbbcab', letterSpacing: '.05em', textTransform: 'uppercase' }}>Estación Burger</div>
-              </div>
-            )}
-          </div>
+        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: collapsed ? 8 : 10 }}>
           {!collapsed && (
-            <button className="k-btn" onClick={() => setCollapsed(true)} title="Contraer menú" aria-label="Contraer menú">
+            <button
+              className="k-btn"
+              onClick={() => setCollapsed(true)}
+              title="Contraer menú"
+              aria-label="Contraer menú"
+              style={{ position: 'absolute', top: 0, right: 0, minWidth: 34, minHeight: 34, zIndex: 2 }}
+            >
               <PanelLeftClose size={18} />
             </button>
           )}
+          <div style={{ width: '100%', display: 'flex', justifyContent: 'center', padding: collapsed ? '4px 0' : '6px 38px 0 8px' }}>
+            <Image
+              src="/login-logo-propuesta.png"
+              alt="Estación Burger"
+              width={270}
+              height={220}
+              priority
+              style={{
+                width: 'auto',
+                height: collapsed ? 44 : 92,
+                maxWidth: '100%',
+                objectFit: 'contain',
+              }}
+            />
+          </div>
+          {collapsed && (
+            <button
+              className="k-btn"
+              onClick={() => setCollapsed(false)}
+              title="Expandir menú"
+              aria-label="Expandir menú"
+              style={{ minWidth: 34, minHeight: 34 }}
+            >
+              <PanelLeftOpen size={18} />
+            </button>
+          )}
         </div>
-        {collapsed && (
-          <button className="k-btn" onClick={() => setCollapsed(false)} title="Expandir menú" aria-label="Expandir menú" style={{ alignSelf: 'center' }}>
-            <PanelLeftOpen size={18} />
-          </button>
-        )}
 
         <div style={{ height: 1, background: 'linear-gradient(90deg, rgba(245,166,35,.7), rgba(232,62,140,.35), transparent)' }} />
 
