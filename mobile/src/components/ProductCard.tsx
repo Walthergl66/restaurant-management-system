@@ -39,10 +39,15 @@ export function ProductCard({ producto, onPress }: { producto: ProductoMenu; onP
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Ver detalle de ${producto.nombre}`}
+          accessibilityHint="Abre la ficha con la imagen, descripción y opciones del producto"
           onPress={onPress}
           style={styles.pricePressable}
         >
-          <Text style={styles.price}>${producto.precio.toFixed(2)}</Text>
+          <View>
+            <Text style={styles.price}>${producto.precio.toFixed(2)}</Text>
+            <Text style={styles.detailHint}>Ver detalle</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={15} color="#805000" />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -98,8 +103,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 4,
   },
-  pricePressable: { flex: 1, minHeight: 40, justifyContent: 'center' },
+  pricePressable: { flex: 1, minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 5 },
   price: { color: '#171717', fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  detailHint: { color: '#805000', fontSize: 10, fontWeight: '800', marginTop: 1 },
   add: {
     width: 40,
     height: 40,
