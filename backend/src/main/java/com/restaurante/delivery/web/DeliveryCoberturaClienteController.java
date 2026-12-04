@@ -23,9 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.math.BigDecimal;
 
 /**
- * Zona de entrega para la app del CLIENTE. Las endpoints viven en el módulo de delivery (dueño del radio y del
- * origen) bajo {@code /api/v1/clientes}, igual que la búsqueda de direcciones, para que {@code clientes} no
- * dependa de {@code delivery}. La app no calcula nada: pregunta y dibuja lo que responde el backend.
+ * Cobertura de entrega para la app del cliente. La decisión definitiva vive en el backend.
  */
 @RestController
 @RequestMapping("/api/v1/clientes/entrega")
@@ -44,26 +42,31 @@ public class DeliveryCoberturaClienteController {
         this.rutas = rutas;
     }
 
-    /** Recargo de domicilio y, si el administrador definió una zona, su radio y el punto desde el que se mide. */
     @GetMapping("/condiciones")
     @PreAuthorize("hasAuthority('clientes:carrito-gestionar')")
-    @Operation(summary = "Recargo de domicilio y zona de entrega (radio y origen) para el checkout")
+    @Operation(summary = "Recargo y configuración de cobertura de entrega para el checkout")
     public CondicionesResponse condiciones() {
         CoberturaDomicilioService.CondicionesEntrega c = cobertura.condiciones();
-        return new CondicionesResponse(c.recargoDomicilio(), c.radioKm(), c.origenLat(), c.origenLng(),
-                metodosPago.nombres());
+        return new CondicionesResponse(c.recargoDomicilio(), c.tipoCobertura(), c.entregasHabilitadas(),
+                c.radioKm(), c.origenLat(), c.origenLng(), c.zonasGeojson(), metodosPago.nombres());
     }
 
-    /** ¿Se entrega en este punto? Lo usa la app cada vez que el cliente mueve el marcador del mapa. */
     @GetMapping("/cobertura")
     @PreAuthorize("hasAuthority('clientes:carrito-gestionar')")
-    @Operation(summary = "Indica si un punto del mapa está dentro de la zona de entrega y a qué distancia")
+    @Operation(summary = "Indica si un punto está dentro de la zona de entrega")
     public CoberturaResponse evaluar(@RequestParam BigDecimal lat, @RequestParam BigDecimal lng) {
-        CoberturaDomicilio.EvaluacionCobertura e = cobertura.evaluar(lat, lng);
-        return new CoberturaResponse(e.dentro(), e.distanciaKm(), e.radioKm());
+        return aRespuesta(cobertura.evaluar(lat, lng));
     }
 
-    /** Vista previa de ruta por carretera para la ubicación actual del checkout. */
+    @PostMapping("/cobertura")
+    @PreAuthorize("hasAuthority('clientes:carrito-gestionar')")
+    @Operation(summary = "Comprueba si una dirección tiene cobertura a domicilio")
+    public CoberturaResponse evaluarPost(@Valid @RequestBody CoberturaRequest request) {
+        BigDecimal lat = request.lat() != null ? request.lat() : request.latitude();
+        BigDecimal lng = request.lng() != null ? request.lng() : request.longitude();
+        return aRespuesta(cobertura.evaluar(lat, lng));
+    }
+
     @PostMapping("/ruta")
     @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasAuthority('clientes:carrito-gestionar')")
@@ -72,17 +75,28 @@ public class DeliveryCoberturaClienteController {
         return rutas.calcular(request.lat(), request.lng());
     }
 
-    /** Condiciones de entrega; radio y origen nulos significan "sin límite". También informa los métodos de pago habilitados. */
-    public record CondicionesResponse(BigDecimal recargoDomicilio, BigDecimal radioKm,
-                                      BigDecimal origenLat, BigDecimal origenLng,
-                                      java.util.List<String> metodosPagoHabilitados) {
+    private CoberturaResponse aRespuesta(CoberturaDomicilio.EvaluacionCobertura e) {
+        return new CoberturaResponse(e.available(), e.reason(), e.message(), e.available(), e.distanciaKm(), e.radioKm());
     }
 
-    /** Resultado de evaluar un punto; distancia y radio nulos cuando no hay límite. */
-    public record CoberturaResponse(boolean dentro, BigDecimal distanciaKm, BigDecimal radioKm) {
+    public record CondicionesResponse(BigDecimal recargoDomicilio, String tipoCobertura, boolean entregasHabilitadas,
+                                      BigDecimal radioKm, BigDecimal origenLat, BigDecimal origenLng,
+                                      Object zonasGeojson, java.util.List<String> metodosPagoHabilitados) {
     }
 
-    /** Coordenadas de destino elegidas por el cliente en el checkout. */
+    /** Respuesta de cobertura. `dentro` se mantiene por compatibilidad con clientes existentes. */
+    public record CoberturaResponse(boolean available, String reason, String message,
+                                    boolean dentro, BigDecimal distanciaKm, BigDecimal radioKm) {
+    }
+
+    /** Acepta lat/lng o latitude/longitude. */
+    public record CoberturaRequest(
+            @DecimalMin("-90") @DecimalMax("90") BigDecimal lat,
+            @DecimalMin("-180") @DecimalMax("180") BigDecimal lng,
+            @DecimalMin("-90") @DecimalMax("90") BigDecimal latitude,
+            @DecimalMin("-180") @DecimalMax("180") BigDecimal longitude) {
+    }
+
     public record RutaEntregaRequest(
             @NotNull @DecimalMin("-90") @DecimalMax("90") BigDecimal lat,
             @NotNull @DecimalMin("-180") @DecimalMax("180") BigDecimal lng) {
