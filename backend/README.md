@@ -166,6 +166,12 @@ la API de Brevo (`POST /v3/smtp/email`). El contenido sale de las plantillas
 versionadas en `src/main/resources/correo/` (`verificacion|recuperacion`
 `.html` y `.txt`), no de plantillas del panel de Brevo.
 
+El código de recuperación tiene 8 dígitos numéricos, vence en 30 minutos y se
+puede usar una sola vez. Solicitar otro invalida los códigos anteriores de esa
+cuenta. El hash se calcula como HMAC-SHA-256 con el secreto JWT compartido por
+las instancias. Las solicitudes y los intentos de restablecimiento tienen un
+límite de 5 por minuto por IP.
+
 - En desarrollo y pruebas `BREVO_HABILITADO=false`: el código se registra en el
   log del backend para entrega manual (`EmisorCorreoLog`).
 - En `prod` el perfil fuerza `habilitado=true` y la app **no arranca** si falta
@@ -253,7 +259,7 @@ El backup usa `pg_dump -F c` (custom) contra el servidor PostgreSQL configurado;
 ./backend/mvnw -f backend/pom.xml test -Dtest=CargaConcurrenteTest
 ```
 
-Ver `docs/operacion/pruebas-carga.md` y `docs/api/README.md`. Rate limit login `5/min` por IP (429 `urn:problem:restaurante:rate-limit`, deshabilitado en `test`).
+Ver `docs/operacion/pruebas-carga.md` y `docs/api/README.md`. Rate limit de login, refresh y recuperación `5/min` por IP (429 `urn:problem:restaurante:rate-limit`, deshabilitado en `test`).
 
 ## CI
 
