@@ -34,7 +34,7 @@ export const ROLES: Record<RolCodigo, RolDef> = {
     canales: ['web'],
     asignablePorAdmin: true,
     configurable: true,
-    rutaInicialWeb: '/caja',
+    rutaInicialWeb: '/cajero',
   },
   COCINA: {
     codigo: 'COCINA',
@@ -104,7 +104,7 @@ export function rutaInicialPorRol(rol?: string | null): string {
 
 export const RUTAS_INICIALES_CANDIDATAS: Record<RolCodigo, string[]> = {
   ADMIN: ['/dashboard', '/pedidos', '/usuarios'],
-  CAJERO: ['/caja', '/cuentas', '/cobros', '/dashboard'],
+  CAJERO: ['/cajero', '/caja', '/cuentas', '/cobros', '/dashboard'],
   COCINA: ['/cocina'],
   MESERO: [],
   DELIVERY: [],
@@ -131,6 +131,12 @@ export const PERMISOS_POR_RUTA: RutaPolicy[] = [
   { prefix: '/reportes', permisos: ['reportes:ver'], roles: ['ADMIN', 'CAJERO'] },
   { prefix: '/entregas', permisos: ['delivery:asignaciones-gestionar'], roles: ['ADMIN', 'CAJERO'] },
   { prefix: '/auditoria', permisos: ['auditoria:ver'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/cajero/pedidos', permisos: ['pedidos:ver'], roles: ['CAJERO', 'ADMIN'] },
+  { prefix: '/cajero/cuentas', permisos: ['cuentas:ver'], roles: ['CAJERO', 'ADMIN'] },
+  { prefix: '/cajero/cobros-app', permisos: ['pagos:cobrar', 'pagos:rendiciones-ver'], roles: ['CAJERO', 'ADMIN'] },
+  { prefix: '/cajero/comandas', permisos: ['comandas:ver'], roles: ['CAJERO', 'ADMIN'] },
+  { prefix: '/cajero/turno', permisos: ['caja:movimientos'], roles: ['CAJERO', 'ADMIN'] },
+  { prefix: '/cajero', permisos: ['caja:movimientos', 'pagos:cobrar', 'cuentas:ver'], roles: ['CAJERO', 'ADMIN'] },
   { prefix: '/cocina/comandas', permisos: ['comandas:ver'], roles: ['COCINA', 'ADMIN'] },
   { prefix: '/cocina', permisos: ['comandas:ver'], roles: ['COCINA', 'ADMIN'] },
 ]

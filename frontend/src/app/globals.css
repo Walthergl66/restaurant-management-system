@@ -1054,3 +1054,40 @@ body {
 @media (max-width: 900px) {
   .kitchen-root .kitchen-header { padding: 12px 14px; }
 }
+
+/* ===== Cashier workspace (cajero) - scoped tokens ===== */
+.cashier-root {
+  --c-cream: #F3EBDD;
+  --c-paper: #fffaf2;
+  --c-ink: #191715;
+  --c-muted: #6f6257;
+  --c-charcoal: #191715;
+  --c-amber: #FFB020;
+  --c-magenta: #D50059;
+  --c-green: #29704B;
+  --c-red: #d94b4b;
+  --c-border: #d8c7b4;
+  background: var(--c-cream);
+  color: var(--c-ink);
+}
+.cashier-root .c-btn {
+  border: 1px solid #3a332c; background: #2a2521; color: #f4eadf; border-radius: 10px;
+  min-height: 38px; min-width: 38px; display: inline-grid; place-items: center; cursor: pointer;
+}
+.cashier-root .c-btn:hover { background: #35302b; }
+.cashier-root .c-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.cashier-root .c-sidebar-link { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px; color: #efe3d2; border: 1px solid transparent; }
+.cashier-root .c-sidebar-link:hover { background: rgba(255,176,32,.08); color: #fff6e8; }
+.cashier-root .c-sidebar-link.active { background: var(--c-amber); color: #1a1511; border-color: var(--c-amber); }
+.cashier-root .c-sidebar-link:focus-visible, .cashier-root .c-btn:focus-visible, .cashier-root button:focus-visible, .cashier-root a:focus-visible { outline: 2px solid var(--c-amber); outline-offset: 2px; }
+.cashier-header-brand { display: flex; align-items: center; gap: 14px; min-width: 0; color: #191715; }
+.cashier-header-brand .cashier-brand-title { position: relative; margin: 0; padding: 0 30px 10px 0; white-space: nowrap; font-family: 'Brush Script MT', 'Segoe Script', 'Segoe Print', cursive; font-style: italic; font-size: clamp(38px, 3.2vw, 56px); font-weight: 700; line-height: 1; letter-spacing: -.045em; color: #191715; }
+.cashier-header-brand .cashier-brand-title::after { content: ''; position: absolute; left: 18%; bottom: 1px; width: 65%; height: 7px; border-radius: 100%; background: #FFB020; transform: rotate(-5deg); }
+.cashier-header-brand .cashier-brand-title::before { content: ''; position: absolute; right: 0; top: 0; width: 36px; height: 40px; background: linear-gradient(-55deg, transparent 40%, #FFB020 41% 58%, transparent 59%) 0 0/19px 18px no-repeat, linear-gradient(-20deg, transparent 40%, #FFB020 41% 58%, transparent 59%) 12px 12px/24px 11px no-repeat, linear-gradient(15deg, transparent 40%, #FFB020 41% 58%, transparent 59%) 14px 27px/21px 9px no-repeat; }
+.cashier-header-brand .cashier-brand-sep { width: 1px; height: 30px; background: #cdb89e; flex-shrink: 0; }
+.cashier-header-brand .cashier-brand-role { font-size: clamp(22px, 2vw, 30px); font-weight: 800; color: #191715; letter-spacing: -.02em; white-space: nowrap; }
+.cashier-header-brand .cashier-brand-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; background: rgba(255,176,32,.16); color: #b45309; flex-shrink: 0; }
+.cashier-embedded .page-header h1 { font-size: clamp(28px, 3vw, 40px); }
+.cashier-embedded .page-stack { gap: 16px; }
+@media (max-width: 1024px) { .cashier-root .cashier-main { padding: 16px; } }
+@media (max-width: 900px) { .cashier-root .cashier-header { padding: 12px 14px; } .cashier-header-brand .cashier-brand-title { font-size: 36px; padding: 0 22px 8px 0; } .cashier-header-brand .cashier-brand-title::before { transform: scale(.75); transform-origin: top right; } .cashier-header-brand .cashier-brand-role { font-size: 22px; } }
