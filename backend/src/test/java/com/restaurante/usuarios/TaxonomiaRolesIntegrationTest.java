@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Taxonomía de roles (categorías y banderas) y la regla de que el panel solo
  * asigna los roles marcados como asignables: ADMIN es una cuenta única y
- * CLIENTE y DELIVERY nacen por auto-registro.
+ * CLIENTE nace por auto-registro. DELIVERY lo crea el administrador (V38).
  */
 class TaxonomiaRolesIntegrationTest extends AbstractIntegracionApi {
 
@@ -47,13 +47,14 @@ class TaxonomiaRolesIntegrationTest extends AbstractIntegracionApi {
                 .andExpect(jsonPath("$.categorias[0].roles[0].asignablePorAdmin").value(false))
                 .andExpect(jsonPath("$.categorias[0].roles[0].configurable").value(false))
                 .andExpect(jsonPath("$.categorias[0].roles[0].origen").value("ADMIN"))
-                // CLIENTE y DELIVERY: nacen por auto-registro.
+                // CLIENTE: nace por auto-registro.
                 .andExpect(jsonPath("$.categorias[1].roles[0].asignablePorAdmin").value(false))
                 .andExpect(jsonPath("$.categorias[1].roles[0].configurable").value(false))
                 .andExpect(jsonPath("$.categorias[1].roles[0].origen").value("AUTO_REGISTRO"))
-                .andExpect(jsonPath("$.categorias[2].roles[0].asignablePorAdmin").value(false))
+                // DELIVERY: lo crea el administrador (V38), sin permisos personalizables.
+                .andExpect(jsonPath("$.categorias[2].roles[0].asignablePorAdmin").value(true))
                 .andExpect(jsonPath("$.categorias[2].roles[0].configurable").value(false))
-                .andExpect(jsonPath("$.categorias[2].roles[0].origen").value("AUTO_REGISTRO"))
+                .andExpect(jsonPath("$.categorias[2].roles[0].origen").value("ADMIN"))
                 // MESERO y CAJERO: el panel los asigna y les ajusta funcionalidades.
                 .andExpect(jsonPath("$.categorias[3].roles[0].categoria").value("EMPLEADO"))
                 .andExpect(jsonPath("$.categorias[3].roles[0].categoriaDescripcion").isNotEmpty())
@@ -71,7 +72,7 @@ class TaxonomiaRolesIntegrationTest extends AbstractIntegracionApi {
 
     @Test
     void elPanelRechazaLosRolesNoAsignables() throws Exception {
-        for (String rol : new String[]{"ADMIN", "CLIENTE", "DELIVERY"}) {
+        for (String rol : new String[]{"ADMIN", "CLIENTE"}) {
             mockMvc.perform(post("/api/v1/usuarios")
                             .header("Authorization", "Bearer " + tokenAdmin())
                             .contentType(MediaType.APPLICATION_JSON)
@@ -104,7 +105,7 @@ class TaxonomiaRolesIntegrationTest extends AbstractIntegracionApi {
                         .header("Authorization", "Bearer " + tokenAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"nombre":"Usuario Prueba","rolCodigo":"DELIVERY"}
+                                {"nombre":"Usuario Prueba","rolCodigo":"CLIENTE"}
                                 """))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.detail", containsString("no se asigna desde el panel")));

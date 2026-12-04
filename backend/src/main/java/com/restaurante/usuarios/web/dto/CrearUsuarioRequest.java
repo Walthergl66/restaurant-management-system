@@ -25,5 +25,8 @@ public record CrearUsuarioRequest(
         @NotBlank(message = "El rol es obligatorio")
         String rolCodigo,
 
+        @Size(max = 20, message = "El celular no puede superar 20 caracteres")
+        String celular,
+
         List<String> permisos) {
 }

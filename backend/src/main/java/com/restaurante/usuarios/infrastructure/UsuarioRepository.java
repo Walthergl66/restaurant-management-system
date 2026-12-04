@@ -34,6 +34,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Query("select count(u) > 0 from Usuario u join u.rol r where r.codigo = :rolCodigo")
     boolean existsByRolCodigo(@Param("rolCodigo") String rolCodigo);
 
+    @Query("select u from Usuario u join fetch u.rol r where r.codigo = :rolCodigo order by u.id")
+    java.util.List<Usuario> findByRolCodigoOrderById(@Param("rolCodigo") String rolCodigo);
+
     @Query("select u from Usuario u left join fetch u.rol where u.id = :id")
     Optional<Usuario> findByIdWithRol(@Param("id") Long id);
 

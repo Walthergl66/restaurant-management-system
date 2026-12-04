@@ -405,12 +405,7 @@ class DeliveryRecorridoIntegrationTest extends AbstractIntegracionApi {
         String correo = "repartidor_fase5_" + Math.abs(semilla) + "@test.com";
         String celular = SoporteRegistro.celular(semilla);
         String password = "Clave#123";
-        mockMvc.perform(post("/api/v1/auth/registro-repartidor")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"username":"%s","nombre":"Repartidor Fase5","celular":"%s","password":"%s"}
-                                """.formatted(correo, celular, password)))
-                .andExpect(status().isCreated());
+        crearRepartidorSinHabilitar(correo, "Repartidor Fase5", celular, "%s");
         long usuarioId = usuarioRepository.findByUsername(correo).orElseThrow().getId();
         // Verifica el correo directo (el flujo de verificación por email no es lo
         // que prueba esta clase) para poder iniciar sesión.

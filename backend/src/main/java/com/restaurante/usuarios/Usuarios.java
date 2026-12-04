@@ -23,6 +23,9 @@ public interface Usuarios {
     /** Usuario por ID (para módulos que solo tienen el usuarioId). */
     Optional<UsuarioResumen> porId(Long id);
 
-    record UsuarioResumen(Long id, String username, String nombre, String rolCodigo, boolean activo) {
+    /** Usuarios con ese rol, ordenados por id (p. ej. los repartidores para el panel de delivery). */
+    java.util.List<UsuarioResumen> listarPorRol(String rolCodigo);
+
+    record UsuarioResumen(Long id, String username, String nombre, String celular, String rolCodigo, boolean activo) {
     }
 }

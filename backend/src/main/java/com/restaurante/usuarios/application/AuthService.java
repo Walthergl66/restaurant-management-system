@@ -9,6 +9,7 @@ import com.restaurante.usuarios.PoliticaCorreos;
 import com.restaurante.usuarios.RecuperacionPasswordGenerada;
 import com.restaurante.usuarios.domain.RecuperacionPassword;
 import com.restaurante.usuarios.domain.RefreshToken;
+import com.restaurante.usuarios.domain.RolCodigo;
 import com.restaurante.usuarios.domain.Usuario;
 import com.restaurante.usuarios.domain.VerificacionEmail;
 import com.restaurante.usuarios.infrastructure.RecuperacionPasswordRepository;
@@ -98,17 +99,6 @@ public class AuthService {
     }
 
     /**
-     * Registro público de un repartidor (rol DELIVERY): crea la cuenta con su
-     * celular de contacto, pendiente de verificar el correo, y le envía el
-     * código. No inicia sesión: hasta confirmar el código la cuenta no puede
-     * autenticarse. Mismo contrato que el registro de cliente.
-     */
-    public void registroRepartidor(String username, String nombre, String password, String celular) {
-        Usuario usuario = usuarioService.registrarRepartidor(username, password, nombre, celular);
-        enviarCodigoVerificacion(usuario);
-    }
-
-    /**
      * Verifica el correo con el código de un solo uso (RF-45) y, si es válido,
      * activa la cuenta y deja la sesión iniciada (mismo contrato que el login).
      */
@@ -162,6 +152,10 @@ public class AuthService {
             return;
         }
         Usuario usuario = posible.get();
+        if (usuario.getRol() != null && RolCodigo.DELIVERY.equals(usuario.getRol().getCodigo())) {
+            // El administrador controla las contraseñas de los repartidores: no hay recuperación por su cuenta.
+            return;
+        }
         recuperacionRepository.findAllByUsuarioIdAndUsadoFalse(usuario.getId())
                 .forEach(RecuperacionPassword::marcarUsado);
         String token = generarCodigoRecuperacion();

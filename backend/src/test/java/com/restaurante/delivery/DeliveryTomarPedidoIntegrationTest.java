@@ -428,12 +428,7 @@ class DeliveryTomarPedidoIntegrationTest extends AbstractIntegracionApi {
         String correo = "repartidor_t3_" + Math.abs(semilla) + "@test.com";
         String celular = SoporteRegistro.celular(semilla);
         String password = "Clave#123";
-        mockMvc.perform(post("/api/v1/auth/registro-repartidor")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"username":"%s","nombre":"Repartidor T3","celular":"%s","password":"%s"}
-                                """.formatted(correo, celular, password)))
-                .andExpect(status().isCreated());
+        crearRepartidorSinHabilitar(correo, "Repartidor T3", celular, "%s");
         Usuario usuario = usuarioRepository.findByUsername(correo).orElseThrow();
         usuario.marcarEmailVerificado();
         usuarioRepository.save(usuario);

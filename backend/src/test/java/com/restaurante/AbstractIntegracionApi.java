@@ -194,4 +194,16 @@ public abstract class AbstractIntegracionApi extends AbstractIntegrationTest {
         }
         configRestauranteService.configurarCobertura(TipoCobertura.RADIO, new java.math.BigDecimal("500"), null, "test");
     }
+
+    /**
+     * Crea una cuenta DELIVERY con el correo ya verificado y SIN registro operativo (como las cuentas antiguas
+     * auto-registradas): queda PENDIENTE hasta que el administrador la habilite. El auto-registro de repartidores
+     * ya no existe; para el alta normal se usa POST /api/v1/usuarios con el rol DELIVERY.
+     */
+    protected Long crearRepartidorSinHabilitar(String correo, String nombre, String celular, String password) {
+        Rol rol = rolRepository.findByCodigo(RolCodigo.DELIVERY).orElseThrow();
+        Usuario usuario = new Usuario(correo, passwordEncoder.encode(password), nombre, rol);
+        usuario.asignarCelular(celular);
+        return usuarioRepository.save(usuario).getId();
+    }
 }
