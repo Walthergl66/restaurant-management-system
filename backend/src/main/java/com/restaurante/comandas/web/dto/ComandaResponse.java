@@ -55,7 +55,8 @@ public record ComandaResponse(
     }
 
     /** @param mesaNumero número de la mesa del pedido de salón; {@code null} en pedidos de la app. */
-    public static ComandaResponse from(Comanda comanda, Integer mesaNumero, String canal, String entrega) {
+    public static ComandaResponse from(Comanda comanda, Integer mesaNumero, String canal, String entrega,
+                                       String impresion) {
         return new ComandaResponse(
                 comanda.getId(),
                 comanda.getPedidoCodigo(),
