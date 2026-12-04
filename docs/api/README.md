@@ -435,7 +435,10 @@ Los roles viven en categorías y lo que el panel puede hacer con cada uno son
   Cada rol trae `categoria`, `asignablePorAdmin`, `configurable`, `origen` y sus `permisos` por defecto.
 - `GET /api/v1/usuarios/permisos` → catálogo de funcionalidades para el checklist del panel.
 - El administrador asigna funcionalidades por usuario solo en los roles **configurables**
-  (`MESERO`, `CAJERO`, `COCINA`); si el usuario no tiene permisos explícitos, rigen los de su rol.
+  (`MESERO`, `CAJERO`, `COCINA`); en ellos, los permisos explícitos reemplazan a los del rol.
+  Los roles **no configurables** (`ADMIN`, `IMPRESION`, `CLIENTE`, `DELIVERY`) siempre usan los
+  permisos predeterminados del rol. Cualquier permiso explícito residual en esos usuarios se ignora,
+  incluso si quedó tras una modificación externa del rol.
 - Crear o cambiar a un rol **no asignable** se rechaza con **422**
   (`urn:problem:restaurante:regla-de-negocio`); un rol no configurable con permisos
   explícitos, también.
@@ -445,6 +448,8 @@ Los roles viven en categorías y lo que el panel puede hacer con cada uno son
   - `MESERO`: además de los que ya tenía, `pedidos:estado-preparacion`, `pedidos:entregar`,
     `pedidos:retiro-mostrador` y `comandas:reenviar`: puede hacer las mismas acciones que la cocina.
   - `COCINA` y `MESERO` también reciben `pedidos:despachar` (migración `V25`) para enviar domicilios a entrega.
+  - `DELIVERY`: `delivery:mis-entregas` y `delivery:recorrido-operar` (migración `V13`); el estado
+    operativo `HABILITADO` se valida por separado.
   - Los usuarios con permisos **explícitos** (p. ej. cocineros que la migración `V10` dejó como `MESERO`) no
     reciben estos permisos solos: el administrador debe marcárselos o reasignarlos a `COCINA`. Los permisos
     de un rol llegan a una sesión abierta cuando renueva su token o vuelve a iniciar sesión.
