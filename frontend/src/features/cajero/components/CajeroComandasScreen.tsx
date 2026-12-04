@@ -13,6 +13,7 @@ import { etiquetaOrigen } from '@/features/comandas/origen'
 import { avisoImpresion } from '@/features/comandas/impresion'
 import type { ComandaEstado, ComandaResponse } from '@/features/comandas/types'
 import { hasPermiso, useAuthStore } from '@/features/auth'
+import { isNetworkError } from '@/shared/lib/utils'
 
 const ESTADOS: (ComandaEstado | 'TODOS')[] = ['TODOS', 'PENDIENTE', 'EN_PREPARACION', 'LISTO']
 const ESTADO_META: Record<string, { label: string; bg: string; color: string }> = {
@@ -42,7 +43,7 @@ export default function CajeroComandasScreen() {
   }, [comandasQuery.data, estado, q])
 
   return (
-    <CashierShell isFetching={comandasQuery.isFetching} isError={comandasQuery.isError} lastUpdatedAt={comandasQuery.dataUpdatedAt || undefined}>
+    <CashierShell isFetching={comandasQuery.isFetching} isError={comandasQuery.isError} isOffline={isNetworkError(comandasQuery.error)} lastUpdatedAt={comandasQuery.dataUpdatedAt || undefined}>
       <div style={{ display: 'grid', gap: 18 }}>
         <CashierPageHeader
           title="Comandas"
@@ -70,7 +71,7 @@ export default function CajeroComandasScreen() {
           {comandasQuery.isLoading ? (
             <CashierLoadingState label="Cargando comandas..." />
           ) : comandasQuery.isError ? (
-            <CashierErrorState message="No se pudieron cargar las comandas" onRetry={() => comandasQuery.refetch()} />
+            <CashierErrorState title="No pudimos cargar las comandas" message="Intenta actualizar nuevamente." onRetry={() => comandasQuery.refetch()} retryLabel="Volver a intentar" />
           ) : filtered.length === 0 ? (
             <CashierEmptyState icon={<ChefHat size={24} />} title="No hay comandas para mostrar" description="Ajusta los filtros o espera nuevas comandas." />
           ) : (

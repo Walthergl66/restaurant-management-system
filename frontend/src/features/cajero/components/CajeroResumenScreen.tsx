@@ -9,7 +9,7 @@ import { useCuentas } from '@/features/cuentas/hooks'
 import { usePorCobrar } from '@/features/cobros/hooks'
 import { useComandas, useReimprimir } from '@/features/comandas/hooks'
 import { useAuthStore, hasPermiso } from '@/features/auth'
-import { fmt } from '@/shared/lib/utils'
+import { fmt, isNetworkError } from '@/shared/lib/utils'
 
 function money(n: number | null | undefined) {
   return fmt(Number(n ?? 0))
@@ -38,7 +38,7 @@ export default function CajeroResumenScreen() {
   const lastUpdatedAt = Math.max(cuentasQuery.dataUpdatedAt || 0, cajaQuery.dataUpdatedAt || 0, movsQuery.dataUpdatedAt || 0, porCobrarQuery.dataUpdatedAt || 0, comandasQuery.dataUpdatedAt || 0) || undefined
 
   return (
-    <CashierShell lastUpdatedAt={lastUpdatedAt} isFetching={isFetching} isError={isError}>
+    <CashierShell lastUpdatedAt={lastUpdatedAt} isFetching={isFetching} isError={isError} isOffline={[cajaQuery,movsQuery,cuentasQuery,porCobrarQuery,comandasQuery].some(q=>isNetworkError(q.error))}>
       <div style={{ display: 'grid', gap: 18 }}>
         <section style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'end', flexWrap: 'wrap' }}>
           <div>

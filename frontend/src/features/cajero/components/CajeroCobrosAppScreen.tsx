@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { HandCoins, RefreshCw } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CheckCircle2, HandCoins, RefreshCw } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { CashierShell } from '@/features/cajero'
@@ -9,7 +9,7 @@ import CashierCard from '@/features/cajero/ui/CashierCard'
 import CashierPageHeader from '@/features/cajero/ui/CashierPageHeader'
 import { CashierEmptyState, CashierErrorState, CashierLoadingState } from '@/features/cajero/ui/CashierState'
 import { hasPermiso, useAuthStore } from '@/features/auth'
-import { errMsg, fmt } from '@/shared/lib/utils'
+import { fmt, isNetworkError } from '@/shared/lib/utils'
 import { useRecibirRendicion, usePorCobrar, useRendiciones } from '@/features/cobros/hooks'
 import { etiquetaEntrega, interpretarRecepcion, totalDeRendiciones } from '@/features/cobros/rendicion'
 import type { CobroPorRendir, PedidoPorCobrar } from '@/features/cobros/types'
@@ -26,10 +26,18 @@ export default function CajeroCobrosAppScreen() {
 
   const isFetching = porCobrar.isFetching || rendiciones.isFetching
   const isError = (puedeCobrar && porCobrar.isError) || (puedeVerRendiciones && rendiciones.isError)
+  const isOffline = (puedeCobrar && isNetworkError(porCobrar.error)) || (puedeVerRendiciones && isNetworkError(rendiciones.error))
   const lastUpdatedAt = Math.max(porCobrar.dataUpdatedAt || 0, rendiciones.dataUpdatedAt || 0) || undefined
 
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'production' && porCobrar.error) console.error('[cajero/cobros-app] por-cobrar', porCobrar.error)
+  }, [porCobrar.error])
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'production' && rendiciones.error) console.error('[cajero/cobros-app] rendiciones', rendiciones.error)
+  }, [rendiciones.error])
+
   return (
-    <CashierShell isFetching={isFetching} isError={isError} lastUpdatedAt={lastUpdatedAt}>
+    <CashierShell isFetching={isFetching} isError={isError} isOffline={isOffline} lastUpdatedAt={lastUpdatedAt}>
       <div style={{ display: 'grid', gap: 18 }}>
         <CashierPageHeader
           title="Cobros app"
@@ -43,9 +51,17 @@ export default function CajeroCobrosAppScreen() {
               <h2 style={{ margin: 0, fontSize: 22, color: '#191715' }}>Pedidos por cobrar en caja</h2>
               <p style={{ margin: '4px 0 0', fontSize: 13, color: '#66584B' }}>Retiros y domicilios con transferencia pendiente de verificación.</p>
             </div>
-            {porCobrar.isLoading ? <CashierLoadingState label="Cargando pedidos..." />
-              : porCobrar.isError ? <CashierErrorState message={errMsg(porCobrar.error, 'No se pudieron cargar los pedidos')} onRetry={() => porCobrar.refetch()} />
-              : (porCobrar.data ?? []).length === 0 ? <CashierEmptyState title="No hay pedidos por cobrar" description="Los pedidos de app pendientes aparecerán aquí." />
+            {porCobrar.isLoading ? <CashierLoadingState label="Consultando cobros pendientes..." />
+              : porCobrar.isError ? <CashierErrorState title="No pudimos cargar los cobros" message="El servicio no está disponible en este momento. Intenta actualizar nuevamente." onRetry={() => porCobrar.refetch()} retryLabel="Volver a intentar" />
+              : (porCobrar.data ?? []).length === 0 ? (
+                <div style={{ padding: 28, textAlign: 'center' }}>
+                  <div style={{ width: 56, height: 56, borderRadius: 18, background: 'rgba(40,115,75,.12)', color: '#28734B', display: 'inline-grid', placeItems: 'center', marginBottom: 12 }}>
+                    <CheckCircle2 size={28} />
+                  </div>
+                  <div style={{ fontWeight: 800, color: '#211A14', fontSize: 16 }}>¡Todos los cobros al día!</div>
+                  <div style={{ marginTop: 4, fontSize: 13, color: '#66584B' }}>No tienes pedidos pendientes de cobro en este momento.</div>
+                </div>
+              )
               : (
                 <div className="table-scroll">
                   <table className="c-table">
@@ -77,8 +93,8 @@ export default function CajeroCobrosAppScreen() {
               </div>
               <div style={{ fontSize: 14, color: '#66584B' }}>Total por recibir: <strong style={{ color: '#191715' }}>{rendiciones.isError ? '—' : fmt(totalDeRendiciones(rendiciones.data ?? []))}</strong></div>
             </div>
-            {rendiciones.isLoading ? <CashierLoadingState label="Cargando rendiciones..." />
-              : rendiciones.isError ? <CashierErrorState message={errMsg(rendiciones.error, 'No se pudo cargar el efectivo por rendir')} onRetry={() => rendiciones.refetch()} />
+            {rendiciones.isLoading ? <CashierLoadingState label="Consultando rendiciones..." />
+              : rendiciones.isError ? <CashierErrorState title="No pudimos consultar las rendiciones" message="El servicio no está disponible en este momento. Intenta actualizar nuevamente." onRetry={() => rendiciones.refetch()} retryLabel="Volver a intentar" />
               : (rendiciones.data ?? []).length === 0 ? <CashierEmptyState title="No hay efectivo pendiente por recibir" description="Cuando un repartidor cobre contra entrega, aparecerá aquí." />
               : (
                 <div style={{ display: 'grid', gap: 12, padding: 16 }}>

@@ -8,7 +8,7 @@ import { CashierShell } from '@/features/cajero'
 import CashierCard from '@/features/cajero/ui/CashierCard'
 import CashierPageHeader from '@/features/cajero/ui/CashierPageHeader'
 import { CashierEmptyState, CashierErrorState, CashierLoadingState } from '@/features/cajero/ui/CashierState'
-import { fmt } from '@/shared/lib/utils'
+import { fmt, isNetworkError } from '@/shared/lib/utils'
 import { useCajaAbierta, useHistorialCajas, useMovimientos } from '@/features/caja/hooks'
 import AperturaModal from '@/features/caja/components/AperturaModal'
 import CierreModal from '@/features/caja/components/CierreModal'
@@ -31,7 +31,7 @@ export default function CajeroTurnoScreen() {
   const lastUpdatedAt = Math.max(cajaQuery.dataUpdatedAt || 0, historialQuery.dataUpdatedAt || 0, movimientosQuery.dataUpdatedAt || 0) || undefined
 
   return (
-    <CashierShell isFetching={cajaQuery.isFetching || historialQuery.isFetching || movimientosQuery.isFetching} isError={cajaQuery.isError} lastUpdatedAt={lastUpdatedAt}>
+    <CashierShell isFetching={cajaQuery.isFetching || historialQuery.isFetching || movimientosQuery.isFetching} isError={cajaQuery.isError || historialQuery.isError} isOffline={isNetworkError(cajaQuery.error) || isNetworkError(historialQuery.error)} lastUpdatedAt={lastUpdatedAt}>
       <div style={{ display: 'grid', gap: 18 }}>
         <CashierPageHeader
           title="Caja del turno"
@@ -49,7 +49,7 @@ export default function CajeroTurnoScreen() {
         {cajaQuery.isLoading ? (
           <CashierCard><CashierLoadingState label="Cargando estado de caja..." /></CashierCard>
         ) : cajaQuery.isError ? (
-          <CashierCard><CashierErrorState message="No se pudo cargar el estado de la caja" onRetry={() => cajaQuery.refetch()} /></CashierCard>
+          <CashierCard><CashierErrorState title="No pudimos cargar el estado de la caja" message="Intenta actualizar nuevamente." onRetry={() => cajaQuery.refetch()} retryLabel="Volver a intentar" /></CashierCard>
         ) : !caja ? (
           <CashierCard style={{ padding: 28 }}>
             <div style={{ maxWidth: 560, margin: '0 auto', textAlign: 'center', display: 'grid', gap: 12 }}>
@@ -81,7 +81,7 @@ export default function CajeroTurnoScreen() {
                 <h2 style={{ margin: 0, fontSize: 22, color: '#191715' }}>Movimientos del turno</h2>
               </div>
               {movimientosQuery.isLoading ? <CashierLoadingState label="Cargando movimientos..." />
-                : movimientosQuery.isError ? <CashierErrorState message="No se pudieron cargar los movimientos" onRetry={() => movimientosQuery.refetch()} />
+                : movimientosQuery.isError ? <CashierErrorState title="No pudimos cargar los movimientos" message="Intenta actualizar nuevamente." onRetry={() => movimientosQuery.refetch()} retryLabel="Volver a intentar" />
                 : movimientos.length === 0 ? <CashierEmptyState title="Sin movimientos registrados" description="Los ingresos y egresos del turno aparecerán aquí." />
                 : (
                   <div className="table-scroll">
@@ -114,7 +114,7 @@ export default function CajeroTurnoScreen() {
             <h2 style={{ margin: 0, fontSize: 22, color: '#191715' }}>Historial de cajas</h2>
           </div>
           {historialQuery.isLoading ? <CashierLoadingState label="Cargando historial..." />
-            : historialQuery.isError ? <CashierErrorState message="No se pudo cargar el historial de cajas" onRetry={() => historialQuery.refetch()} />
+            : historialQuery.isError ? <CashierErrorState title="No pudimos cargar el historial de cajas" message="Intenta actualizar nuevamente." onRetry={() => historialQuery.refetch()} retryLabel="Volver a intentar" />
             : historial.length === 0 ? <CashierEmptyState title="Sin historial de cajas" description="Los cierres de caja aparecerán aquí." />
             : (
               <div className="table-scroll">

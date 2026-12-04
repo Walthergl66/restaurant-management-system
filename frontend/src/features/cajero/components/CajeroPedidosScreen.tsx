@@ -11,7 +11,7 @@ import CashierCard from '@/features/cajero/ui/CashierCard'
 import CashierPageHeader from '@/features/cajero/ui/CashierPageHeader'
 import { usePedidos } from '@/features/pedidos/hooks'
 import type { EstadoPedido } from '@/features/pedidos/types'
-import { ESTADO_PEDIDO, fmt } from '@/shared/lib/utils'
+import { ESTADO_PEDIDO, fmt, isNetworkError } from '@/shared/lib/utils'
 import { useMesas } from '@/features/mesas'
 import { etiquetaMesa } from '@/shared/lib/mesaCode'
 
@@ -40,7 +40,7 @@ export default function CajeroPedidosScreen() {
   })
 
   return (
-    <CashierShell isFetching={pedidosQuery.isFetching} isError={pedidosQuery.isError} lastUpdatedAt={pedidosQuery.dataUpdatedAt || undefined}>
+    <CashierShell isFetching={pedidosQuery.isFetching} isError={pedidosQuery.isError} isOffline={isNetworkError(pedidosQuery.error)} lastUpdatedAt={pedidosQuery.dataUpdatedAt || undefined}>
       <div style={{ display: 'grid', gap: 18 }}>
         <CashierPageHeader
           title="Pedidos"
@@ -77,7 +77,7 @@ export default function CajeroPedidosScreen() {
           {pedidosQuery.isLoading ? (
             <CashierLoadingState label="Cargando pedidos..." />
           ) : pedidosQuery.isError ? (
-            <CashierErrorState message="No se pudieron cargar los pedidos" onRetry={() => pedidosQuery.refetch()} />
+            <CashierErrorState title="No pudimos cargar los pedidos" message="Intenta actualizar nuevamente." onRetry={() => pedidosQuery.refetch()} retryLabel="Volver a intentar" />
           ) : filtered.length === 0 ? (
             <CashierEmptyState icon={<ShoppingBag size={24} />} title="No hay pedidos para los filtros seleccionados" description="Ajusta la búsqueda o los filtros para ver otros resultados." />
           ) : (

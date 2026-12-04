@@ -8,7 +8,7 @@ import { CashierShell } from '@/features/cajero'
 import CashierCard from '@/features/cajero/ui/CashierCard'
 import CashierPageHeader from '@/features/cajero/ui/CashierPageHeader'
 import { CashierEmptyState, CashierErrorState, CashierLoadingState } from '@/features/cajero/ui/CashierState'
-import { fmt } from '@/shared/lib/utils'
+import { fmt, isNetworkError } from '@/shared/lib/utils'
 import { mesaCode } from '@/shared/lib/mesaCode'
 import { useCuentas, useCerrarCuenta } from '@/features/cuentas/hooks'
 import type { CuentaResponse } from '@/features/cuentas/types'
@@ -25,7 +25,7 @@ export default function CajeroCuentasScreen() {
   const cerradas = cuentas.filter((c) => c.estado === 'CERRADA').slice(0, 20)
 
   return (
-    <CashierShell isFetching={cuentasQuery.isFetching} isError={cuentasQuery.isError} lastUpdatedAt={cuentasQuery.dataUpdatedAt || undefined}>
+    <CashierShell isFetching={cuentasQuery.isFetching} isError={cuentasQuery.isError} isOffline={isNetworkError(cuentasQuery.error)} lastUpdatedAt={cuentasQuery.dataUpdatedAt || undefined}>
       <div style={{ display: 'grid', gap: 18 }}>
         <CashierPageHeader title="Cuentas y cobros" subtitle="Gestiona cuentas pendientes, cobros y cierre de mesa" />
 
@@ -40,7 +40,7 @@ export default function CajeroCuentasScreen() {
           {cuentasQuery.isLoading ? (
             <CashierLoadingState label="Cargando cuentas..." />
           ) : cuentasQuery.isError ? (
-            <CashierErrorState message="No se pudieron cargar las cuentas" onRetry={() => cuentasQuery.refetch()} />
+            <CashierErrorState title="No pudimos cargar las cuentas" message="Intenta actualizar nuevamente." onRetry={() => cuentasQuery.refetch()} retryLabel="Volver a intentar" />
           ) : abiertas.length === 0 ? (
             <CashierEmptyState title="No hay cuentas pendientes" description="Todas las cuentas están al día." icon={<Receipt size={24} />} />
           ) : (
