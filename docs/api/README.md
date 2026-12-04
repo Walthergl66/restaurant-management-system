@@ -365,9 +365,9 @@ se puede editar cuando quiera; **sin radio no hay límite**.
 
 | Operación | Endpoint | Permiso |
 |---|---|---|
-| Fijar o quitar el radio | `PUT /api/v1/delivery/config-restaurante/cobertura` `{radioKm}` (`null` quita el límite) | `delivery:config-gestionar` |
-| Condiciones de entrega para el checkout | `GET /api/v1/clientes/entrega/condiciones` → `{recargoDomicilio, radioKm, origenLat, origenLng, metodosPagoHabilitados}` | `clientes:carrito-gestionar` |
-| ¿Se entrega en este punto del mapa? | `GET /api/v1/clientes/entrega/cobertura?lat=&lng=` → `{dentro, distanciaKm, radioKm}` | `clientes:carrito-gestionar` |
+| Configurar cobertura | `PUT /api/v1/delivery/config-restaurante/cobertura` `{tipoCobertura, radioKm?, zonasGeojson?}`. Tipos: `DESACTIVADA`, `RADIO`, `POLIGONO`, `NO_CONFIGURADA`. Compatibilidad: `{radioKm}`. | `delivery:config-gestionar` |
+| Condiciones de entrega para el checkout | `GET /api/v1/clientes/entrega/condiciones` → `{recargoDomicilio, tipoCobertura, entregasHabilitadas, radioKm?, origenLat?, origenLng?, zonasGeojson?, metodosPagoHabilitados}` | `clientes:carrito-gestionar` |
+| Comprobar cobertura de un punto | `GET /api/v1/clientes/entrega/cobertura?lat=&lng=` o `POST /api/v1/clientes/entrega/cobertura` `{latitude, longitude}` → `{available, reason, message, dentro, distanciaKm?, radioKm?}`. Reasons: `WITHIN_COVERAGE`, `OUTSIDE_COVERAGE`, `DELIVERY_DISABLED`, `COVERAGE_NOT_CONFIGURED`, `INVALID_LOCATION`. | `clientes:carrito-gestionar` |
 | Ruta vial estimada para el checkout | `POST /api/v1/clientes/entrega/ruta` `{lat, lng}` → `{geometria, distanciaM, duracionS, origenLat, origenLng}` | `clientes:carrito-gestionar` |
 
 La ruta estimada usa la ubicación configurada del restaurante y el destino del cliente. ORS se consulta desde el

@@ -81,6 +81,7 @@ respaldo (`database/backup.sh`) y, si puedes, pruébalas primero en una copia
 | `V24__pedido_cliente_enviado_y_pin.sql` | Añade el estado `ENVIADO` y las columnas `pin_entrega` e `intentos_pin` a `comercial.pedidos_clientes`; pasa a `ENTREGADO` los domicilios que el repartidor ya entregó (seguían en `LISTO`) y genera un PIN a los domicilios en curso. Idempotente. |
 | `V25__permiso_despachar.sql` | Crea el permiso `pedidos:despachar` y lo concede a `ADMIN`, `COCINA` y `MESERO`. |
 | `V26__radio_cobertura.sql` | Añade `delivery.config_restaurante.radio_max_km` (nulo = sin límite, máximo 500). |
+| `V37__cobertura_domicilio_zonas.sql` | Añade `tipo_cobertura` y `zonas_geojson` a `delivery.config_restaurante`. Migra radio existente a `RADIO` y radio nulo a `NO_CONFIGURADA` (no se permite domicilio sin zona válida configurada). |
 | `V27__cobros_pedido_app.sql` | Crea `tesoreria.cobros_pedido_app`: el cobro de los pedidos de la app (uno por pedido; en caja o contra entrega). |
 | `V28__permisos_rendiciones.sql` | Permisos `pagos:rendiciones` (`ADMIN`, `CAJERO`) y `pagos:rendiciones-ver` (`ADMIN`, `CAJERO`, `MESERO`). |
 | `V29__rol_impresion.sql` | Crea el rol técnico `IMPRESION` con permiso `comandas:ver` y concede `comandas:reenviar` a `CAJERO`. |
