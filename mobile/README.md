@@ -248,6 +248,8 @@ Al elegir *Domicilio*, el cliente marca **dónde vive** como en las apps de repa
 2. **Mapa (`SelectorUbicacion`):** busca una dirección (al elegir un resultado se coloca el **marcador** en ese punto),
    usa *Mi ubicación actual* o marca un punto tocando el mapa. La vista es **2D**, con fondo oscuro, ruta naranja,
    control para centrar y fuentes alternativas de teselas si un proveedor no responde.
+   La app comprueba el permiso y el servicio GPS, usa una ubicación reciente si está disponible y limita la espera
+   por una lectura nueva; si no puede obtenerla, explica qué revisar y deja ajustar el marcador manualmente.
    El punto es obligatorio para el domicilio y solo se fija al pulsar *Confirmar ubicación*.
 3. **Ruta estimada:** desde el mapa puede solicitar la ruta vial desde el restaurante. El backend usa OpenRouteService,
    mantiene su clave del lado del servidor y devuelve la geometría, distancia y duración estimadas para dibujarlas en
