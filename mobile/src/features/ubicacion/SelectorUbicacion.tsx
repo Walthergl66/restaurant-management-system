@@ -352,9 +352,9 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
         <Text style={styles.gpsText}>Usar mi ubicación actual</Text>
       </TouchableOpacity>
 
-      {estadoGps === 'denegado' && (
+      {errorGps && (
         <Text style={styles.aviso}>
-          {errorGps ?? 'Permiso de ubicación denegado. Puedes ajustar el marcador en el mapa manualmente.'}
+          {errorGps}
         </Text>
       )}
 
