@@ -11,7 +11,7 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Dimensions,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -24,11 +24,11 @@ import { puedeAtenderMesas } from '@/features/auth';
 import type { ExtraMenu, ProductoMenu } from '../types';
 import { Button } from '@/components/ui/Button';
 
-const { width } = Dimensions.get('window');
-
 export default function ProductDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const heroHeight = Math.min(380, Math.max(280, Math.min(width * 0.92, height * 0.45)));
   const { id } = useLocalSearchParams<{ id: string }>();
   const { addItem } = useCart();
   const { usuario } = useAuth();
@@ -99,66 +99,91 @@ export default function ProductDetailScreen() {
   const totalPrice = unitPrice * cantidad;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* Header con botón atrás */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{producto.nombre}</Text>
-        <View style={styles.backBtn} />
-      </View>
-
+    <View style={styles.container}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Imagen */}
-        <View style={styles.imageContainer}>
+        <View style={[styles.hero, { height: heroHeight + insets.top }]}>
           {producto.imagenUrl ? (
             <Image
               source={{ uri: producto.imagenUrl }}
               style={styles.image}
-              resizeMode="cover"
+              resizeMode="contain"
             />
           ) : (
             <View style={styles.imagePlaceholder}>
-              <Ionicons name="fast-food" size={80} color={colors.neonOrange} />
+              <Ionicons name="fast-food-outline" size={88} color={colors.neonOrange} />
+              <Text style={styles.placeholderText}>Estación Burger</Text>
             </View>
           )}
+          <View style={[styles.heroControls, { paddingTop: insets.top + 10 }]}>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              style={styles.backBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Volver al menú"
+            >
+              <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
+            </TouchableOpacity>
+            <View style={styles.heroTag}>
+              <Ionicons name="fast-food-outline" size={14} color={colors.neonOrange} />
+              <Text style={styles.heroTagText}>DETALLE DEL MENÚ</Text>
+            </View>
+          </View>
         </View>
 
-        <View style={styles.content}>
-          {/* Info */}
+        <View style={styles.contentCard}>
+          <Text style={styles.eyebrow}>PREPARADO PARA TI</Text>
           <Text style={styles.name}>{producto.nombre}</Text>
-          <Text style={styles.description}>{producto.descripcion}</Text>
 
-          {/* Precio base */}
           <View style={styles.priceRow}>
-            <Text style={styles.priceLabel}>Precio</Text>
-            <Text style={styles.price}>${producto.precio}</Text>
+            <View>
+              <Text style={styles.priceLabel}>Precio base</Text>
+              <Text style={styles.price}>${producto.precio.toFixed(2)}</Text>
+            </View>
+            <View style={styles.menuBadge}>
+              <Ionicons name="checkmark-circle" size={16} color="#805000" />
+              <Text style={styles.menuBadgeText}>Del menú</Text>
+            </View>
+          </View>
+
+          <View style={styles.descriptionBlock}>
+            <Text style={styles.sectionTitle}>Descripción</Text>
+            <Text style={styles.description}>
+              {producto.descripcion?.trim() || 'Aún no hay una descripción disponible para este producto.'}
+            </Text>
           </View>
 
           {/* Extras */}
           {producto.extras && producto.extras.length > 0 && (
             <View style={styles.extrasSection}>
-              <Text style={styles.sectionTitle}>Extras</Text>
+              <View style={styles.sectionHeading}>
+                <View>
+                  <Text style={styles.sectionTitle}>Personaliza tu pedido</Text>
+                  <Text style={styles.helperText}>Elige los extras que quieras agregar.</Text>
+                </View>
+                <Ionicons name="options-outline" size={20} color="#805000" />
+              </View>
               {producto.extras.map(extra => {
                 const isSelected = selectedExtras.find(e => e.id === extra.id);
                 return (
                   <TouchableOpacity
                     key={extra.id}
+                    accessibilityRole="checkbox"
+                    accessibilityLabel={`${extra.nombre}, adicional $${extra.precio.toFixed(2)}`}
+                    accessibilityState={{ checked: !!isSelected }}
                     onPress={() => toggleExtra(extra)}
                     style={[styles.extraRow, isSelected && styles.extraRowSelected]}
                   >
                     <View style={styles.extraLeft}>
                       <Text style={styles.extraName}>{extra.nombre}</Text>
-                      {extra.descripcion ? (
+                      {!!extra.descripcion?.trim() ? (
                         <Text style={styles.extraDesc}>{extra.descripcion}</Text>
                       ) : null}
                     </View>
                     <View style={styles.extraRight}>
-                      <Text style={styles.extraPrice}>+${extra.precio}</Text>
+                      <Text style={styles.extraPrice}>+${extra.precio.toFixed(2)}</Text>
                       <View
                         style={[
                           styles.checkbox,
@@ -179,7 +204,7 @@ export default function ProductDetailScreen() {
           {puedeAtenderMesas(usuario) && !!producto.ingredientes?.length && (
             <View style={styles.extrasSection}>
               <Text style={styles.sectionTitle}>Quitar ingredientes</Text>
-              <Text style={styles.description}>Selecciona los ingredientes que no deseas. No cambia el precio.</Text>
+              <Text style={styles.helperText}>Selecciona los ingredientes que no deseas. No cambia el precio.</Text>
               {producto.ingredientes.map(ingrediente => {
                 const seleccionado = ingredientesRemovidos.includes(ingrediente);
                 return (
@@ -209,23 +234,26 @@ export default function ProductDetailScreen() {
               <TouchableOpacity
                 onPress={() => setCantidad(Math.max(1, cantidad - 1))}
                 style={styles.qtyBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Quitar una unidad"
               >
-                <Ionicons name="remove" size={20} color={colors.textPrimary} />
+                <Ionicons name="remove" size={20} color={colors.textOnSurface} />
               </TouchableOpacity>
-              <Text style={styles.quantityText}>{cantidad}</Text>
+              <Text style={styles.quantityText} accessibilityLabel={`Cantidad ${cantidad}`}>{cantidad}</Text>
               <TouchableOpacity
                 onPress={() => setCantidad(cantidad + 1)}
                 style={styles.qtyBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Agregar una unidad"
               >
-                <Ionicons name="add" size={20} color={colors.textPrimary} />
+                <Ionicons name="add" size={20} color={colors.textOnSurface} />
               </TouchableOpacity>
             </View>
           </View>
         </View>
       </ScrollView>
 
-      {/* Footer con botón agregar */}
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Total</Text>
           <Text style={styles.totalValue}>${totalPrice.toFixed(2)}</Text>
@@ -244,165 +272,130 @@ export default function ProductDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: '#202022',
   },
   centered: {
     alignItems: 'center',
     justifyContent: 'center',
   },
-  header: {
+  hero: { width: '100%', backgroundColor: colors.surfaceLight, position: 'relative' },
+  heroControls: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
   },
   backBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.surface,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: 'rgba(24, 23, 22, 0.82)',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(248, 238, 226, 0.18)',
   },
-  headerTitle: {
-    color: colors.textPrimary,
-    fontSize: 18,
-    fontWeight: '700',
-    flex: 1,
-    textAlign: 'center',
+  heroTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 20,
+    backgroundColor: 'rgba(24, 23, 22, 0.82)',
+    borderWidth: 1,
+    borderColor: 'rgba(248, 238, 226, 0.18)',
   },
-  scrollContent: {
-    paddingBottom: 200,
-  },
-  imageContainer: {
-    width: width,
-    height: width * 0.7,
-    backgroundColor: colors.surfaceLight,
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-  },
+  heroTagText: { color: colors.textPrimary, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  scrollContent: { paddingBottom: 190 },
+  image: { width: '100%', height: '100%', backgroundColor: colors.surfaceLight },
   imagePlaceholder: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 10,
   },
-  content: {
+  placeholderText: { color: colors.textPrimary, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 },
+  contentCard: {
+    marginHorizontal: 12,
+    marginTop: -22,
     padding: 20,
+    borderRadius: 24,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
   },
-  name: {
-    color: colors.textPrimary,
-    fontSize: 26,
-    fontWeight: '800',
-    marginBottom: 8,
-  },
-  description: {
-    color: colors.textSecondary,
-    fontSize: 15,
-    lineHeight: 22,
-    marginBottom: 20,
-  },
+  eyebrow: { color: '#9A5E00', fontSize: 10, fontWeight: '900', letterSpacing: 1.1, marginBottom: 6 },
+  name: { color: colors.textOnSurface, fontSize: 27, lineHeight: 33, fontWeight: '900' },
   priceRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 24,
+    marginTop: 16,
+    marginBottom: 20,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: colors.surfaceLight,
   },
-  priceLabel: {
-    color: colors.textSecondary,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  price: {
-    color: colors.neonOrange,
-    fontSize: 28,
-    fontWeight: '800',
-  },
-  extrasSection: {
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    color: colors.textPrimary,
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 12,
-  },
+  priceLabel: { color: colors.textSecondary, fontSize: 12, fontWeight: '700' },
+  price: { color: '#9A5E00', fontSize: 25, fontWeight: '900', marginTop: 2 },
+  menuBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 14, backgroundColor: 'rgba(245,166,35,0.18)' },
+  menuBadgeText: { color: '#805000', fontSize: 11, fontWeight: '800' },
+  descriptionBlock: { marginBottom: 22 },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  sectionTitle: { color: colors.textOnSurface, fontSize: 17, fontWeight: '800', marginBottom: 4 },
+  description: { color: colors.textSecondary, fontSize: 14, lineHeight: 21 },
+  helperText: { color: colors.textSecondary, fontSize: 12, lineHeight: 17, marginBottom: 10 },
+  extrasSection: { marginBottom: 22 },
   extraRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 10,
+    backgroundColor: '#FFFCF7',
+    borderRadius: 15,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+    marginBottom: 9,
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
   },
-  extraRowSelected: {
-    borderColor: colors.neonOrange,
-    backgroundColor: colors.neonOrangeAlpha,
-  },
-  extraLeft: {
-    flex: 1,
-  },
-  extraName: {
-    color: colors.textPrimary,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  extraDesc: {
-    color: colors.textMuted,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  extraRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  extraPrice: {
-    color: colors.neonPink,
-    fontSize: 15,
-    fontWeight: '700',
-  },
+  extraRowSelected: { borderColor: colors.neonOrange, backgroundColor: '#FFF0D4' },
+  extraLeft: { flex: 1, paddingRight: 10 },
+  extraName: { color: colors.textOnSurface, fontSize: 14, fontWeight: '700' },
+  extraDesc: { color: colors.textSecondary, fontSize: 11, lineHeight: 15, marginTop: 3 },
+  extraRight: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  extraPrice: { color: colors.neonPink, fontSize: 13, fontWeight: '800' },
   checkbox: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
     borderColor: colors.surfaceBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxSelected: {
-    backgroundColor: colors.neonOrange,
-    borderColor: colors.neonOrange,
-  },
-  quantitySection: {
-    marginBottom: 24,
-  },
-  quantityControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 20,
-  },
+  checkboxSelected: { backgroundColor: colors.neonOrange, borderColor: colors.neonOrange },
+  quantitySection: { marginBottom: 4 },
+  quantityControls: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   qtyBtn: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.surface,
+    backgroundColor: '#FFFCF7',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
   },
   quantityText: {
-    color: colors.textPrimary,
-    fontSize: 24,
-    fontWeight: '800',
-    minWidth: 40,
+    color: colors.textOnSurface,
+    fontSize: 21,
+    fontWeight: '900',
+    minWidth: 32,
     textAlign: 'center',
   },
   footer: {
@@ -412,26 +405,23 @@ const styles = StyleSheet.create({
     right: 0,
     backgroundColor: colors.surface,
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: colors.surfaceBorder,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.14,
+    shadowRadius: 10,
+    elevation: 12,
   },
   totalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 10,
   },
-  totalLabel: {
-    color: colors.textSecondary,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  totalValue: {
-    color: colors.neonOrange,
-    fontSize: 28,
-    fontWeight: '800',
-  },
+  totalLabel: { color: colors.textSecondary, fontSize: 13, fontWeight: '700' },
+  totalValue: { color: '#9A5E00', fontSize: 22, fontWeight: '900' },
   errorText: {
     color: colors.error,
     fontSize: 16,
