@@ -5,8 +5,8 @@ import { puedeVerEfectivoRepartidores, useAuth } from '@/features/auth';
 import { colors } from '@/theme/colors';
 
 /**
- * Pestañas del mesero: Mesas (tomar pedidos), Cocina (marcar comandas), Listos (entregar pedidos) y, con permiso, Efectivo (lo que deben los repartidores). El armado del pedido y la
- * pantalla de producto son rutas del grupo que no aparecen en la barra y la ocultan mientras se usan.
+ * Pestañas del mesero: Mesas (tomar pedidos), Cocina (marcar comandas), Listos (entregar pedidos) y, con permiso, Efectivo (lo que deben los repartidores).  El armado del pedido y la
+ * pantalla de producto viven en el Stack de `(waiter)`, por encima de estas pestañas.
  * `history` hace que "volver" regrese a la pantalla anterior (p. ej. del producto al pedido).
  */
 export default function WaiterLayout() {
@@ -62,8 +62,6 @@ export default function WaiterLayout() {
           tabBarIcon: ({ color, size }) => <Ionicons name="cash-outline" size={size} color={color as string} />,
         }}
       />
-      <Tabs.Screen name="mesa/[id]" options={{ href: null, tabBarStyle: { display: 'none' } }} />
-      <Tabs.Screen name="product/[id]" options={{ href: null, tabBarStyle: { display: 'none' } }} />
     </Tabs>
   );
 }
