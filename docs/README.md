@@ -16,6 +16,7 @@ DocumentaciÃ³n basada en la implementaciÃ³n del monorepo de gestiÃ³n de re
 - [API](api/README.md)
 - [Patrón de traducción de pedidos](api/patrones-traduccion-pedidos.md)
 - [Despliegue](operacion/despliegue.md)
+- [Gateway de API con failover](operacion/gateway-ha.md)
 - [Pruebas de carga](operacion/pruebas-carga.md)
 - [Impresión de comandas: agente, instalación y formato del ticket](operacion/impresion.md)
 - [Decisiones de escalado](arquitectura/decisiones/escalado.md)
@@ -25,6 +26,7 @@ DocumentaciÃ³n basada en la implementaciÃ³n del monorepo de gestiÃ³n de re
 - [Backend](../backend/README.md)
 - [Web](../frontend/README.md)
 - [AplicaciÃ³n mÃ³vil](../mobile/README.md)
+- [Gateway de API](../gateway/README.md)
 - [Base de datos y respaldos](../database/README.md)
 
 

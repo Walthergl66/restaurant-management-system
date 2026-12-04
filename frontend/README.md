@@ -268,12 +268,19 @@ Desde la raíz, carga de forma explícita las variables de los componentes:
 La web queda en `http://localhost:7070`; cambia `FRONTEND_PORT` en
 `frontend/.env` si necesitas otro puerto. Para ejecución local, `BACKEND_URL`
 en `frontend/.env` define el destino del rewrite. En Compose el destino interno
-se configura como `http://backend:8080`. El proxy `/api/*` del frontend se
-conecta al servicio `backend` dentro de la red de Compose. El servicio usa la
+se configura por defecto como `http://backend:8080`; puedes definir
+`FRONTEND_BACKEND_URL` en el archivo de entorno de Compose para dirigir el
+rewrite al gateway HA. El proxy `/api/*` usa el servicio `backend` por defecto
+dentro de Compose o `FRONTEND_BACKEND_URL` cuando se define. El servicio usa la
 etapa `dev` de `frontend/Dockerfile`, monta `frontend/` dentro del contenedor y
 conserva `node_modules` y `.next` en volúmenes Docker. Los cambios de código se
 reflejan con la recarga de Next.js; al cambiar dependencias, ejecuta
 `docker compose exec frontend npm ci` y reinicia el servicio frontend.
+
+Para conectar este frontend a dos backends mediante el gateway, sigue la
+[guía de gateway HA](../docs/operacion/gateway-ha.md). `FRONTEND_BACKEND_URL`
+debe ser alcanzable desde el contenedor frontend y contiene solo el origen, sin
+`/api`.
 
 ---
 

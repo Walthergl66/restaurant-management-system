@@ -127,6 +127,11 @@ en `app.json`. El token Mapbox puede definirse como `EXPO_PUBLIC_MAPBOX_TOKEN`
 en el mismo archivo; es configuración pública incluida en el cliente. No pongas
 secretos del backend en el entorno móvil.
 
+Si la app móvil debe tolerar la caída de una de dos instancias backend, apunta
+`EXPO_PUBLIC_API_URL` al origen HTTPS del gateway más `/api/v1`. El gateway
+realiza la selección del backend; la app móvil mantiene una sola URL. Consulta
+la [guía del gateway HA](../docs/operacion/gateway-ha.md).
+
 
 ## Pantallas del cliente
 

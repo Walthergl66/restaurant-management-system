@@ -8,7 +8,13 @@ Monorepo con tres clientes/componentes principales: API Spring Boot modular, apl
 flowchart LR
   Web[Web Next.js] -->|HTTP /api| API[API Spring Boot]
   Mobile[App mÃ³vil Expo] -->|HTTP| API
+  Web -. opcional .-> GW[Gateway Caddy]
+  Mobile -. opcional .-> GW
+  GW -->|primario/failover| APIA[Backend A]
+  GW -->|primario/failover| APIB[Backend B]
   API -->|JDBC + Flyway| DB[(PostgreSQL externo)]
+  APIA --> DB
+  APIB --> DB
   API --> Mail[Brevo]
 ```
 
@@ -19,6 +25,10 @@ El backend implementa un monolito modular con Spring Modulith. Los mÃ³dulos de
 ## Clientes
 
 La web utiliza Next.js App Router, mÃ³dulos por feature y un cliente HTTP comÃºn; el rewrite de Next evita que el navegador necesite conocer el host interno del backend. La app mÃ³vil organiza rutas Expo y mÃ³dulos compartidos/funcionales; su direcciÃ³n API se resuelve segÃºn la configuraciÃ³n del cliente.
+
+Para despliegues con dos instancias API, el gateway opcional Caddy ofrece un
+origen estable y conmuta entre ellas mediante health checks HTTP. Se ejecuta
+independientemente de los backends; véase la [guía operativa del gateway](../operacion/gateway-ha.md).
 
 ## Despliegue
 

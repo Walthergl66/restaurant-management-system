@@ -1,0 +1,24 @@
+{
+	admin off
+}
+
+:8080 {
+	handle /gateway/health {
+		respond "UP" 200
+	}
+
+	handle {
+		reverse_proxy {$BACKEND_PRIMARY_URL} {$BACKEND_SECONDARY_URL} {
+			lb_policy first
+
+			health_uri /actuator/health
+			health_interval 5s
+			health_timeout 3s
+			health_fails 2
+			health_passes 2
+
+			lb_try_duration 5s
+			lb_try_interval 250ms
+		}
+	}
+}
