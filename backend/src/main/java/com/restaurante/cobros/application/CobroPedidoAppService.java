@@ -135,7 +135,8 @@ public class CobroPedidoAppService implements EstadoCobroPedido, CobrosPedidoApp
         } catch (DataIntegrityViolationException e) {
             throw new ConflictException("El pedido ya fue cobrado");
         }
-        cajas.registrarIngreso(caja.id(), "Pedido app " + codigo, pedido.total(), m, null);
+        boolean afectaEfectivo = "EFECTIVO".equals(m);
+        cajas.registrarIngreso(caja.id(), "Pedido app " + codigo, pedido.total(), m, null, afectaEfectivo);
         auditar("COBRO_PEDIDO_APP", cobro, Map.of("codigo", codigo, "metodo", m, "monto", pedido.total().toPlainString(),
                 "actor", cajero));
         return CobroRegistrado.de(cobro, codigo);
@@ -210,7 +211,7 @@ public class CobroPedidoAppService implements EstadoCobroPedido, CobrosPedidoApp
         String codigo = clientes.datosCobroPorId(cobro.getPedidoClienteId()).map(PedidoCobroSPI::codigo).orElse("?");
         if (recibido.signum() > 0) {
             cajas.registrarIngreso(caja.id(), "Efectivo domicilio " + codigo + " (" + cobro.getCobradoPor() + ")",
-                    recibido, "EFECTIVO", null);
+                    recibido, "EFECTIVO", null, true);
         }
         Map<String, String> detalle = new LinkedHashMap<>();
         detalle.put("codigo", codigo);

@@ -7,6 +7,7 @@ import com.restaurante.caja.web.dto.ArqueoResponse;
 import com.restaurante.caja.web.dto.CajaResponse;
 import com.restaurante.caja.web.dto.CierreRequest;
 import com.restaurante.caja.web.dto.EgresoRequest;
+import com.restaurante.caja.web.dto.IngresoManualRequest;
 import com.restaurante.caja.web.dto.MovimientoResponse;
 import com.restaurante.caja.web.dto.PreCierreResponse;
 import com.restaurante.shared.domain.Money;
@@ -112,6 +113,14 @@ public class CajaController {
     @Operation(summary = "Registra un egreso manual en la caja abierta")
     public MovimientoResponse egreso(@PathVariable Long id, @Valid @RequestBody EgresoRequest request) {
         return cajaService.egreso(id, request.concepto(), Money.of(request.monto()), request.metodo());
+    }
+
+    @PostMapping("/{id}/ingresos")
+    @PreAuthorize("hasAuthority('" + PermisoCodigo.CAJA_MOVIMIENTOS + "')")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Registra un ingreso manual de efectivo en la caja abierta")
+    public MovimientoResponse ingresoManual(@PathVariable Long id, @Valid @RequestBody IngresoManualRequest request) {
+        return cajaService.ingresoManual(id, request.concepto(), Money.of(request.monto()), request.metodo());
     }
 
     @PostMapping("/{id}/arqueos")
