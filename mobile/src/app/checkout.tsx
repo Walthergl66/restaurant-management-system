@@ -35,7 +35,7 @@ import {
   generarIdempotencyKey,
   opcionesDePago,
 } from '@/features/pedidos';
-import type { CondicionesEntrega, DireccionCliente, MetodoPago } from '@/features/pedidos';
+import type { CoberturaPunto, CondicionesEntrega, DireccionCliente, MetodoPago } from '@/features/pedidos';
 import { CartItemRow } from '@/components/CartItemRow';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -69,6 +69,8 @@ export default function CheckoutScreen() {
   const [condiciones, setCondiciones] = useState<CondicionesEntrega | null>(null);
   const [guardadas, setGuardadas] = useState<DireccionCliente[]>([]);
   const [guardadaId, setGuardadaId] = useState<number | null>(null);
+  const [cobertura, setCobertura] = useState<CoberturaPunto | null>(null);
+  const [cargandoCobertura, setCargandoCobertura] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -90,9 +92,33 @@ export default function CheckoutScreen() {
   }, [esDomicilio]);
 
   const zona =
-    condiciones?.radioKm != null && condiciones.origenLat != null && condiciones.origenLng != null
+    condiciones?.tipoCobertura === 'RADIO' && condiciones.radioKm != null && condiciones.origenLat != null && condiciones.origenLng != null
       ? { radioKm: condiciones.radioKm, origen: { latitude: condiciones.origenLat, longitude: condiciones.origenLng } }
       : null;
+
+  useEffect(() => {
+    if (!ubicacion) {
+      setCobertura(null);
+      setCargandoCobertura(false);
+      return;
+    }
+    let cancelado = false;
+    setCargandoCobertura(true);
+    const timer = setTimeout(() => {
+      pedidosService.evaluarCobertura(ubicacion.latitude, ubicacion.longitude)
+        .then(c => { if (!cancelado) setCobertura(c); })
+        .catch(() => { if (!cancelado) setCobertura(null); })
+        .finally(() => { if (!cancelado) setCargandoCobertura(false); });
+    }, 250);
+    return () => { cancelado = true; clearTimeout(timer); };
+  }, [ubicacion]);
+
+  const domicilioDisponible = cobertura?.available === true;
+  useEffect(() => {
+    if (metodoEntrega === 'DOMICILIO' && !cargandoCobertura && !domicilioDisponible) {
+      setMetodoEntrega('RETIRAR');
+    }
+  }, [metodoEntrega, cargandoCobertura, domicilioDisponible]);
 
   const elegirGuardada = (d: DireccionCliente) => {
     setGuardadaId(d.id);
@@ -321,24 +347,40 @@ export default function CheckoutScreen() {
                 <View style={styles.section}>
                   <Text style={styles.sectionTitle}>¿Cómo prefieres recibirlo?</Text>
                   <View style={styles.opcionesRow}>
-                    {METODOS_ENTREGA.map(opcion => (
+                    <Opcion
+                      label="Recoger en local"
+                      icon="walk-outline"
+                      seleccionado={metodoEntrega === 'RETIRAR'}
+                      onPress={() => { setMetodoEntrega('RETIRAR'); setError(null); }}
+                    />
+                    {domicilioDisponible && (
                       <Opcion
-                        key={opcion}
-                        label={opcion === 'RETIRAR' ? 'Recoger en local' : 'A domicilio'}
-                        icon={opcion === 'RETIRAR' ? 'walk-outline' : 'bicycle-outline'}
-                        seleccionado={metodoEntrega === opcion}
-                        onPress={() => {
-                          setMetodoEntrega(opcion);
-                          setError(null);
-                        }}
+                        label="A domicilio"
+                        icon="bicycle-outline"
+                        seleccionado={metodoEntrega === 'DOMICILIO'}
+                        onPress={() => { setMetodoEntrega('DOMICILIO'); setError(null); }}
                       />
-                    ))}
+                    )}
                   </View>
-                </View>
-
-                {esDomicilio ? (
+                  {!domicilioDisponible && (
+                    <View style={styles.coverageNote}>
+                      <Ionicons name="location-outline" size={16} color={colors.textMuted} />
+                      <Text style={styles.coverageNoteText}>
+                        {cargandoCobertura
+                          ? 'Verificando cobertura…'
+                          : cobertura?.reason === 'OUTSIDE_COVERAGE'
+                            ? 'Por el momento, no realizamos entregas a esta dirección. Puedes seleccionar otra dirección o retirar tu pedido.'
+                            : cobertura?.reason === 'DELIVERY_DISABLED' || condiciones?.tipoCobertura === 'DESACTIVADA'
+                              ? 'Las entregas a domicilio están desactivadas por el momento. Puedes retirar tu pedido en el local.'
+                              : cobertura?.reason === 'COVERAGE_NOT_CONFIGURED' || condiciones?.tipoCobertura === 'NO_CONFIGURADA'
+                                ? 'La cobertura a domicilio no está configurada por el momento. Puedes retirar tu pedido en el local.'
+                                : 'Selecciona una dirección para verificar si podemos entregarte a domicilio.'}
+                      </Text>
+                    </View>
+                  )}
+                </View>                {(esDomicilio || (!domicilioDisponible && condiciones?.tipoCobertura !== 'DESACTIVADA')) ? (
                   <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>¿A dónde lo llevamos?</Text>
+                    <Text style={styles.sectionTitle}>{esDomicilio ? '¿A dónde lo llevamos?' : 'Comprueba tu dirección de entrega'}</Text>
                     <Text style={styles.sectionHint}>Busca tu dirección, marca el punto y confirma la ubicación.</Text>
                     {guardadas.length > 0 && (
                       <View style={styles.guardadas}>

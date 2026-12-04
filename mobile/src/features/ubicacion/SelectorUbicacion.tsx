@@ -48,6 +48,7 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
   const [ruta, setRuta] = useState<RutaPreviaEntrega | null>(null);
   const [calculandoRuta, setCalculandoRuta] = useState(false);
   const [errorRuta, setErrorRuta] = useState<string | null>(null);
+  const [cargandoCobertura, setCargandoCobertura] = useState(false);
   const pendienteRef = useRef<Coordenada | null>(valor);
 
   const actualizarPendiente = useCallback((coord: Coordenada | null) => {
@@ -82,7 +83,7 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
   }, [actualizarPendiente]);
 
   const calcularRuta = useCallback(async () => {
-    if (!pendiente || !puedeConfirmarPunto(cobertura)) return;
+    if (!pendiente || cargandoCobertura || !puedeConfirmarPunto(cobertura)) return;
     const solicitud = ++solicitudRutaRef.current;
     setCalculandoRuta(true);
     setErrorRuta(null);
@@ -97,7 +98,7 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
     } finally {
       if (solicitud === solicitudRutaRef.current) setCalculandoRuta(false);
     }
-  }, [pendiente, cobertura]);
+  }, [pendiente, cobertura, cargandoCobertura]);
 
   const usarMiUbicacion = useCallback(async () => {
     const coord = await solicitar();
@@ -137,13 +138,15 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
     [fijarPendiente, centrar, onDescripcion]
   );
 
-  // Con zona activa, cada vez que se mueve el marcador se pregunta al backend si ese punto se atiende.
+  // Verifica cobertura en backend cada vez que cambia el punto (la decisión definitiva siempre es del backend).
   useEffect(() => {
-    if (!zona || !pendiente) {
+    if (!pendiente) {
       setCobertura(null);
+      setCargandoCobertura(false);
       return;
     }
     let cancelado = false;
+    setCargandoCobertura(true);
     const timer = setTimeout(() => {
       pedidosService
         .evaluarCobertura(pendiente.latitude, pendiente.longitude)
@@ -151,22 +154,24 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
           if (!cancelado) setCobertura(c);
         })
         .catch(() => {
-          // Sin respuesta no se bloquea: el backend vuelve a validar al confirmar el pedido.
           if (!cancelado) setCobertura(null);
+        })
+        .finally(() => {
+          if (!cancelado) setCargandoCobertura(false);
         });
     }, 250);
     return () => {
       cancelado = true;
       clearTimeout(timer);
     };
-  }, [zona, pendiente]);
+  }, [pendiente]);
 
-  const mensaje = mensajeCobertura(cobertura);
-  const puedeConfirmar = !!pendiente && puedeConfirmarPunto(cobertura);
+  const mensaje = mensajeCobertura(cobertura, cargandoCobertura);
+  const puedeConfirmar = !!pendiente && !cargandoCobertura && puedeConfirmarPunto(cobertura);
 
   const confirmar = useCallback(() => {
-    if (pendiente && puedeConfirmarPunto(cobertura)) onCambio(pendiente);
-  }, [pendiente, cobertura, onCambio]);
+    if (pendiente && !cargandoCobertura && puedeConfirmarPunto(cobertura)) onCambio(pendiente);
+  }, [pendiente, cobertura, cargandoCobertura, onCambio]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
