@@ -70,10 +70,6 @@ export default function TabsLayout() {
           ),
         }}
       />
-      <Tabs.Screen
-        name="producto/[id]"
-        options={{ href: null, tabBarStyle: { display: 'none' } }}
-      />
     </Tabs>
   );
 }
