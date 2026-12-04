@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { colors } from '@/theme/colors';
 import { useDisponibles } from '../useDisponibles';
 import EncabezadoRepartidor from './EncabezadoRepartidor';
+import { codigoCorto } from '@/shared/codigoPedido';
 
 /**
  * Pestaña "Disponibles": los domicilios que cocina o el mesero enviaron para entrega y aún no tienen repartidor.
@@ -65,7 +66,7 @@ export default function DisponiblesScreen() {
             pedidos.map(pedido => (
               <View key={pedido.pedidoClienteId} style={styles.card}>
                 <View style={styles.fila}>
-                  <Text style={styles.codigo}>#{pedido.codigo}</Text>
+                  <Text style={styles.codigo}>#{codigoCorto(pedido.codigo)}</Text>
                   {!!pedido.clienteNombre && <Text style={styles.cliente}>{pedido.clienteNombre}</Text>}
                 </View>
                 <View style={styles.fila}>

@@ -6,6 +6,7 @@ import { useMetodosPago } from '@/features/cuentas'
 import { useCobrarPedido } from '../hooks'
 import { etiquetaEntrega, metodoInicial, metodosParaCobrar } from '../rendicion'
 import type { PedidoPorCobrar } from '../types'
+import { codigoCorto } from '@/shared/lib/codigoPedido'
 
 const ETIQUETA_METODO: Record<string, string> = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia' }
 
@@ -29,7 +30,7 @@ export default function CobrarPedidoModal({ pedido, onClose }: { pedido: PedidoP
     <div className="overlay">
       <div style={{ width: '100%', maxWidth: 380, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 20, padding: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-          <h2 style={{ fontWeight: 700, fontSize: 16 }}>Cobrar pedido #{pedido.codigo}</h2>
+          <h2 style={{ fontWeight: 700, fontSize: 16 }}>Cobrar pedido #{codigoCorto(pedido.codigo)}</h2>
           <button onClick={onClose} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={18} /></button>
         </div>
         <p style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 4 }}>

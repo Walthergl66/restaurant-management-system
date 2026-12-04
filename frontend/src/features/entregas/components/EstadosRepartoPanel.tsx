@@ -5,6 +5,7 @@ import { useAsignaciones, useReasignar, useRepartidoresHabilitados, useRestablec
 import type { EstadoAsignacion } from '../types'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { codigoCorto } from '@/shared/lib/codigoPedido'
 
 const CFG: Record<EstadoAsignacion, { label: string; badge: string }> = {
   ASIGNADA:   { label: 'Asignada',   badge: 'badge-confirmado' },
@@ -96,7 +97,7 @@ export default function EstadosRepartoPanel() {
                   const confirmando = confirmandoPin === a.pedidoClienteId
                   return (
                     <tr key={a.asignacionId}>
-                      <td style={{ fontWeight: 700, color: 'var(--fuchsia)', fontSize: 12 }}>#{a.codigo ?? a.pedidoClienteId}</td>
+                      <td style={{ fontWeight: 700, color: 'var(--fuchsia)', fontSize: 12 }}>#{codigoCorto(a.codigo) || a.pedidoClienteId}</td>
                       <td style={{ fontWeight: 600 }}>{a.clienteNombre ?? '—'}</td>
                       <td style={{ fontSize: 12, color: 'var(--muted)', maxWidth: 200 }}>{a.direccion ?? '—'}</td>
                       <td style={{ color: 'var(--muted)' }}>#{a.repartidorId}</td>

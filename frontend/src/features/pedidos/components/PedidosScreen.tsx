@@ -10,6 +10,7 @@ import { es } from 'date-fns/locale'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
 import { useMesas } from '@/features/mesas'
 import { etiquetaMesa } from '@/shared/lib/mesaCode'
+import { codigoCorto } from '@/shared/lib/codigoPedido'
 
 const ESTADOS: (EstadoPedido | 'TODOS')[] = ['TODOS','BORRADOR','CONFIRMADO','EN_PREPARACION','LISTO','ENTREGADO','ANULADO']
 
@@ -88,7 +89,7 @@ export default function PedidosScreen() {
                 <tbody>
                   {filtered.map(p => (
                     <tr key={p.codigo} style={{ cursor:'pointer' }} onClick={() => router.push(`/pedidos/${p.codigo}`)}>
-                      <td style={{ fontWeight:700, color:'var(--fuchsia)' }}>#{p.codigo}</td>
+                      <td style={{ fontWeight:700, color:'var(--fuchsia)' }}>#{codigoCorto(p.codigo)}</td>
                       <td style={{ color:'var(--muted)' }}>{p.mesaId != null ? etiquetaMesa(p.mesaId, mesas) : '—'}</td>
                       <td style={{ color:'var(--muted)' }}>{p.lineas?.length ?? 0}</td>
                       <td style={{ fontWeight:700, color:'var(--yellow)' }}>{fmt(p.total)}</td>

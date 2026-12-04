@@ -6,6 +6,7 @@ import { textoACobrar } from '../efectivo';
 import { estiloEstadoAsignacion } from '../estados';
 import type { EntregaResumen } from '../types';
 import EstadoBadge from './EstadoBadge';
+import { codigoCorto } from '@/shared/codigoPedido';
 
 /** Tarjeta de una entrega asignada: código, dirección, cliente, estado y acceso al detalle. */
 export default function EntregaCard({
@@ -28,7 +29,7 @@ export default function EntregaCard({
       accessibilityLabel={`Pedido ${entrega.codigo}, ${entrega.clienteNombre}, ${estado.etiqueta}. Ver detalle`}
     >
       <View style={styles.headerRow}>
-        <Text style={styles.codigo}>#{entrega.codigo}</Text>
+        <Text style={styles.codigo}>#{codigoCorto(entrega.codigo)}</Text>
         <EstadoBadge etiqueta={estado.etiqueta} color={estado.color} />
       </View>
 

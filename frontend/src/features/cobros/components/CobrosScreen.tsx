@@ -9,6 +9,7 @@ import { useRecibirRendicion, usePorCobrar, useRendiciones } from '../hooks'
 import { etiquetaEntrega, interpretarRecepcion, totalDeRendiciones } from '../rendicion'
 import type { CobroPorRendir, PedidoPorCobrar } from '../types'
 import CobrarPedidoModal from './CobrarPedidoModal'
+import { codigoCorto } from '@/shared/lib/codigoPedido'
 
 /**
  * Cobros de los pedidos de la app. El cajero cobra en caja el retiro y verifica la transferencia de un domicilio, y
@@ -54,7 +55,7 @@ function PorCobrarPanel() {
                 <tbody>
                   {pedidos.map(p => (
                     <tr key={p.pedidoClienteId}>
-                      <td style={{ fontWeight: 700, color: 'var(--fuchsia)', fontSize: 12 }}>#{p.codigo}</td>
+                      <td style={{ fontWeight: 700, color: 'var(--fuchsia)', fontSize: 12 }}>#{codigoCorto(p.codigo)}</td>
                       <td>{p.clienteNombre ?? '—'}</td>
                       <td style={{ fontSize: 12, color: 'var(--muted)' }}>{etiquetaEntrega(p.metodoEntrega)}</td>
                       <td style={{ fontSize: 12 }}>{p.metodoPago === 'TRANSFERENCIA' ? 'Transferencia' : 'Efectivo'}</td>
@@ -120,7 +121,7 @@ function FilaRendicion({ cobro, puedeRecibir }: { cobro: CobroPorRendir; puedeRe
 
   return (
     <tr>
-      <td style={{ fontWeight: 700, color: 'var(--fuchsia)', fontSize: 12 }}>#{cobro.codigo ?? cobro.pedidoClienteId}</td>
+      <td style={{ fontWeight: 700, color: 'var(--fuchsia)', fontSize: 12 }}>#{codigoCorto(cobro.codigo) || cobro.pedidoClienteId}</td>
       <td style={{ fontWeight: 700 }}>{fmt(cobro.monto)}</td>
       <td style={{ fontSize: 11, color: 'var(--muted)' }}>{cobro.cobradoAt ? format(new Date(cobro.cobradoAt), 'dd/MM HH:mm', { locale: es }) : '—'}</td>
       <td>

@@ -5,6 +5,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useAuthStore, hasPermiso } from '@/features/auth'
 import { useConfirmacionesPendientes, useResolverConfirmacion } from '../hooks'
+import { codigoCorto } from '@/shared/lib/codigoPedido'
 
 export default function ConfirmacionesPendientesPanel() {
   const user = useAuthStore(s => s.user)
@@ -59,7 +60,7 @@ export default function ConfirmacionesPendientesPanel() {
                   const editando = resolviendo === p.paradaId
                   return (
                     <tr key={p.paradaId}>
-                      <td style={{ fontWeight: 700, color: 'var(--fuchsia)', fontSize: 12 }}>#{p.codigo ?? p.pedidoClienteId}</td>
+                      <td style={{ fontWeight: 700, color: 'var(--fuchsia)', fontSize: 12 }}>#{codigoCorto(p.codigo) || p.pedidoClienteId}</td>
                       <td style={{ fontSize: 12, color: 'var(--muted)', maxWidth: 220 }}>{p.direccion ?? '—'}</td>
                       <td style={{ fontSize: 11, color: 'var(--muted)' }}>
                         {p.repartidorConfirmoAt

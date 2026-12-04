@@ -19,6 +19,7 @@ import EstadoBadge from './EstadoBadge';
 import { textoACobrar } from '../efectivo';
 import MapaRuta from './MapaRuta';
 import PinEntregaModal from './PinEntregaModal';
+import { codigoCorto } from '@/shared/codigoPedido';
 
 /**
  * Detalle de una entrega individual (rol DELIVERY). Muestra el mapa nativo con
@@ -217,7 +218,7 @@ export default function DetalleEntregaScreen() {
 
         <View style={styles.card}>
           <View style={styles.topRow}>
-            <Text style={styles.codigo}>Pedido #{entrega.codigo}</Text>
+            <Text style={styles.codigo}>Pedido #{codigoCorto(entrega.codigo)}</Text>
             <EstadoBadge etiqueta={estado.etiqueta} color={estado.color} />
           </View>
           <Dato icono="location-outline" etiqueta="Dirección" valor={entrega.direccion} />

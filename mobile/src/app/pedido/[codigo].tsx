@@ -33,6 +33,7 @@ import { authStorage } from '@/shared/storage/authStorage';
 import type { PedidoCliente, SeguimientoEntrega } from '@/features/pedidos';
 import { ApiError } from '@/shared/api/apiError';
 import { Button } from '@/components/ui/Button';
+import { codigoCorto } from '@/shared/codigoPedido';
 
 export default function PedidoDetalleScreen() {
   const router = useRouter();
@@ -171,7 +172,7 @@ export default function PedidoDetalleScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>#{pedido.codigo}</Text>
+        <Text style={styles.headerTitle}>#{codigoCorto(pedido.codigo)}</Text>
         <View style={styles.backBtn} />
       </View>
 

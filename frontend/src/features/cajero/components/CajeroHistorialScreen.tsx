@@ -19,6 +19,7 @@ import { fmt, isNetworkError } from '@/shared/lib/utils'
 import { mesaCode } from '@/shared/lib/mesaCode'
 import { etiquetaOrigen } from '@/features/comandas/origen'
 import { hasPermiso, useAuthStore } from '@/features/auth'
+import { codigoCorto } from '@/shared/lib/codigoPedido'
 
 type Tab = 'pedidos' | 'comandas' | 'cuentas' | 'cajas'
 type Range = 'hoy' | 'ayer' | '7d' | '30d' | 'mes' | 'custom'
@@ -162,7 +163,7 @@ function PedidosTab({ q, rows }: { q: { isLoading: boolean; isError: boolean; re
   if (rows.length === 0) return <CashierEmptyState title="No hay pedidos en el período seleccionado" description="Ajusta los filtros para consultar otro período." />
   return (
     <div className="table-scroll"><table className="c-table"><thead><tr><th>Código</th><th>Fecha</th><th>Mesa</th><th>Estado</th><th>Total</th></tr></thead><tbody>
-      {rows.map((p) => <tr key={p.codigo}><td style={{ fontWeight: 800, color: '#D60865' }}>#{p.codigo}</td><td style={{ color: '#66584B' }}>{p.createdAt ? format(new Date(p.createdAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td><td>{p.mesaId ?? '—'}</td><td>{p.estado}</td><td style={{ fontWeight: 800 }}>{fmt(p.total)}</td></tr>)}
+      {rows.map((p) => <tr key={p.codigo}><td style={{ fontWeight: 800, color: '#D60865' }}>#{codigoCorto(p.codigo)}</td><td style={{ color: '#66584B' }}>{p.createdAt ? format(new Date(p.createdAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td><td>{p.mesaId ?? '—'}</td><td>{p.estado}</td><td style={{ fontWeight: 800 }}>{fmt(p.total)}</td></tr>)}
     </tbody></table></div>
   )
 }

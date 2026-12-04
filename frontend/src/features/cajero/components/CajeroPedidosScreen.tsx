@@ -14,6 +14,7 @@ import type { EstadoPedido } from '@/features/pedidos/types'
 import { ESTADO_PEDIDO, fmt, isNetworkError } from '@/shared/lib/utils'
 import { useMesas } from '@/features/mesas'
 import { etiquetaMesa } from '@/shared/lib/mesaCode'
+import { codigoCorto } from '@/shared/lib/codigoPedido'
 
 const ESTADOS: (EstadoPedido | 'TODOS')[] = ['TODOS', 'BORRADOR', 'CONFIRMADO', 'EN_PREPARACION', 'LISTO', 'ENTREGADO', 'ANULADO']
 
@@ -100,7 +101,7 @@ export default function CajeroPedidosScreen() {
                     const canal = canalLabel(p)
                     return (
                       <tr key={p.codigo}>
-                        <td style={{ fontWeight: 800, color: '#D60865' }}>#{p.codigo}</td>
+                        <td style={{ fontWeight: 800, color: '#D60865' }}>#{codigoCorto(p.codigo)}</td>
                         <td><span className="c-badge" style={{ background: canal.bg, color: canal.color }}>{canal.label}</span></td>
                         <td style={{ color: '#66584B' }}>{p.mesaId != null ? etiquetaMesa(p.mesaId, mesas) : '—'}</td>
                         <td style={{ color: '#66584B' }}>{p.lineas?.length ?? 0}</td>
