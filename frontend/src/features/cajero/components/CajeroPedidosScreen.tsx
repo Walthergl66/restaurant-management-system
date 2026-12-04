@@ -45,7 +45,7 @@ export default function CajeroPedidosScreen() {
         <CashierPageHeader
           title="Pedidos"
           subtitle="Consulta pedidos, canales y estados para la atención en caja"
-          action={<button className="c-action-secondary" onClick={() => pedidosQuery.refetch()}><RefreshCw size={16} /> Actualizar</button>}
+          action={<div style={{ display:'flex', gap:8, flexWrap:'wrap' }}><button className="c-action-primary" onClick={() => router.push('/cajero/pedidos/nuevo')}>+ Nuevo pedido</button><button className="c-action-secondary" onClick={() => pedidosQuery.refetch()}><RefreshCw size={16} /> Actualizar</button></div>}
         />
 
         <CashierCard style={{ padding: 16 }}>
@@ -108,7 +108,7 @@ export default function CajeroPedidosScreen() {
                         <td><span className={`badge ${ESTADO_PEDIDO[p.estado]?.badge ?? ''}`}>{ESTADO_PEDIDO[p.estado]?.label ?? p.estado}</span></td>
                         <td style={{ fontSize: 13, color: '#66584B' }}>{p.createdAt ? format(new Date(p.createdAt), 'dd/MM HH:mm', { locale: es }) : '—'}</td>
                         <td>
-                          <button className="c-action-secondary" style={{ minHeight: 36, padding: '6px 10px' }} onClick={() => router.push(`/pedidos/${p.codigo}`)}>
+                          <button className="c-action-secondary" style={{ minHeight: 36, padding: '6px 10px' }} onClick={() => router.push(`/cajero/pedidos/${p.codigo}`)}>
                             <Eye size={15} /> Ver
                           </button>
                         </td>

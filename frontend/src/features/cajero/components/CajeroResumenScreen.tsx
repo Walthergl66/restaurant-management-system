@@ -45,7 +45,7 @@ export default function CajeroResumenScreen() {
             <h1 className="cashier-script" style={{ margin: 0, fontSize: 62, lineHeight: 0.9, color: '#191715', fontFamily: "'Brush Script MT','Segoe Script','Segoe Print',cursive", fontStyle: 'italic' }}>Actividad de hoy</h1>
             <p style={{ margin: '8px 0 0', color: '#66584B', fontSize: 15 }}>Seguimiento operativo del día, cobros pendientes y caja del turno</p>
           </div>
-          <button className="btn-yellow" onClick={() => router.push('/cajero/pedidos')} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '10px 16px' }}>
+          <button className="btn-yellow" onClick={() => router.push('/cajero/pedidos/nuevo')} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '10px 16px' }}>
             <Plus size={18} /> Nuevo pedido
           </button>
         </section>
