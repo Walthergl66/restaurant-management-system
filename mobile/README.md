@@ -135,7 +135,7 @@ la [guía del gateway HA](../docs/operacion/gateway-ha.md).
 
 ## Pantallas del cliente
 
-El cliente dispone de tres pestañas: Menú, Carrito y Pedidos. El perfil es una pantalla principal que se abre desde el botón superior y permite volver al menú; consulta `GET /clientes/perfil` para mostrar nombre, cédula y teléfono, y usa los datos de sesión para el correo y el rol. El menú muestra categorías y productos reales y destaca uno en una tarjeta horizontal compacta. Al tocar una tarjeta se abre el detalle del producto con imagen ampliada sin recortar, descripción disponible, extras y selector de cantidad; si no hay descripción registrada, la ficha lo indica. El botón `+` agrega una unidad directamente al carrito sin abrir el detalle. El carrito conserva cantidades, extras y los ingredientes retirados y permite continuar al checkout.
+El cliente dispone de tres pestañas: Menú, Carrito y Pedidos. El perfil es una pantalla principal que se abre desde el botón superior y permite volver al menú; consulta `GET /clientes/perfil` para mostrar nombre, cédula y teléfono, y usa los datos de sesión para el correo y el rol. El menú muestra categorías y productos reales y destaca uno en una tarjeta horizontal compacta. Al tocar la tarjeta o `Ver detalle` se abre la ruta de producto exclusiva del cliente, con imagen ampliada sin recortar, descripción disponible, extras y selector de cantidad; si no hay descripción registrada, la ficha lo indica. El botón `+` agrega una unidad directamente al carrito sin abrir el detalle. El carrito conserva cantidades, extras y los ingredientes retirados y permite continuar al checkout.
 
 ## Pantalla del mesero
 
