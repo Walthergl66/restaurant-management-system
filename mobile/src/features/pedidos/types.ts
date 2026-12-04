@@ -158,6 +158,15 @@ export interface CoberturaPunto {
   radioKm?: number | null;
 }
 
+/** Ruta vial estimada para la pantalla de selección de domicilio. */
+export interface RutaPreviaEntrega {
+  geometria: string;
+  distanciaM: number;
+  duracionS: number;
+  origenLat: number;
+  origenLng: number;
+}
+
 /**
  * Candidato de geocoding para el mapa del checkout (descripción + coords).
  * Contrato: GET /api/v1/clientes/geocodificar?texto=... del backend, que
