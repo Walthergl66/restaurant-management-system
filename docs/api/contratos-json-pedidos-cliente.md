@@ -263,7 +263,7 @@ Todos los errores devuelven `ProblemDetail` con `Content-Type: application/probl
 | `404` | `urn:problem:restaurante:no-encontrado` | No encontrado | Pedido no existe o no pertenece al cliente autenticado. |
 | `409` | `urn:problem:restaurante:regla-de-negocio` | Conflicto | Clave de idempotencia distinta a la del pedido existente; carrito vacío; pedido no está en BORRADOR. |
 | `422` | `urn:problem:restaurante:regla-de-negocio` | Regla de negocio | Regla de negocio violada (ej. solo BORRADOR se puede anular). |
-| `429` | `urn:problem:restaurante:rate-limit` | Demasiadas solicitudes | Rate limit en login (5/min por IP). |
+| `429` | `urn:problem:restaurante:rate-limit` | Demasiadas solicitudes | Rate limit en login, refresh y recuperación (5/min por IP). |
 
 #### Ejemplo de error 400 (validación)
 
