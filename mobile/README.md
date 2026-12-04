@@ -61,7 +61,7 @@ Reglas:
 
 ### Acceso móvil
 
-El login usa un fondo oscuro con el logo, un fondo gris oscuro uniforme, campos crema y acceso a ayuda, recuperación y registro. El registro mantiene el mismo fondo gris y un panel crema. Admite correo o usuario y contraseña. El registro de clientes se organiza en dos pasos: datos personales y datos de acceso; al finalizar dirige a la verificación de correo. La recuperación de contraseña usa el mismo fondo oscuro y campos crema: solicita el código y luego permite ingresar el código y la nueva contraseña. La flecha vuelve al paso anterior o al inicio de sesión si no hay historial. Los formularios muestran errores y el botón indica la carga durante la solicitud.
+El login usa un fondo oscuro con el logo, un fondo gris oscuro uniforme, campos crema y acceso a ayuda, recuperación y registro. El registro mantiene el mismo fondo gris y un panel crema. Admite correo o usuario y contraseña. El registro de clientes se organiza en dos pasos: datos personales y datos de acceso; al finalizar dirige a la verificación de correo. La recuperación de contraseña usa el mismo fondo oscuro y campos crema: solicita un código numérico de 8 dígitos y luego permite ingresarlo junto con la nueva contraseña. La flecha vuelve al paso anterior o al inicio de sesión si no hay historial. Los formularios muestran errores y el botón indica la carga durante la solicitud.
 
 Los formularios con campos editables se desplazan con el teclado abierto: en Android la ventana usa `resize` y las pantallas ajustan su altura; en iOS se aplica el desplazamiento con `KeyboardAvoidingView`. Las áreas de formulario permanecen desplazables y no ocultan el campo enfocado ni descartan el teclado al arrastrar la pantalla.
 
