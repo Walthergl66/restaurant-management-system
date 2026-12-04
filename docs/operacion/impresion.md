@@ -90,6 +90,8 @@ Es un programa Node 24+ que corre en el PC conectado a las impresoras. Cada `SON
 
 El agente garantiza entrega "al menos una vez": una orden se confirma (`enviado`) solo después de imprimirse. Si el agente se reinicia o se finaliza a la fuerza (por ejemplo, terminando la tarea programada) justo entre imprimir y confirmar, la orden sigue PENDIENTE en el backend y se vuelve a imprimir. El duplicado se reconoce porque lleva el mismo número de comanda (`#0042`) y es aceptable: es preferible a perder una comanda. Mientras el agente sigue vivo, una confirmación fallida solo se reintenta (no se reimprime); ese registro vive en memoria y se pierde al reiniciar.
 
+Cada impresión queda en el log con su clase y destino, por ejemplo `Orden 28 impresa: NUEVA · comanda #6 · Área de Cocina · Mesa 3 · pedido VGV85G`. La clase es `NUEVA`, `REIMPRESIÓN` (la pidió alguien desde la web o el móvil) o `CANCELACIÓN`; el destino es la mesa, `Retiro` o `Domicilio`, y el pedido aparece abreviado a sus últimos 6 caracteres.
+
 Un tiempo de espera puede producir un ticket duplicado si la impresora lo recibió pero tardó en responder; es aceptable y se reconoce por el mismo número de comanda. Ejemplos: el spooler de Windows aceptó el trabajo pero PowerShell se colgó y fue cancelado, o en COM un `write` ya iniciado no se puede cancelar. Si en COM el `open` termina después del timeout, el puerto se cierra de inmediato y no se escribe nada. Un error espontáneo del puerto (p. ej. dispositivo desconectado) se registra en el log y no cierra el agente.
 
 ### Tiempos de espera

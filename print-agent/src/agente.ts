@@ -19,6 +19,18 @@ export interface DepsAgente {
   log?: (mensaje: string) => void;
 }
 
+/** Resumen legible de una orden para el log: qué es (nueva, reimpresión, cancelación), de qué comanda y para quién. */
+export function describirOrden(o: OrdenImpresion): string {
+  const clase = !o.tipo ? 'SIN DETALLE' : o.tipo === 'CANCELACION' ? 'CANCELACIÓN' : o.reimpresion ? 'REIMPRESIÓN' : 'NUEVA';
+  const destino =
+    o.canal === 'SALON' && o.mesaNumero !== undefined ? `Mesa ${o.mesaNumero}`
+    : o.entrega === 'DOMICILIO' ? 'Domicilio'
+    : o.entrega === 'RETIRAR' ? 'Retiro'
+    : null;
+  const pedido = o.pedidoCodigo.length <= 8 ? o.pedidoCodigo : o.pedidoCodigo.slice(-6);
+  return [clase, `comanda #${o.numeroComanda}`, o.areaNombre, destino, `pedido ${pedido}`].filter(Boolean).join(' · ');
+}
+
 function mensaje(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
@@ -61,7 +73,7 @@ export function crearAgente(deps: DepsAgente): { ciclo(): Promise<void> } {
       await deps.api.marcarEnviado(o.id);
       impresasSinConfirmar.delete(o.id);
       esperaHasta.delete(o.id);
-      log(`Orden ${o.id} (comanda #${o.numeroComanda}, ${o.areaNombre}) impresa`);
+      log(`Orden ${o.id} impresa: ${describirOrden(o)}`);
     } catch (e) {
       log(`Orden ${o.id}: impresa, pero no se pudo confirmar al backend (${mensaje(e)}); se confirmará en el siguiente ciclo`);
     }
