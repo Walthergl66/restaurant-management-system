@@ -53,7 +53,7 @@ export default function MisEntregasScreen() {
   const asignaciones = useMemo(() => datos?.asignaciones ?? [], [datos]);
   const recorridos = useMemo(() => datos?.recorridos ?? [], [datos]);
 
-  const header = <EncabezadoRepartidor titulo="Mis entregas" subtitulo="Pedidos asignados y recorridos" />;
+  const header = <EncabezadoRepartidor titulo="Mis entregas" subtitulo="Tu ruta y pedidos asignados" />;
 
   if (loading) {
     return (
@@ -100,10 +100,16 @@ export default function MisEntregasScreen() {
 
         {!noHabilitado && porRendir > 0 && (
           <View style={styles.efectivo} accessibilityLiveRegion="polite">
-            <Ionicons name="cash-outline" size={20} color={colors.neonOrange} />
-            <Text style={styles.efectivoTexto}>
-              Debes {dinero(porRendir)} al cajero ({efectivo?.cobros.length ?? 0} cobro{(efectivo?.cobros.length ?? 0) === 1 ? '' : 's'} en efectivo). Entrégalo en caja al terminar.
-            </Text>
+            <View style={styles.efectivoIcono}>
+              <Ionicons name="cash-outline" size={20} color={colors.neonOrange} />
+            </View>
+            <View style={styles.efectivoDetalle}>
+              <Text style={styles.efectivoTitulo}>Efectivo por rendir</Text>
+              <Text style={styles.efectivoTexto}>
+                {dinero(porRendir)} · {efectivo?.cobros.length ?? 0} cobro{(efectivo?.cobros.length ?? 0) === 1 ? '' : 's'}
+              </Text>
+            </View>
+            <Ionicons name="arrow-forward" size={17} color={colors.textMuted} />
           </View>
         )}
 
@@ -112,9 +118,11 @@ export default function MisEntregasScreen() {
             <Text style={styles.sectionLabel}>RECORRIDOS ACTIVOS</Text>
             {recorridos.map((recorrido) => {
               const estado = estiloEstadoRecorrido(recorrido.estado);
+              const totalParadas = recorrido.paradas.length;
               const resueltas = recorrido.paradas.filter(
                 (p) => p.estado !== 'PENDIENTE'
               ).length;
+              const progreso = totalParadas > 0 ? Math.round((resueltas / totalParadas) * 100) : 0;
               // Solo los recorridos EN_CURSO abren la pantalla de operación.
               const enCurso = recorrido.estado === 'EN_CURSO';
               return (
@@ -126,19 +134,28 @@ export default function MisEntregasScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Recorrido ${recorrido.recorridoId}`}
                 >
-                  <View style={styles.headerRow}>
-                    <Text style={styles.recorridoTipo}>
-                      {recorrido.tipo === 'MULTIPLE' ? 'Recorrido de múltiples entregas' : 'Recorrido individual'}
-                    </Text>
+                  <View style={styles.routeHeading}>
+                    <View style={styles.routeIcono}>
+                      <Ionicons name="navigate-outline" size={19} color={colors.neonOrange} />
+                    </View>
+                    <View style={styles.routeHeadingText}>
+                      <Text style={styles.routeEyebrow}>{enCurso ? 'RECORRIDO ACTIVO' : 'RECORRIDO'}</Text>
+                      <Text style={styles.recorridoTipo}>
+                        {recorrido.tipo === 'MULTIPLE' ? 'Varias entregas' : 'Entrega individual'}
+                      </Text>
+                    </View>
                     <EstadoBadge etiqueta={estado.etiqueta} color={estado.color} />
                   </View>
-                  <View style={styles.headerRow}>
-                    <Text style={styles.recorridoMeta}>
-                      {resueltas}/{recorrido.paradas.length} paradas resueltas
-                    </Text>
-                    {enCurso && (
-                      <Text style={styles.routeLink}>Ver recorrido ›</Text>
-                    )}
+                  <View style={styles.routeProgressMeta}>
+                    <Text style={styles.recorridoMeta}>{resueltas} de {totalParadas} paradas completadas</Text>
+                    {enCurso && <Text style={styles.routeLink}>Ver mapa</Text>}
+                  </View>
+                  <View
+                    style={styles.progressTrack}
+                    accessibilityRole="progressbar"
+                    accessibilityValue={{ min: 0, max: 100, now: progreso }}
+                  >
+                    <View style={[styles.progressFill, { width: `${progreso}%` }]} />
                   </View>
                 </TouchableOpacity>
               );
@@ -193,33 +210,40 @@ export default function MisEntregasScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#202022' },
-  content: { paddingHorizontal: 16, gap: 14, paddingTop: 12 },
+  content: { paddingHorizontal: 18, gap: 12, paddingTop: 10 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  section: { gap: 12, marginTop: 10 },
+  section: { gap: 10, marginTop: 6 },
   sectionLabel: {
-    color: '#E5D8CC',
-    fontSize: 13,
+    color: '#D5C8BE',
+    fontSize: 11,
     fontWeight: '800',
-    letterSpacing: 1,
+    letterSpacing: 1.1,
   },
   recorridoCard: {
-    padding: 16,
-    borderRadius: 16,
+    padding: 15,
+    borderRadius: 18,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
-    gap: 8,
+    gap: 10,
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  recorridoTipo: { color: colors.textOnSurface, fontWeight: '800', fontSize: 15 },
-  routeLink: { color: '#805000', fontSize: 14, fontWeight: '800' },
-  recorridoMeta: { color: colors.textSecondary, fontSize: 12 },
+  routeHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  routeIcono: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.neonOrangeAlpha },
+  routeHeadingText: { flex: 1, gap: 2 },
+  routeEyebrow: { color: colors.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  recorridoTipo: { color: colors.textOnSurface, fontWeight: '800', fontSize: 16 },
+  routeProgressMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  routeLink: { color: '#805000', fontSize: 12, fontWeight: '800' },
+  recorridoMeta: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  progressTrack: { height: 7, overflow: 'hidden', borderRadius: 4, backgroundColor: colors.surfaceLight },
+  progressFill: { height: '100%', borderRadius: 4, backgroundColor: colors.neonOrange },
   multiBoton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    padding: 16,
-    borderRadius: 14,
+    padding: 14,
+    borderRadius: 15,
     marginTop: 4,
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -229,25 +253,29 @@ const styles = StyleSheet.create({
   efectivo: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
-  },
-  efectivoTexto: { flex: 1, color: colors.textOnSurface, fontSize: 13, fontWeight: '700' },
-  stateBox: {
-    alignItems: 'center',
-    gap: 8,
-    padding: 24,
+    gap: 11,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
     borderRadius: 16,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
   },
+  efectivoIcono: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.neonOrangeAlpha },
+  efectivoDetalle: { flex: 1, gap: 2 },
+  efectivoTitulo: { color: colors.textOnSurface, fontSize: 13, fontWeight: '800' },
+  efectivoTexto: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  stateBox: {
+    alignItems: 'center',
+    gap: 8,
+    padding: 22,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.surfaceBorder,
+  },
   stateTitle: { color: colors.textOnSurface, fontWeight: '800', fontSize: 15, textAlign: 'center' },
-  stateText: { color: colors.textMuted, fontSize: 13, textAlign: 'center' },
+  stateText: { color: colors.textMuted, fontSize: 13, lineHeight: 19, textAlign: 'center' },
   errorBox: {
     padding: 16,
     borderRadius: 14,
