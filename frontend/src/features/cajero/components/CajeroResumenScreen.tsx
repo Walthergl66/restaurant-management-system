@@ -9,7 +9,7 @@ import { useCuentas } from '@/features/cuentas/hooks'
 import { usePorCobrar } from '@/features/cobros/hooks'
 import { useComandas, useReimprimir } from '@/features/comandas/hooks'
 import { useAuthStore, hasPermiso } from '@/features/auth'
-import { fmt } from '@/shared/lib/utils'
+import { fmt, isNetworkError } from '@/shared/lib/utils'
 
 function money(n: number | null | undefined) {
   return fmt(Number(n ?? 0))
@@ -38,12 +38,12 @@ export default function CajeroResumenScreen() {
   const lastUpdatedAt = Math.max(cuentasQuery.dataUpdatedAt || 0, cajaQuery.dataUpdatedAt || 0, movsQuery.dataUpdatedAt || 0, porCobrarQuery.dataUpdatedAt || 0, comandasQuery.dataUpdatedAt || 0) || undefined
 
   return (
-    <CashierShell lastUpdatedAt={lastUpdatedAt} isFetching={isFetching} isError={isError}>
+    <CashierShell lastUpdatedAt={lastUpdatedAt} isFetching={isFetching} isError={isError} isOffline={[cajaQuery,movsQuery,cuentasQuery,porCobrarQuery,comandasQuery].some(q=>isNetworkError(q.error))}>
       <div style={{ display: 'grid', gap: 18 }}>
         <section style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'end', flexWrap: 'wrap' }}>
           <div>
-            <h1 className="cashier-script" style={{ margin: 0, fontSize: 62, lineHeight: 0.9, color: '#191715', fontFamily: "'Brush Script MT','Segoe Script','Segoe Print',cursive", fontStyle: 'italic' }}>Caja del turno</h1>
-            <p style={{ margin: '8px 0 0', color: '#6f6257', fontSize: 15 }}>AtenciÃ³n, pedidos y cobros del restaurante</p>
+            <h1 className="cashier-script" style={{ margin: 0, fontSize: 62, lineHeight: 0.9, color: '#191715', fontFamily: "'Brush Script MT','Segoe Script','Segoe Print',cursive", fontStyle: 'italic' }}>Actividad de hoy</h1>
+            <p style={{ margin: '8px 0 0', color: '#66584B', fontSize: 15 }}>Seguimiento operativo del día, cobros pendientes y caja del turno</p>
           </div>
           <button className="btn-yellow" onClick={() => router.push('/cajero/pedidos')} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '10px 16px' }}>
             <Plus size={18} /> Nuevo pedido
@@ -51,9 +51,24 @@ export default function CajeroResumenScreen() {
         </section>
 
         <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
-          <KpiCard icon={<Receipt size={20} />} label="Cuentas por cobrar" value={String(cuentasAbiertas.length)} detail={cuentasAbiertas.length ? `${money(cuentasAbiertas.reduce((a, c) => a + Number(c.total || 0), 0))} en cuentas abiertas` : 'Sin cuentas abiertas'} />
-          <KpiCard icon={<HandCoins size={20} />} label="Cobros pendientes app" value={String(cobrosPendientes.length)} detail={cobrosPendientes.length ? `${money(cobrosPendientes.reduce((a, c) => a + Number(c.total || 0), 0))} por cobrar` : 'Todos los cobros estÃ¡n al dÃ­a'} />
-          <KpiCard icon={<Wallet size={20} />} label="Total registrado del turno" value={caja ? money(totalRegistrado) : 'â€”'} detail={caja ? `Fondo ${money(caja.aperturaInicial)} Â· Ingresos ${money(ingresos)} Â· Egresos ${money(egresos)}` : 'La caja del turno aÃºn no estÃ¡ abierta'} />
+          <KpiCard
+            icon={<Receipt size={20} />}
+            label="Cuentas por cobrar"
+            value={cuentasQuery.isError ? '—' : String(cuentasAbiertas.length)}
+            detail={cuentasQuery.isError ? 'No se pudo cargar cuentas' : cuentasAbiertas.length ? `${money(cuentasAbiertas.reduce((a, c) => a + Number(c.total || 0), 0))} en cuentas abiertas` : 'Sin cuentas abiertas'}
+          />
+          <KpiCard
+            icon={<HandCoins size={20} />}
+            label="Cobros pendientes app"
+            value={porCobrarQuery.isError ? '—' : String(cobrosPendientes.length)}
+            detail={porCobrarQuery.isError ? 'No se pudieron cargar cobros app' : cobrosPendientes.length ? `${money(cobrosPendientes.reduce((a, c) => a + Number(c.total || 0), 0))} por cobrar` : 'Todos los cobros están al día'}
+          />
+          <KpiCard
+            icon={<Wallet size={20} />}
+            label="Total registrado del turno"
+            value={cajaQuery.isError ? '—' : caja ? money(totalRegistrado) : '—'}
+            detail={cajaQuery.isError ? 'No se pudo cargar la caja' : caja ? `Fondo ${money(caja.aperturaInicial)} · Ingresos ${money(ingresos)} · Egresos ${money(egresos)}` : 'La caja del turno aún no está abierta'}
+          />
         </section>
 
         <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
@@ -102,12 +117,12 @@ export default function CajeroResumenScreen() {
                 <InfoRow label="Ingresos registrados" value={money(ingresos)} />
                 <InfoRow label="Egresos registrados" value={money(egresos)} />
                 <InfoRow label="Total registrado" value={money(totalRegistrado)} strong />
-                <div style={{ fontSize: 12, color: '#d8c7b4' }}>Abierta por {caja.abiertaPor ?? 'â€”'} Â· {new Date(caja.abiertaAt).toLocaleString('es-EC')}</div>
+                <div style={{ fontSize: 12, color: '#d8c7b4' }}>Abierta por {caja.abiertaPor ?? '—'} · {new Date(caja.abiertaAt).toLocaleString('es-EC')}</div>
                 <button className="btn-yellow" style={{ marginTop: 6, minHeight: 42 }} onClick={() => router.push('/cajero/turno')}>Gestionar caja</button>
               </div>
             ) : (
               <div style={{ display: 'grid', gap: 12 }}>
-                <p style={{ margin: 0, color: '#d8c7b4' }}>La caja del turno aÃºn no estÃ¡ abierta. Abre caja para registrar movimientos y cobros del turno.</p>
+                <p style={{ margin: 0, color: '#d8c7b4' }}>La caja del turno aún no está abierta. Abre caja para registrar movimientos y cobros del turno.</p>
                 <button className="btn-yellow" style={{ minHeight: 42 }} onClick={() => router.push('/cajero/turno')}>Ir a caja del turno</button>
               </div>
             )}

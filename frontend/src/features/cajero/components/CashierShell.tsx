@@ -22,12 +22,14 @@ export default function CashierShell({
   lastUpdatedAt,
   isFetching,
   isError,
+  isOffline,
   connectionLabel,
 }: {
   children: React.ReactNode
   lastUpdatedAt?: number
   isFetching?: boolean
   isError?: boolean
+  isOffline?: boolean
   connectionLabel?: string
 }) {
   const router = useRouter()
@@ -63,7 +65,15 @@ export default function CashierShell({
   }
 
   const lastUpdated = lastUpdatedAt ? new Date(lastUpdatedAt) : null
-  const connectionOk = !isError
+  const connectionState: 'offline' | 'partial' | 'updating' | 'ok' | 'connecting' =
+    isOffline ? 'offline' : isError ? 'partial' : isFetching ? 'updating' : lastUpdatedAt ? 'ok' : 'connecting'
+  const connectionUi = {
+    offline: { label: 'Sin conexión', title: 'No se pudo establecer comunicación con el servidor', bg: 'rgba(217,75,75,.12)', color: '#b33a3a', border: 'rgba(217,75,75,.25)', Icon: WifiOff },
+    partial: { label: 'Servicio parcial', title: 'Algunas consultas no están disponibles', bg: 'rgba(245,167,25,.14)', color: '#92400E', border: 'rgba(245,167,25,.28)', Icon: Wifi },
+    updating: { label: 'Actualizando', title: 'Actualizando información', bg: 'rgba(41,112,75,.12)', color: '#1f7a4d', border: 'rgba(41,112,75,.25)', Icon: Wifi },
+    ok: { label: 'Conectado', title: 'Conexión activa', bg: 'rgba(41,112,75,.12)', color: '#1f7a4d', border: 'rgba(41,112,75,.25)', Icon: Wifi },
+    connecting: { label: 'Conectando', title: 'Comprobando conexión', bg: 'rgba(102,88,75,.12)', color: '#66584B', border: 'rgba(102,88,75,.25)', Icon: Wifi },
+  }[connectionState]
 
   return (
     <div className="cashier-root" data-collapsed={collapsed} style={{ minHeight: '100dvh', display: 'flex' }}>
@@ -163,9 +173,9 @@ export default function CashierShell({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            <div className="c-pill" title={connectionOk ? 'Conexión activa' : 'Error de conexión'} style={{ background: connectionOk ? 'rgba(41,112,75,.12)' : 'rgba(217,75,75,.12)', color: connectionOk ? '#1f7a4d' : '#b33a3a', border: `1px solid ${connectionOk ? 'rgba(41,112,75,.25)' : 'rgba(217,75,75,.25)'}` }}>
-              {connectionOk ? <Wifi size={14} /> : <WifiOff size={14} />}
-              {connectionOk ? (isFetching ? 'Actualizando' : 'Conectado') : 'Sin conexión'}
+            <div className="c-pill" title={connectionUi.title} style={{ background: connectionUi.bg, color: connectionUi.color, border: `1px solid ${connectionUi.border}` }}>
+              <connectionUi.Icon size={14} />
+              {connectionUi.label}
             </div>
             <div className="c-pill" style={{ background: '#fffaf2', color: '#3d332b', border: '1px solid #d8c7b4' }}>
               <Clock3 size={14} />
