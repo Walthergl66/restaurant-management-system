@@ -1067,8 +1067,54 @@ body {
   --c-green: #29704B;
   --c-red: #d94b4b;
   --c-border: #d8c7b4;
+  /* Light-theme overrides for wrapped admin components inside cashier */
+  --bg: #F3EBDD;
+  --surface: #fffaf2;
+  --surface-2: #f3e8d8;
+  --surface-3: #eadcc9;
+  --border: #d8c7b4;
+  --text: #191715;
+  --muted: #6f6257;
+  --dim: #8a7b6e;
+  --background: #F3EBDD;
+  --foreground: #191715;
+  --card: #fffaf2;
+  --card-foreground: #191715;
+  --popover: #fffaf2;
+  --popover-foreground: #191715;
+  --secondary: #f3e8d8;
+  --secondary-foreground: #191715;
+  --muted-foreground: #6f6257;
+  --accent: #eadcc9;
+  --accent-foreground: #191715;
+  --input: #fffaf2;
+  --ring: #FFB020;
+  --sidebar: #191715;
+  --sidebar-foreground: #efe3d2;
   background: var(--c-cream);
   color: var(--c-ink);
+}
+.cashier-root aside {
+  --bg: #191715;
+  --surface: #191715;
+  --surface-2: #2a2521;
+  --surface-3: #35302b;
+  --border: #2f2923;
+  --text: #efe3d2;
+  --muted: #b8ab9c;
+  --dim: #8a7b6e;
+  --background: #191715;
+  --foreground: #efe3d2;
+  --card: #191715;
+  --card-foreground: #efe3d2;
+  --popover: #2a2521;
+  --popover-foreground: #efe3d2;
+  --input: #2a2521;
+  --accent: #2a2521;
+  --accent-foreground: #efe3d2;
+  --secondary: #2a2521;
+  --secondary-foreground: #efe3d2;
+  --muted-foreground: #b8ab9c;
 }
 .cashier-root .c-btn {
   border: 1px solid #3a332c; background: #2a2521; color: #f4eadf; border-radius: 10px;
