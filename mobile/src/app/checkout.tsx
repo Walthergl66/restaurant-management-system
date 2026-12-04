@@ -575,7 +575,7 @@ export default function CheckoutScreen() {
               </>
             )}
 
-            {error && (
+            {!!error && (
               <View style={styles.errorContainer}>
                 <Ionicons name="alert-circle" size={16} color={colors.error} />
                 <Text style={styles.errorText}>{error}</Text>
