@@ -28,7 +28,7 @@ export default function MenuScreen() {
   const filtered = selectedCategory === null ? productos : menu?.categorias.find(c => c.id === selectedCategory)?.productos ?? [];
   const destacado = selectedCategory === null ? (productos.find(p => p.imagenUrl) ?? productos[0]) : undefined;
   const grid = destacado ? filtered.filter(p => p.id !== destacado.id) : filtered;
-  const open = (producto: ProductoMenu) => router.push(`/product/${producto.id}`);
+  const open = (producto: ProductoMenu) => router.push(`/producto/${producto.id}`);
   return <View style={[styles.screen, { paddingTop: insets.top }]}>
     <ClientHeader showLogo />
     {loading ? <View style={styles.center}><ActivityIndicator size="large" color="#FFA000" /></View> : error ? <View style={styles.center}><Text style={styles.error}>{error}</Text><Pressable accessibilityRole="button" onPress={() => { setLoading(true); void loadMenu(); }} style={styles.retry}><Text style={styles.buttonText}>Reintentar</Text></Pressable></View> :
