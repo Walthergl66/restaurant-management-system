@@ -49,6 +49,8 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
   const [calculandoRuta, setCalculandoRuta] = useState(false);
   const [errorRuta, setErrorRuta] = useState<string | null>(null);
   const [cargandoCobertura, setCargandoCobertura] = useState(false);
+  const [errorCobertura, setErrorCobertura] = useState(false);
+  const [intentoCobertura, setIntentoCobertura] = useState(0);
   const pendienteRef = useRef<Coordenada | null>(valor);
 
   const actualizarPendiente = useCallback((coord: Coordenada | null) => {
@@ -143,18 +145,20 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
     if (!pendiente) {
       setCobertura(null);
       setCargandoCobertura(false);
+      setErrorCobertura(false);
       return;
     }
     let cancelado = false;
     setCargandoCobertura(true);
+    setErrorCobertura(false);
     const timer = setTimeout(() => {
       pedidosService
         .evaluarCobertura(pendiente.latitude, pendiente.longitude)
         .then(c => {
-          if (!cancelado) setCobertura(c);
+          if (!cancelado) { setCobertura(c); setErrorCobertura(false); }
         })
         .catch(() => {
-          if (!cancelado) setCobertura(null);
+          if (!cancelado) { setCobertura(null); setErrorCobertura(true); }
         })
         .finally(() => {
           if (!cancelado) setCargandoCobertura(false);
@@ -164,7 +168,7 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
       cancelado = true;
       clearTimeout(timer);
     };
-  }, [pendiente]);
+  }, [pendiente, intentoCobertura]);
 
   const mensaje = mensajeCobertura(cobertura, cargandoCobertura);
   const puedeConfirmar = !!pendiente && !cargandoCobertura && puedeConfirmarPunto(cobertura);
@@ -363,13 +367,20 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
         </Text>
       )}
 
-      {mensaje && (
-        <Text
-          style={[styles.cobertura, mensaje.tipo === 'fuera' && styles.coberturaFuera]}
-          accessibilityLiveRegion="polite"
-        >
-          {mensaje.texto}
-        </Text>
+      {(mensaje || errorCobertura) && (
+        <View style={{ gap: 6 }}>
+          <Text
+            style={[styles.cobertura, (mensaje?.tipo === 'fuera' || errorCobertura) && styles.coberturaFuera]}
+            accessibilityLiveRegion="polite"
+          >
+            {errorCobertura ? 'No pudimos verificar la cobertura. Comprueba tu conexión.' : mensaje?.texto}
+          </Text>
+          {errorCobertura && !cargandoCobertura && (
+            <TouchableOpacity onPress={() => setIntentoCobertura(n => n + 1)}>
+              <Text style={{ color: colors.neonOrange, fontSize: 12, fontWeight: '600', paddingHorizontal: 2 }}>Reintentar verificación</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       )}
 
       {pendiente && (

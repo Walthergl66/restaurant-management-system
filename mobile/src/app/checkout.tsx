@@ -96,22 +96,26 @@ export default function CheckoutScreen() {
       ? { radioKm: condiciones.radioKm, origen: { latitude: condiciones.origenLat, longitude: condiciones.origenLng } }
       : null;
 
+  const [errorCobertura, setErrorCobertura] = useState(false);
+  const [intentoCobertura, setIntentoCobertura] = useState(0);
   useEffect(() => {
     if (!ubicacion) {
       setCobertura(null);
       setCargandoCobertura(false);
+      setErrorCobertura(false);
       return;
     }
     let cancelado = false;
     setCargandoCobertura(true);
+    setErrorCobertura(false);
     const timer = setTimeout(() => {
       pedidosService.evaluarCobertura(ubicacion.latitude, ubicacion.longitude)
-        .then(c => { if (!cancelado) setCobertura(c); })
-        .catch(() => { if (!cancelado) setCobertura(null); })
+        .then(c => { if (!cancelado) { setCobertura(c); setErrorCobertura(false); } })
+        .catch(() => { if (!cancelado) { setCobertura(null); setErrorCobertura(true); } })
         .finally(() => { if (!cancelado) setCargandoCobertura(false); });
     }, 250);
     return () => { cancelado = true; clearTimeout(timer); };
-  }, [ubicacion]);
+  }, [ubicacion, intentoCobertura]);
 
   const domicilioDisponible = cobertura?.available === true;
   useEffect(() => {
@@ -365,17 +369,26 @@ export default function CheckoutScreen() {
                   {!domicilioDisponible && (
                     <View style={styles.coverageNote}>
                       <Ionicons name="location-outline" size={16} color={colors.textMuted} />
-                      <Text style={styles.coverageNoteText}>
-                        {cargandoCobertura
-                          ? 'Verificando cobertura…'
-                          : cobertura?.reason === 'OUTSIDE_COVERAGE'
-                            ? 'Por el momento, no realizamos entregas a esta dirección. Puedes seleccionar otra dirección o retirar tu pedido.'
-                            : cobertura?.reason === 'DELIVERY_DISABLED' || condiciones?.tipoCobertura === 'DESACTIVADA'
-                              ? 'Las entregas a domicilio están desactivadas por el momento. Puedes retirar tu pedido en el local.'
-                              : cobertura?.reason === 'COVERAGE_NOT_CONFIGURED' || condiciones?.tipoCobertura === 'NO_CONFIGURADA'
-                                ? 'La cobertura a domicilio no está configurada por el momento. Puedes retirar tu pedido en el local.'
-                                : 'Selecciona una dirección para verificar si podemos entregarte a domicilio.'}
-                      </Text>
+                      <View style={{ flex: 1, gap: 6 }}>
+                        <Text style={styles.coverageNoteText}>
+                          {cargandoCobertura
+                            ? 'Verificando cobertura…'
+                            : errorCobertura
+                              ? 'No pudimos verificar la cobertura. Comprueba tu conexión e inténtalo de nuevo.'
+                              : cobertura?.reason === 'OUTSIDE_COVERAGE'
+                                ? 'Por el momento, no realizamos entregas a esta dirección. Puedes seleccionar otra dirección o retirar tu pedido.'
+                                : cobertura?.reason === 'DELIVERY_DISABLED' || condiciones?.tipoCobertura === 'DESACTIVADA'
+                                  ? 'Las entregas a domicilio están desactivadas por el momento. Puedes retirar tu pedido en el local.'
+                                  : cobertura?.reason === 'COVERAGE_NOT_CONFIGURED' || condiciones?.tipoCobertura === 'NO_CONFIGURADA'
+                                    ? 'La cobertura a domicilio no está configurada por el momento. Puedes retirar tu pedido en el local.'
+                                    : 'Selecciona una dirección para verificar si podemos entregarte a domicilio.'}
+                        </Text>
+                        {errorCobertura && !cargandoCobertura && (
+                          <TouchableOpacity onPress={() => setIntentoCobertura(n => n + 1)}>
+                            <Text style={{ color: colors.neonOrange, fontSize: 12, fontWeight: '600' }}>Reintentar</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
                     </View>
                   )}
                 </View>                {(esDomicilio || (!domicilioDisponible && condiciones?.tipoCobertura !== 'DESACTIVADA')) ? (
