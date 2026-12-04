@@ -36,6 +36,7 @@ import com.restaurante.clientes.web.NuevaDireccionClienteRequest;
 import com.restaurante.shared.domain.Money;
 import com.restaurante.shared.pagos.MetodosPagoHabilitados;
 import com.restaurante.shared.domain.exception.BusinessRuleException;
+import com.restaurante.shared.domain.exception.CoberturaDomicilioException;
 import com.restaurante.shared.domain.exception.ConflictException;
 import com.restaurante.shared.domain.exception.NotFoundException;
 import com.restaurante.shared.outbox.EventoOutbox;
@@ -105,12 +106,8 @@ public class ClientesService implements Clientes {
      */
     private void validarCobertura(BigDecimal lat, BigDecimal lng) {
         CoberturaDomicilio.EvaluacionCobertura evaluacion = coberturaDomicilio.evaluar(lat, lng);
-        if (evaluacion.sinPunto()) {
-            throw new BusinessRuleException("Marca tu ubicación en el mapa para verificar la zona de entrega");
-        }
-        if (!evaluacion.dentro()) {
-            throw new BusinessRuleException("Tu dirección está fuera de la zona de entrega (máximo "
-                    + evaluacion.radioKm().stripTrailingZeros().toPlainString() + " km)");
+        if (!evaluacion.available()) {
+            throw new CoberturaDomicilioException(evaluacion.reason(), evaluacion.message());
         }
     }
 
@@ -309,6 +306,9 @@ public class ClientesService implements Clientes {
         }
         if (!pedido.getIdempotencyKey().equals(clave)) {
             throw new ConflictException("Clave distinta (RF-41)");
+        }
+        if ("DOMICILIO".equals(pedido.getMetodoEntrega())) {
+            validarCobertura(pedido.getLat(), pedido.getLng());
         }
         pedido.confirmar(clave, recargoDomicilio());
         pedidoRepository.save(pedido);
