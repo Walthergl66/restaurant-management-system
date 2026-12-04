@@ -1,7 +1,7 @@
 /**
  * Estación Burger — Selector de ubicación del checkout
  *
- * Mapa Mapbox GL dentro de WebView, compatible con Expo Go.
+ * Mapa Leaflet 2D dentro de WebView, compatible con Expo Go.
  * El punto solo se confirma cuando el usuario pulsa "Confirmar ubicación".
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/Input';
 import { pedidosService } from '@/features/pedidos';
 import type { CandidatoDireccion, CoberturaPunto, RutaPreviaEntrega } from '@/features/pedidos';
 import { mensajeCobertura, puedeConfirmarPunto } from './cobertura';
-import { crearMapaHtml } from './mapboxHtml';
+import { crearMapaHtml } from './leafletMapHtml';
 import { useUbicacionActual, type Coordenada } from './useUbicacionActual';
 
 interface SelectorUbicacionProps {
@@ -48,7 +48,6 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
   const [ruta, setRuta] = useState<RutaPreviaEntrega | null>(null);
   const [calculandoRuta, setCalculandoRuta] = useState(false);
   const [errorRuta, setErrorRuta] = useState<string | null>(null);
-  const [vista3d, setVista3d] = useState(true);
   const pendienteRef = useRef<Coordenada | null>(valor);
 
   const actualizarPendiente = useCallback((coord: Coordenada | null) => {
@@ -67,7 +66,7 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
 
   const centrar = useCallback((coord: Coordenada) => {
     webViewRef.current?.injectJavaScript(
-      `if (window.mapa) { window.mapa.flyTo({ center: [${coord.longitude}, ${coord.latitude}], zoom: 16, duration: 500 }); } true;`
+      `if (window.centrarMapa) { window.centrarMapa(${coord.latitude}, ${coord.longitude}); } true;`
     );
   }, []);
 
@@ -81,13 +80,6 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
       `if (window.limpiarRuta) { window.limpiarRuta(); } if (window.fijarMarcador) { window.fijarMarcador(${coord.latitude}, ${coord.longitude}); } true;`
     );
   }, [actualizarPendiente]);
-
-  const cambiarVista = useCallback((activar3d: boolean) => {
-    setVista3d(activar3d);
-    webViewRef.current?.injectJavaScript(
-      `if (window.cambiarVista3d) { window.cambiarVista3d(${activar3d}); } true;`
-    );
-  }, []);
 
   const calcularRuta = useCallback(async () => {
     if (!pendiente || !puedeConfirmarPunto(cobertura)) return;
@@ -183,11 +175,7 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
     return () => clearTimeout(timer);
   }, [texto, buscar]);
 
-  const token =
-    Constants.expoConfig?.extra?.mapboxToken ??
-    process.env.EXPO_PUBLIC_MAPBOX_TOKEN ??
-    '';
-
+  const token = Constants.expoConfig?.extra?.mapboxToken ?? process.env.EXPO_PUBLIC_MAPBOX_TOKEN ?? '';
   const html = crearMapaHtml({
     token,
     initial: valor ?? CENTRO_INICIAL,
@@ -215,7 +203,9 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
         setCargado(true);
       } else if (data.type === 'map-error') {
         setCargado(true);
-        setErrorBusqueda('No se pudo cargar el mapa. Verifica la conexión y el token de Mapbox.');
+        setErrorBusqueda('No se pudo abrir el mapa base. Aún puedes buscar una dirección o usar tu ubicación.');
+      } else if (data.type === 'tiles-unavailable') {
+        setErrorBusqueda('No hay conexión con el mapa base. Puedes seguir con la dirección o usar tu ubicación.');
       }
     } catch {
       // Ignorar mensajes malformados.
@@ -286,7 +276,7 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
           onMessage={onMessage}
           onError={() => {
             setCargado(true);
-            setErrorBusqueda('No se pudo cargar el mapa. Verifica la conexión y el token de Mapbox.');
+            setErrorBusqueda('No se pudo abrir el mapa base. Aún puedes buscar una dirección o usar tu ubicación.');
           }}
         />
         {!cargado && (
@@ -296,6 +286,10 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
           </View>
         )}
         <View style={styles.controlesMapa}>
+          <View style={styles.mapaEtiqueta}>
+            <View style={styles.mapaIndicador} />
+            <Text style={styles.mapaEtiquetaTexto}>Mapa de entrega · 2D</Text>
+          </View>
           <TouchableOpacity
             style={styles.controlMapa}
             disabled={!cargado}
@@ -304,21 +298,6 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
           >
             <Ionicons name="navigate-outline" size={18} color={colors.textPrimary} />
           </TouchableOpacity>
-          <View style={styles.selectorVista}>
-            {[false, true].map(es3d => (
-              <TouchableOpacity
-                key={es3d ? '3d' : '2d'}
-                disabled={!cargado}
-                onPress={() => cambiarVista(es3d)}
-                style={[styles.selectorVistaOpcion, vista3d === es3d && styles.selectorVistaActiva]}
-                accessibilityState={{ selected: vista3d === es3d }}
-              >
-                <Text style={[styles.selectorVistaTexto, vista3d === es3d && styles.selectorVistaTextoActivo]}>
-                  {es3d ? '3D' : '2D'}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
         </View>
         {ruta && (
           <View pointerEvents="none" style={styles.resumenRutaMapa}>
@@ -448,12 +427,10 @@ const styles = StyleSheet.create({
   mapaCargando: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#202022' },
   mapaCargandoText: { color: colors.textPrimary, fontSize: 12, fontWeight: '600' },
   controlesMapa: { position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  mapaEtiqueta: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 11, paddingVertical: 9, borderRadius: 14, backgroundColor: 'rgba(29,28,27,.94)', borderWidth: 1, borderColor: 'rgba(248,238,226,.16)' },
+  mapaIndicador: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.neonOrange },
+  mapaEtiquetaTexto: { color: colors.textPrimary, fontSize: 12, fontWeight: '700' },
   controlMapa: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(29,28,27,.92)', borderWidth: 1, borderColor: 'rgba(248,238,226,.18)' },
-  selectorVista: { flexDirection: 'row', borderRadius: 14, padding: 3, backgroundColor: 'rgba(29,28,27,.92)', borderWidth: 1, borderColor: 'rgba(248,238,226,.18)' },
-  selectorVistaOpcion: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 11, minWidth: 40, alignItems: 'center' },
-  selectorVistaActiva: { backgroundColor: colors.neonOrange },
-  selectorVistaTexto: { color: colors.textPrimary, fontSize: 12, fontWeight: '700' },
-  selectorVistaTextoActivo: { color: colors.background },
   resumenRutaMapa: { position: 'absolute', left: 10, right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 14, backgroundColor: 'rgba(29,28,27,.94)', borderWidth: 1, borderColor: 'rgba(248,238,226,.16)' },
   puntoRuta: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.neonOrange },
   resumenRutaTexto: { flex: 1, color: colors.surface, fontSize: 13, fontWeight: '600' },
