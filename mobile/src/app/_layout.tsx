@@ -78,6 +78,7 @@ function RootNavigator() {
       <Stack.Screen name="registro" options={{ headerShown: false }} />
       <Stack.Screen name="verificar" options={{ headerShown: false }} />
       <Stack.Screen name="recuperar" options={{ headerShown: false }} />
+      <Stack.Screen name="producto/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="product/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="pedido/[codigo]" options={{ headerShown: false }} />
       <Stack.Screen name="direcciones" options={{ headerShown: false }} />
