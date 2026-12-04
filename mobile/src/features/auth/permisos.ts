@@ -10,10 +10,9 @@ export function puedeAtenderMesas(usuario: UsuarioInfo | null): boolean {
 }
 
 /**
- * Política de acceso a la sección de reparto (app del repartidor). Se resuelve
- * por PERMISO: solo el repartidor HABILITADO tiene `delivery:mis-entregas`
- * operativo (el backend separa el rol del estado operativo y valida todo). Un
- * DELIVERY no habilitado no llega aquí.
+ * Política de permisos para operar en reparto. El rol DELIVERY puede abrir la
+ * sección para ver su estado; este permiso habilita las operaciones y el
+ * backend comprueba además si el repartidor está habilitado.
  */
 export function puedeRepartir(usuario: UsuarioInfo | null): boolean {
   return !!usuario && !!usuario.permisos?.includes('delivery:mis-entregas');
