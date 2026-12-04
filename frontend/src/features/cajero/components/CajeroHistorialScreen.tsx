@@ -156,7 +156,7 @@ export default function CajeroHistorialScreen() {
   )
 }
 
-function PedidosTab({ q, rows }: { q: any; rows: any[] }) {
+function PedidosTab({ q, rows }: { q: { isLoading: boolean; isError: boolean; refetch: () => void }; rows: Array<{ codigo: string; createdAt?: string; mesaId?: number | null; estado: string; total: number }> }) {
   if (q.isLoading) return <CashierLoadingState label="Cargando pedidos..." />
   if (q.isError) return <CashierErrorState title="No pudimos cargar el historial de pedidos" message="Intenta actualizar nuevamente." onRetry={() => q.refetch()} retryLabel="Volver a intentar" />
   if (rows.length === 0) return <CashierEmptyState title="No hay pedidos en el período seleccionado" description="Ajusta los filtros para consultar otro período." />
@@ -167,7 +167,7 @@ function PedidosTab({ q, rows }: { q: any; rows: any[] }) {
   )
 }
 
-function ComandasTab({ q, rows, puedeReimprimir, onReimprimir, reimprimiendoId }: { q: any; rows: ComandaResponse[]; puedeReimprimir: boolean; onReimprimir: (id: number) => void; reimprimiendoId: number | null }) {
+function ComandasTab({ q, rows, puedeReimprimir, onReimprimir, reimprimiendoId }: { q: { isLoading: boolean; isError: boolean; refetch: () => void }; rows: ComandaResponse[]; puedeReimprimir: boolean; onReimprimir: (id: number) => void; reimprimiendoId: number | null }) {
   if (q.isLoading) return <CashierLoadingState label="Cargando comandas..." />
   if (q.isError) return <CashierErrorState title="No pudimos cargar el historial de comandas" message="Intenta actualizar nuevamente." onRetry={() => q.refetch()} retryLabel="Volver a intentar" />
   if (rows.length === 0) return <CashierEmptyState title="No hay comandas en el período seleccionado" description="Ajusta los filtros para consultar otro período." />
@@ -188,7 +188,7 @@ function ComandasTab({ q, rows, puedeReimprimir, onReimprimir, reimprimiendoId }
   )
 }
 
-function CuentasTab({ q, rows }: { q: any; rows: any[] }) {
+function CuentasTab({ q, rows }: { q: { isLoading: boolean; isError: boolean; refetch: () => void }; rows: Array<{ id: number; numeroMesa: number; estado: string; total: number; createdAt?: string; updatedAt?: string }> }) {
   if (q.isLoading) return <CashierLoadingState label="Cargando cuentas..." />
   if (q.isError) return <CashierErrorState title="No pudimos cargar el historial de cuentas" message="Intenta actualizar nuevamente." onRetry={() => q.refetch()} retryLabel="Volver a intentar" />
   if (rows.length === 0) return <CashierEmptyState title="No hay cuentas en el período seleccionado" description="Ajusta los filtros para consultar otro período." />
