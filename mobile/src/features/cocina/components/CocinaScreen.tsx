@@ -4,6 +4,7 @@ import { mostrarDialogo } from '@/components/ui/dialogo';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ChipTabs } from '@/components/ChipTabs';
+import { OperacionHeader } from '@/components/ui/OperacionHeader';
 import { PerfilSheet } from '@/features/auth';
 import { useSondeo } from '@/shared/hooks/useSondeo';
 import { colors } from '@/theme/colors';
@@ -98,18 +99,19 @@ export default function CocinaScreen({ conPerfil = false }: CocinaScreenProps) {
   const visibles = grupos[estado];
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
-      <View style={styles.header}>
-        {conPerfil ? (
-          <TouchableOpacity onPress={() => setPerfilVisible(true)} accessibilityLabel="Abrir perfil" style={styles.lateral}>
-            <Ionicons name="person-circle-outline" size={30} color={colors.textPrimary} />
+    <View style={[styles.screen, { paddingTop: insets.top + 8 }, !conPerfil && styles.screenMesero]}>
+      <OperacionHeader
+        icon="fast-food-outline"
+        title="Cocina"
+        subtitle="Pedidos en preparación"
+        badge={!conPerfil && grupos.PENDIENTE.length > 0 ? `${grupos.PENDIENTE.length} pendientes` : undefined}
+        badgeTone="pink"
+        right={conPerfil ? (
+          <TouchableOpacity onPress={() => setPerfilVisible(true)} accessibilityRole="button" accessibilityLabel="Abrir perfil" style={styles.perfil}>
+            <Ionicons name="person-circle-outline" size={29} color={colors.textPrimary} />
           </TouchableOpacity>
-        ) : (
-          <View style={styles.lateral} />
-        )}
-        <Text style={styles.title}>Cocina</Text>
-        <View style={styles.lateral} />
-      </View>
+        ) : undefined}
+      />
 
       <FiltroAreas areas={areas} seleccionada={areaId} onSelect={cambiarArea} />
       <ChipTabs<EstadoComanda>
@@ -164,9 +166,16 @@ export default function CocinaScreen({ conPerfil = false }: CocinaScreenProps) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 4 },
-  lateral: { width: 42, alignItems: 'center', padding: 4 },
-  title: { flex: 1, color: colors.textPrimary, fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  screenMesero: { backgroundColor: colors.waiterBackground },
+  perfil: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(248, 238, 226, 0.24)',
+  },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   vacio: { color: colors.textMuted, textAlign: 'center', padding: 32, fontSize: 14 },
   errorBox: {
