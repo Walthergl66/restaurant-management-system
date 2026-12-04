@@ -769,6 +769,23 @@ const styles = StyleSheet.create({
   editDelivery: { alignItems: 'flex-start', marginTop: 3, paddingVertical: 4 },
   secureNote: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 2, marginTop: -4, marginBottom: 15 },
   secureNoteText: { color: '#aaa39c', fontSize: 12, lineHeight: 17, flex: 1 },
+  coverageNote: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.surfaceBorder,
+  },
+  coverageNoteText: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    lineHeight: 18,
+    flex: 1,
+  },
   opcionesRow: {
     flexDirection: 'row',
     gap: 8,
