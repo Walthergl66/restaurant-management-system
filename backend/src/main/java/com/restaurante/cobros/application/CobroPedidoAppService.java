@@ -168,14 +168,23 @@ public class CobroPedidoAppService implements EstadoCobroPedido, CobrosPedidoApp
     public void registrarCobroContraEntrega(Long pedidoClienteId, Long repartidorId, String repartidorUsername) {
         PedidoCobroSPI pedido = clientes.datosCobroPorId(pedidoClienteId)
                 .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + pedidoClienteId));
-        if (!"DOMICILIO".equals(pedido.metodoEntrega()) || !"EFECTIVO".equals(pedido.metodoPago())
-                || cobros.findByPedidoClienteId(pedidoClienteId).isPresent()) {
+        if (!"DOMICILIO".equals(pedido.metodoEntrega()) || !"EFECTIVO".equals(pedido.metodoPago())) {
             return;
         }
-        CobroPedidoApp cobro = cobros.save(CobroPedidoApp.contraEntrega(
-                pedidoClienteId, Money.of(pedido.total()), repartidorId, repartidorUsername));
-        auditar("COBRO_CONTRA_ENTREGA", cobro, Map.of("codigo", pedido.codigo(), "monto", pedido.total().toPlainString(),
-                "repartidor", repartidorUsername));
+        if (cobros.findByPedidoClienteId(pedidoClienteId).isPresent()) {
+            return;
+        }
+        try {
+            CobroPedidoApp cobro = cobros.saveAndFlush(CobroPedidoApp.contraEntrega(
+                    pedidoClienteId, Money.of(pedido.total()), repartidorId, repartidorUsername));
+            auditar("COBRO_CONTRA_ENTREGA", cobro, Map.of("codigo", pedido.codigo(), "monto", pedido.total().toPlainString(),
+                    "repartidor", repartidorUsername));
+        } catch (DataIntegrityViolationException e) {
+            // Idempotencia ante carrera: si ya existe cobro para el pedido, no duplicar ni fallar.
+            if (cobros.findByPedidoClienteId(pedidoClienteId).isEmpty()) {
+                throw e;
+            }
+        }
     }
 
     @Override
