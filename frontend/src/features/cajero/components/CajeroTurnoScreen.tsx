@@ -9,11 +9,27 @@ import CashierCard from '@/features/cajero/ui/CashierCard'
 import CashierPageHeader from '@/features/cajero/ui/CashierPageHeader'
 import { CashierEmptyState, CashierErrorState, CashierLoadingState } from '@/features/cajero/ui/CashierState'
 import { fmt, isNetworkError } from '@/shared/lib/utils'
-import { useCajaAbierta, useHistorialCajas, useMovimientos } from '@/features/caja/hooks'
+import { useCajaAbierta, useFondoSugerido, useHistorialCajas, useMovimientos } from '@/features/caja/hooks'
 import AperturaModal from '@/features/caja/components/AperturaModal'
 import CierreModal from '@/features/caja/components/CierreModal'
 import EgresoModal from '@/features/caja/components/EgresoModal'
 import IngresoModal from '@/features/caja/components/IngresoModal'
+
+function origenFondoLabel(origen?: string | null) {
+  if (origen === 'TURNO_ANTERIOR') return 'Fondo restante del turno anterior'
+  if (origen === 'PREDETERMINADO') return 'Fondo predeterminado configurado'
+  if (origen === 'MANUAL') return 'Ingreso manual'
+  return '?'
+}
+
+function CardHeading({ title, subtitle }: { title: string; subtitle?: string }) {
+  return (
+    <div style={{ padding: '18px 20px 0' }}>
+      <div style={{ fontSize: 16, fontWeight: 800, color: '#211A14' }}>{title}</div>
+      {subtitle && <div style={{ marginTop: 2, fontSize: 13, color: '#66584B' }}>{subtitle}</div>}
+    </div>
+  )
+}
 
 export default function CajeroTurnoScreen() {
   const [showApertura, setShowApertura] = useState(false)
@@ -21,129 +37,135 @@ export default function CajeroTurnoScreen() {
   const [showEgreso, setShowEgreso] = useState(false)
   const [showIngreso, setShowIngreso] = useState(false)
 
-  const cajaQuery = useCajaAbierta()
-  const historialQuery = useHistorialCajas()
-  const caja = cajaQuery.data ?? null
-  const movimientosQuery = useMovimientos(caja?.id)
-  const movimientos = movimientosQuery.data ?? []
-  const historial = historialQuery.data ?? []
-  const ingresos = movimientos.filter((m) => m.tipo === 'INGRESO').reduce((a, m) => a + Number(m.monto || 0), 0)
-  const egresos = movimientos.filter((m) => m.tipo === 'EGRESO').reduce((a, m) => a + Number(m.monto || 0), 0)
-  const efectivoEsperado = Number(caja?.aperturaInicial ?? 0) + ingresos - egresos
-  const lastUpdatedAt = Math.max(cajaQuery.dataUpdatedAt || 0, historialQuery.dataUpdatedAt || 0, movimientosQuery.dataUpdatedAt || 0) || undefined
+  const { data: caja, isLoading: loadingCaja, isError: cajaError, refetch: refetchCaja } = useCajaAbierta()
+  const { data: movs, isLoading: loadingMovs, isError: movsError, refetch: refetchMovs } = useMovimientos(caja?.id)
+  const { data: historial, isLoading: loadingHist, isError: histError, refetch: refetchHist } = useHistorialCajas()
+  const { data: fondoSugerido } = useFondoSugerido(!caja && !loadingCaja)
+
+  const ingresos = movs?.filter((m) => m.tipo === 'INGRESO').reduce((s, m) => s + m.monto, 0) ?? 0
+  const egresos = movs?.filter((m) => m.tipo === 'EGRESO').reduce((s, m) => s + m.monto, 0) ?? 0
+  const esperado = (caja?.aperturaInicial ?? 0) + ingresos - egresos
+  const ultimoCerrado = historial?.find((c) => c.estado === 'CERRADA')
 
   return (
-    <CashierShell isFetching={cajaQuery.isFetching || historialQuery.isFetching || movimientosQuery.isFetching} isError={cajaQuery.isError || historialQuery.isError} isOffline={isNetworkError(cajaQuery.error) || isNetworkError(historialQuery.error)} lastUpdatedAt={lastUpdatedAt}>
-      <div style={{ display: 'grid', gap: 18 }}>
-        <CashierPageHeader
-          title="Caja del turno"
-          subtitle="Apertura, movimientos, arqueo y cierre del turno"
-          action={caja ? (
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button className="c-action-secondary" onClick={() => setShowIngreso(true)}><Plus size={16} /> Registrar ingreso</button>
-              <button className="c-action-secondary" onClick={() => setShowEgreso(true)}><Plus size={16} /> Registrar egreso</button>
-              <button className="c-action-primary" onClick={() => setShowCierre(true)}><Lock size={16} /> Cerrar caja</button>
-            </div>
-          ) : !cajaQuery.isLoading && !cajaQuery.isError ? (
-            <button className="c-action-primary" onClick={() => setShowApertura(true)}><Unlock size={16} /> Abrir caja</button>
-          ) : undefined}
-        />
+    <CashierShell>
+      <div style={{ display: 'grid', gap: 16, padding: 24 }}>
+        <CashierPageHeader title="Caja del turno" subtitle="Abre, controla y cierra el turno con visibilidad clara del efectivo." />
 
-        {cajaQuery.isLoading ? (
-          <CashierCard><CashierLoadingState label="Cargando estado de caja..." /></CashierCard>
-        ) : cajaQuery.isError ? (
-          <CashierCard><CashierErrorState title="No pudimos cargar el estado de la caja" message="Intenta actualizar nuevamente." onRetry={() => cajaQuery.refetch()} retryLabel="Volver a intentar" /></CashierCard>
-        ) : !caja ? (
-          <CashierCard style={{ padding: 28 }}>
-            <div style={{ maxWidth: 560, margin: '0 auto', textAlign: 'center', display: 'grid', gap: 12 }}>
-              <div style={{ width: 64, height: 64, borderRadius: 20, background: '#F3E9DB', display: 'inline-grid', placeItems: 'center', color: '#B45309', margin: '0 auto' }}><Wallet size={30} /></div>
-              <h2 style={{ margin: 0, fontSize: 28, color: '#191715' }}>Tu caja aún no está abierta</h2>
-              <p style={{ margin: 0, color: '#66584B', fontSize: 14 }}>Registra el efectivo inicial disponible antes de comenzar a realizar cobros. El fondo inicial es efectivo físico y no constituye una venta.</p>
-              <div><button className="c-action-primary" onClick={() => setShowApertura(true)}><Unlock size={16} /> Abrir caja</button></div>
-            </div>
-          </CashierCard>
-        ) : (
-          <>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
-              <Metric label="Fondo inicial" value={fmt(caja.aperturaInicial)} />
-              <Metric label="Ingresos registrados" value={fmt(ingresos)} tone="#28734B" />
-              <Metric label="Egresos registrados" value={fmt(egresos)} tone="#B83232" />
-              <Metric label="Efectivo esperado" value={fmt(efectivoEsperado)} tone="#191715" strong />
-            </div>
-
-            <CashierCard style={{ padding: 18, background: '#191715', borderColor: '#3a332c', color: '#F5EDE1' }}>
-              <div style={{ display: 'grid', gap: 6 }}>
-                <div style={{ fontSize: 12, color: '#D8C7B4' }}>Turno abierto</div>
-                <div style={{ fontWeight: 800, fontSize: 20 }}>Caja #{caja.id} · {caja.abiertaPor ?? '—'}</div>
-                <div style={{ fontSize: 13, color: '#D8C7B4' }}>Abierta el {caja.abiertaAt ? format(new Date(caja.abiertaAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</div>
-              </div>
-            </CashierCard>
-
-            <CashierCard style={{ overflow: 'hidden' }}>
-              <div style={{ padding: '16px 18px', borderBottom: '1px solid #DDCDB9' }}>
-                <h2 style={{ margin: 0, fontSize: 22, color: '#191715' }}>Movimientos del turno</h2>
-              </div>
-              {movimientosQuery.isLoading ? <CashierLoadingState label="Cargando movimientos..." />
-                : movimientosQuery.isError ? <CashierErrorState title="No pudimos cargar los movimientos" message="Intenta actualizar nuevamente." onRetry={() => movimientosQuery.refetch()} retryLabel="Volver a intentar" />
-                : movimientos.length === 0 ? <CashierEmptyState title="Sin movimientos registrados" description="Los ingresos y egresos del turno aparecerán aquí." />
-                : (
-                  <div className="table-scroll">
-                    <table className="c-table">
-                      <thead><tr><th>Hora</th><th>Tipo</th><th>Concepto</th><th>Método</th><th>Monto</th></tr></thead>
-                      <tbody>
-                        {movimientos.map((m) => (
-                          <tr key={m.id}>
-                            <td style={{ color: '#66584B' }}>{m.created_at ? format(new Date(m.created_at), 'HH:mm', { locale: es }) : '—'}</td>
-                            <td>
-                              <span className="c-badge" style={{ background: m.tipo === 'INGRESO' ? 'rgba(40,115,75,.14)' : 'rgba(184,50,50,.12)', color: m.tipo === 'INGRESO' ? '#1F7A4D' : '#B83232' }}>
-                                {m.tipo === 'INGRESO' ? <TrendingUp size={12} /> : <TrendingDown size={12} />} {m.tipo}
-                              </span>
-                            </td>
-                            <td style={{ fontWeight: 600 }}>{m.concepto}</td>
-                            <td style={{ color: '#66584B' }}>{m.metodo ?? '—'}</td>
-                            <td style={{ fontWeight: 800, color: m.tipo === 'INGRESO' ? '#1F7A4D' : '#B83232' }}>{m.tipo === 'INGRESO' ? '+' : '-'}{fmt(m.monto)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-            </CashierCard>
-          </>
+        {caja && !loadingCaja && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+            <SummaryCard label="Fondo inicial" value={fmt(caja.aperturaInicial)} icon={<Wallet size={18} />} />
+            <SummaryCard label="Ingresos registrados" value={fmt(ingresos)} icon={<TrendingUp size={18} />} tone="success" />
+            <SummaryCard label="Egresos registrados" value={fmt(egresos)} icon={<TrendingDown size={18} />} tone="danger" />
+            <SummaryCard label="Efectivo esperado" value={fmt(esperado)} icon={<Lock size={18} />} tone="accent" />
+          </div>
         )}
 
-        <CashierCard style={{ overflow: 'hidden' }}>
-          <div style={{ padding: '16px 18px', borderBottom: '1px solid #DDCDB9' }}>
-            <h2 style={{ margin: 0, fontSize: 22, color: '#191715' }}>Historial de cajas</h2>
-          </div>
-          {historialQuery.isLoading ? <CashierLoadingState label="Cargando historial..." />
-            : historialQuery.isError ? <CashierErrorState title="No pudimos cargar el historial de cajas" message="Intenta actualizar nuevamente." onRetry={() => historialQuery.refetch()} retryLabel="Volver a intentar" />
-            : historial.length === 0 ? <CashierEmptyState title="Sin historial de cajas" description="Los cierres de caja aparecerán aquí." />
-            : (
-              <div className="table-scroll">
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+          <CashierCard>
+            <CardHeading title="Estado de caja" subtitle={caja ? 'Turno activo' : 'No hay un turno abierto'} />
+            <div style={{ padding: 20 }}>
+              {loadingCaja && <CashierLoadingState label="Consultando caja..." />}
+              {!loadingCaja && cajaError && <CashierErrorState message={isNetworkError(cajaError) ? 'No se pudo conectar con el servicio de caja.' : 'No se pudo cargar el estado de la caja.'} onRetry={() => { void refetchCaja() }} />}
+              {!loadingCaja && !cajaError && caja && (
+                <div style={{ display: 'grid', gap: 14 }}>
+                  <div className="c-kpi">
+                    <div className="c-kpi-label">Caja abierta</div>
+                    <div className="c-kpi-value" style={{ fontSize: 28 }}>Turno activo</div>
+                    <div className="c-kpi-sub">Abierta por {caja.abiertaPor ?? '?'} ? {format(new Date(caja.abiertaAt), "dd MMM yyyy HH:mm", { locale: es })}</div>
+                    <div className="c-kpi-sub">Fondo inicial confirmado: <strong style={{ color: 'var(--text)' }}>{fmt(caja.aperturaInicial)}</strong>{caja.fondoOrigen ? ` ? ${origenFondoLabel(caja.fondoOrigen)}` : ''}</div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button className="c-action-secondary" onClick={() => setShowIngreso(true)}><Plus size={16} /> Registrar ingreso</button>
+                    <button className="c-action-secondary" onClick={() => setShowEgreso(true)}><Plus size={16} /> Registrar egreso</button>
+                    <button className="c-action-primary" onClick={() => setShowCierre(true)}><Lock size={16} /> Cerrar caja</button>
+                  </div>
+                </div>
+              )}
+              {!loadingCaja && !cajaError && !caja && (
+                <div style={{ display: 'grid', gap: 14 }}>
+                  <div className="c-kpi">
+                    <div className="c-kpi-label">Caja cerrada</div>
+                    <div className="c-kpi-value" style={{ fontSize: 28, color: 'var(--muted)' }}>Sin turno activo</div>
+                    {ultimoCerrado ? (
+                      <div className="c-kpi-sub">?ltimo cierre: {format(new Date(ultimoCerrado.cerradaAt ?? ultimoCerrado.abiertaAt), "dd MMM yyyy HH:mm", { locale: es })}</div>
+                    ) : (
+                      <div className="c-kpi-sub">No hay turnos cerrados registrados.</div>
+                    )}
+                  </div>
+                  {fondoSugerido && (
+                    <div style={{ background: 'rgba(245,167,25,.08)', border: '1px solid rgba(245,167,25,.22)', borderRadius: 12, padding: '12px 14px', display: 'grid', gap: 4 }}>
+                      <div style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 700 }}>FONDO DISPONIBLE PARA PR?XIMA APERTURA</div>
+                      <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--yellow)' }}>{fondoSugerido.montoSugerido != null ? fmt(fondoSugerido.montoSugerido) : '?'}</div>
+                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>{origenFondoLabel(fondoSugerido.origen)}{fondoSugerido.turnoAnteriorId ? ` ? Turno #${fondoSugerido.turnoAnteriorId}` : ''}</div>
+                    </div>
+                  )}
+                  <button className="c-action-primary" onClick={() => setShowApertura(true)}><Unlock size={16} /> Abrir caja</button>
+                </div>
+              )}
+            </div>
+          </CashierCard>
+
+          <CashierCard>
+            <CardHeading title="Movimientos del turno" subtitle={caja ? `Caja #${caja.id}` : 'Abre una caja para registrar movimientos'} />
+            <div style={{ padding: 20 }}>
+              {loadingMovs && <CashierLoadingState label="Cargando movimientos..." />}
+              {!loadingMovs && movsError && <CashierErrorState message={isNetworkError(movsError) ? 'No se pudo conectar para cargar movimientos.' : 'No se pudieron cargar los movimientos.'} onRetry={() => { void refetchMovs() }} />}
+              {!loadingMovs && !movsError && !caja && <CashierEmptyState title="Sin caja activa" description="Los movimientos aparecer?n aqu? cuando abras un turno." />}
+              {!loadingMovs && !movsError && caja && (!movs || movs.length === 0) && <CashierEmptyState title="Sin movimientos" description="Los ingresos y egresos del turno aparecer?n aqu?." />}
+              {!loadingMovs && !movsError && !!movs?.length && (
+                <div style={{ overflowX: 'auto' }}>
+                  <table className="c-table">
+                    <thead><tr><th>Hora</th><th>Concepto</th><th>Tipo</th><th style={{ textAlign: 'right' }}>Monto</th></tr></thead>
+                    <tbody>
+                      {movs.map((m) => (
+                        <tr key={m.id}>
+                          <td style={{ fontSize: 12, color: 'var(--muted)' }}>{format(new Date(m.created_at), 'HH:mm')}</td>
+                          <td>{m.concepto}</td>
+                          <td><span style={{ fontSize: 11, fontWeight: 700, color: m.tipo === 'INGRESO' ? '#1F7A4D' : '#B83232' }}>{m.tipo}</span></td>
+                          <td style={{ textAlign: 'right', fontWeight: 700, color: m.tipo === 'INGRESO' ? '#1F7A4D' : '#B83232' }}>{m.tipo === 'INGRESO' ? '+' : '-'}{fmt(m.monto)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </CashierCard>
+        </div>
+
+        <CashierCard>
+          <CardHeading title="Historial de cajas" subtitle="?ltimos turnos registrados" />
+          <div style={{ padding: 20 }}>
+            {loadingHist && <CashierLoadingState label="Cargando historial..." />}
+            {!loadingHist && histError && <CashierErrorState message={isNetworkError(histError) ? 'No se pudo conectar para cargar el historial.' : 'No se pudo cargar el historial de cajas.'} onRetry={() => { void refetchHist() }} />}
+            {!loadingHist && !histError && !historial?.length && <CashierEmptyState title="Sin historial" description="Cuando existan turnos cerrados o abiertos, aparecer?n aqu?." />}
+            {!loadingHist && !histError && !!historial?.length && (
+              <div style={{ overflowX: 'auto' }}>
                 <table className="c-table">
-                  <thead><tr><th>#</th><th>Estado</th><th>Apertura</th><th>Esperado</th><th>Real</th><th>Diferencia</th><th>Responsable</th><th>Fecha</th></tr></thead>
+                  <thead><tr><th>Apertura</th><th>Cierre</th><th>Fondo</th><th>Esperado</th><th>Real</th><th>Diferencia</th><th>Fondo restante</th><th>Estado</th></tr></thead>
                   <tbody>
                     {historial.map((c) => (
                       <tr key={c.id}>
-                        <td style={{ color: '#66584B' }}>#{c.id}</td>
-                        <td><span className="c-badge" style={{ background: c.estado === 'ABIERTA' ? 'rgba(40,115,75,.14)' : 'rgba(102,88,75,.12)', color: c.estado === 'ABIERTA' ? '#1F7A4D' : '#66584B' }}>{c.estado}</span></td>
-                        <td style={{ fontWeight: 700 }}>{fmt(c.aperturaInicial)}</td>
-                        <td style={{ color: '#66584B' }}>{fmt(c.cierreEsperado)}</td>
-                        <td style={{ color: '#66584B' }}>{fmt(c.cierreReal)}</td>
-                        <td style={{ fontWeight: 800, color: c.diferencia == null ? '#66584B' : c.diferencia === 0 ? '#1F7A4D' : '#B83232' }}>{c.diferencia != null ? fmt(c.diferencia) : '—'}</td>
-                        <td style={{ color: '#66584B' }}>{c.abiertaPor ?? '—'}</td>
-                        <td style={{ color: '#66584B', fontSize: 13 }}>{c.abiertaAt ? format(new Date(c.abiertaAt), 'dd/MM/yy HH:mm', { locale: es }) : '—'}</td>
+                        <td>{format(new Date(c.abiertaAt), 'dd/MM HH:mm')}</td>
+                        <td style={{ color: 'var(--muted)' }}>{c.cerradaAt ? format(new Date(c.cerradaAt), 'dd/MM HH:mm') : '?'}</td>
+                        <td>{fmt(c.aperturaInicial)}</td>
+                        <td>{fmt(c.cierreEsperado)}</td>
+                        <td>{c.cierreReal == null ? <span style={{ color: 'var(--muted)' }}>Sin arqueo</span> : fmt(c.cierreReal)}</td>
+                        <td style={{ fontWeight: 700, color: c.diferencia == null ? 'var(--muted)' : c.diferencia === 0 ? '#1F7A4D' : c.diferencia < 0 ? '#B83232' : '#92400E' }}>{fmt(c.diferencia)}</td>
+                        <td>{c.fondoRestante == null ? '?' : fmt(c.fondoRestante)}</td>
+                        <td><span style={{ fontSize: 11, fontWeight: 700, color: c.estado === 'ABIERTA' ? 'var(--yellow)' : 'var(--muted)' }}>{c.estado}</span></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
+          </div>
         </CashierCard>
       </div>
 
-      {!caja && showApertura && <AperturaModal onClose={() => setShowApertura(false)} />}
+      {showApertura && <AperturaModal onClose={() => setShowApertura(false)} />}
       {showCierre && caja && <CierreModal caja={caja} onClose={() => setShowCierre(false)} />}
       {showIngreso && caja && <IngresoModal cajaId={caja.id} onClose={() => setShowIngreso(false)} />}
       {showEgreso && caja && <EgresoModal cajaId={caja.id} onClose={() => setShowEgreso(false)} />}
@@ -151,11 +173,20 @@ export default function CajeroTurnoScreen() {
   )
 }
 
-function Metric({ label, value, tone = '#191715', strong }: { label: string; value: string; tone?: string; strong?: boolean }) {
+function SummaryCard({ label, value, icon, tone = 'default' }: { label: string; value: string; icon: React.ReactNode; tone?: 'default' | 'success' | 'danger' | 'accent' }) {
+  const colors = {
+    default: '#211A14',
+    success: '#1F7A4D',
+    danger: '#B83232',
+    accent: '#A16207',
+  } as const
   return (
-    <CashierCard style={{ padding: 16 }}>
-      <div style={{ fontSize: 12, color: '#66584B', fontWeight: 700 }}>{label}</div>
-      <div style={{ marginTop: 8, fontSize: strong ? 30 : 26, fontWeight: 900, color: tone }}>{value}</div>
-    </CashierCard>
+    <div className="c-kpi">
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
+        <div className="c-kpi-label">{label}</div>
+        <div style={{ color: '#66584B' }}>{icon}</div>
+      </div>
+      <div className="c-kpi-value" style={{ fontSize: 28, color: colors[tone] }}>{value}</div>
+    </div>
   )
 }

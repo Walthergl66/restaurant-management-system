@@ -5,6 +5,7 @@ import { queryClient } from '@/shared/api/queryClient'
 import { errMsg } from '@/shared/lib/utils'
 import {
   obtenerCajaAbierta,
+  obtenerFondoSugerido,
   listarCajas,
   listarMovimientos,
   abrirCaja,
@@ -12,13 +13,22 @@ import {
   registrarEgreso,
   registrarIngresoManual,
 } from './api'
-import type { CajaResponse, MovimientoResponse } from './types'
+import type { CajaResponse, FondoSugeridoResponse, MovimientoResponse } from './types'
 
 export function useCajaAbierta() {
   return useQuery<CajaResponse | null>({
     queryKey: ['caja', 'abierta'],
     queryFn: obtenerCajaAbierta,
     refetchInterval: 30_000,
+  })
+}
+
+export function useFondoSugerido(enabled = true) {
+  return useQuery<FondoSugeridoResponse>({
+    queryKey: ['caja', 'fondo-sugerido'],
+    queryFn: obtenerFondoSugerido,
+    enabled,
+    staleTime: 30_000,
   })
 }
 
@@ -46,20 +56,21 @@ export function useAbrirCaja(opts: { onAbierto?: () => void } = {}) {
       queryClient.invalidateQueries({ queryKey: ['cajas'] })
       opts.onAbierto?.()
     },
-    onError: (e: unknown) => toast.error(errMsg(e, 'Error')),
+    onError: (e: unknown) => toast.error(errMsg(e, 'Error al abrir caja')),
   })
 }
 
 export function useCerrarCaja(opts: { onCerrado?: () => void } = {}) {
   return useMutation({
-    mutationFn: ({ id, montoReal }: { id: number; montoReal: number }) => cerrarCaja(id, montoReal),
+    mutationFn: ({ id, payload }: { id: number; payload: { montoReal: number; retiroRecaudacion: number; fondoRestante: number } }) =>
+      cerrarCaja(id, payload),
     onSuccess: () => {
       toast.success('Caja cerrada')
       queryClient.invalidateQueries({ queryKey: ['caja'] })
       queryClient.invalidateQueries({ queryKey: ['cajas'] })
       opts.onCerrado?.()
     },
-    onError: (e: unknown) => toast.error(errMsg(e, 'Error')),
+    onError: (e: unknown) => toast.error(errMsg(e, 'Error al cerrar caja')),
   })
 }
 
@@ -73,6 +84,7 @@ export function useEgreso(opts: { onRegistrado?: () => void } = {}) {
     onSuccess: (_data, variables) => {
       toast.success('Egreso registrado')
       queryClient.invalidateQueries({ queryKey: ['caja', 'movimientos', variables.cajaId] })
+      queryClient.invalidateQueries({ queryKey: ['caja', 'abierta'] })
       opts.onRegistrado?.()
     },
     onError: (e: unknown) => toast.error(errMsg(e, 'Error')),
