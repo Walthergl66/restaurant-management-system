@@ -1,0 +1,12 @@
+services:
+  api-gateway:
+    image: caddy:2.11.9-alpine
+    container_name: restaurante-api-gateway
+    restart: unless-stopped
+    environment:
+      BACKEND_PRIMARY_URL: ${BACKEND_PRIMARY_URL:?Set BACKEND_PRIMARY_URL in gateway/.env}
+      BACKEND_SECONDARY_URL: ${BACKEND_SECONDARY_URL:?Set BACKEND_SECONDARY_URL in gateway/.env}
+    ports:
+      - "${API_GATEWAY_BIND_ADDRESS:-127.0.0.1}:${API_GATEWAY_PORT:-8081}:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
