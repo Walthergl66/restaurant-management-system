@@ -3,16 +3,25 @@ package com.restaurante.caja.application;
 import com.restaurante.caja.CajaResumen;
 import com.restaurante.caja.Cajas;
 import com.restaurante.caja.Cajas.MovimientoRegistro;
+import com.restaurante.caja.domain.ArqueoCaja;
+import com.restaurante.caja.domain.ArqueoDenominacion;
 import com.restaurante.caja.domain.Caja;
 import com.restaurante.caja.domain.EstadoCaja;
 import com.restaurante.caja.domain.MovimientoCaja;
+import com.restaurante.caja.infrastructure.ArqueoCajaRepository;
 import com.restaurante.caja.infrastructure.CajaRepository;
 import com.restaurante.caja.infrastructure.MovimientoCajaRepository;
+import com.restaurante.caja.web.dto.ArqueoDenominacionRequest;
+import com.restaurante.caja.web.dto.ArqueoRequest;
+import com.restaurante.caja.web.dto.ArqueoResponse;
 import com.restaurante.caja.web.dto.CajaResponse;
 import com.restaurante.caja.web.dto.MovimientoResponse;
+import com.restaurante.caja.web.dto.PreCierreResponse;
 import com.restaurante.shared.domain.Money;
 import com.restaurante.shared.domain.exception.BusinessRuleException;
 import com.restaurante.shared.domain.exception.NotFoundException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -34,10 +43,12 @@ public class CajaService implements Cajas {
 
     private final CajaRepository cajaRepository;
     private final MovimientoCajaRepository movimientoRepository;
+    private final ArqueoCajaRepository arqueoRepository;
 
-    public CajaService(CajaRepository cajaRepository, MovimientoCajaRepository movimientoRepository) {
+    public CajaService(CajaRepository cajaRepository, MovimientoCajaRepository movimientoRepository, ArqueoCajaRepository arqueoRepository) {
         this.cajaRepository = cajaRepository;
         this.movimientoRepository = movimientoRepository;
+        this.arqueoRepository = arqueoRepository;
     }
 
     public CajaResponse apertura(Money aperturaInicial) {
@@ -70,6 +81,11 @@ public class CajaService implements Cajas {
     }
 
     @Transactional(readOnly = true)
+    public Page<CajaResponse> historial(Pageable pageable) {
+        return cajaRepository.findAllByOrderByAbiertaAtDesc(pageable).map(CajaResponse::from);
+    }
+
+    @Transactional(readOnly = true)
     public CajaResponse detalle(Long id) {
         return CajaResponse.from(cargar(id));
     }
@@ -79,6 +95,19 @@ public class CajaService implements Cajas {
         return movimientoRepository.findByCajaId(cajaId).stream()
                 .map(this::tipoMovimiento)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<MovimientoResponse> movimientos(Long cajaId, Pageable pageable) {
+        cargar(cajaId);
+        return movimientoRepository.findByCajaId(cajaId, pageable).map(this::tipoMovimiento);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<MovimientoResponse> buscarMovimientos(Long cajaId, String tipo, String metodo,
+                                                      Instant desde, Instant hasta, Pageable pageable) {
+        return movimientoRepository.buscar(cajaId, blankToNull(tipo), blankToNull(metodo), desde, hasta, pageable)
+                .map(this::tipoMovimiento);
     }
 
     @Override
@@ -172,6 +201,92 @@ public class CajaService implements Cajas {
         return new MovimientoResponse(
                 m.getId(), m.getCajaId(), m.getTipo(), m.getConcepto(),
                 m.getMonto().getAmount(), m.getMetodo(), m.getPagoId(), m.getCreatedAt());
+    }
+
+
+
+    public ArqueoResponse registrarArqueo(Long cajaId, ArqueoRequest request) {
+        Caja caja = cargarAbiertaBloqueada(cajaId);
+        Money esperado = calcularEsperado(caja);
+        boolean conDenominaciones = request.denominaciones() != null && !request.denominaciones().isEmpty();
+        String metodo = conDenominaciones ? "DENOMINACIONES" : "MANUAL";
+        if (request.metodoConteo() != null && !request.metodoConteo().isBlank()) {
+            metodo = request.metodoConteo().trim().toUpperCase();
+        }
+
+        Money contado;
+        if (conDenominaciones) {
+            contado = totalDenominaciones(request.denominaciones());
+            if (request.efectivoContado() != null && Money.of(request.efectivoContado()).compareTo(contado) != 0) {
+                throw new BusinessRuleException("El efectivo contado no coincide con el total de denominaciones");
+            }
+            metodo = "DENOMINACIONES";
+        } else {
+            if (request.efectivoContado() == null) {
+                throw new BusinessRuleException("efectivoContado es obligatorio");
+            }
+            contado = Money.of(request.efectivoContado());
+        }
+
+        ArqueoCaja arqueo = new ArqueoCaja(cajaId, usuarioActual(), metodo, esperado, contado, request.observaciones());
+        if (conDenominaciones) {
+            for (ArqueoDenominacionRequest d : request.denominaciones()) {
+                if (d.cantidad() == null || d.cantidad() < 0) {
+                    throw new BusinessRuleException("Cantidad de denominaci?n inv?lida");
+                }
+                String tipo = d.tipo() == null ? "" : d.tipo().trim().toUpperCase();
+                if (!"BILLETE".equals(tipo) && !"MONEDA".equals(tipo)) {
+                    throw new BusinessRuleException("Tipo de denominaci?n inv?lido: " + d.tipo());
+                }
+                if (d.valorNominal() == null || d.valorNominal().signum() < 0) {
+                    throw new BusinessRuleException("Valor nominal inv?lido");
+                }
+                arqueo.agregarDenominacion(new ArqueoDenominacion(tipo, Money.of(d.valorNominal()), d.cantidad()));
+            }
+        }
+        return ArqueoResponse.from(arqueoRepository.save(arqueo));
+    }
+
+
+    @Transactional(readOnly = true)
+    public PreCierreResponse preCierre(Long cajaId) {
+        Caja caja = cargar(cajaId);
+        List<MovimientoCaja> movs = movimientoRepository.findByCajaId(cajaId);
+        Money ingresos = Money.ZERO;
+        Money egresos = Money.ZERO;
+        for (MovimientoCaja m : movs) {
+            if ("INGRESO".equals(m.getTipo())) ingresos = ingresos.add(m.getMonto());
+            else egresos = egresos.add(m.getMonto());
+        }
+        Money esperado = Money.ZERO.add(caja.getAperturaInicial()).add(ingresos).subtract(egresos);
+        java.util.ArrayList<String> advertencias = new java.util.ArrayList<>();
+        java.util.ArrayList<String> bloqueos = new java.util.ArrayList<>();
+        if (caja.getEstado() != EstadoCaja.ABIERTA) {
+            bloqueos.add("La caja ya est? cerrada.");
+        }
+        if (movs.isEmpty()) {
+            advertencias.add("No hay movimientos registrados en este turno.");
+        }
+        return new PreCierreResponse(caja.getId(), caja.getAperturaInicial().getAmount(),
+                ingresos.getAmount(), egresos.getAmount(), esperado.getAmount(), advertencias, bloqueos);
+    }
+    @Transactional(readOnly = true)
+    public List<ArqueoResponse> arqueos(Long cajaId) {
+        cargar(cajaId);
+        return arqueoRepository.findByCajaIdOrderByCreatedAtDesc(cajaId).stream().map(ArqueoResponse::from).toList();
+    }
+
+    private Money totalDenominaciones(List<ArqueoDenominacionRequest> denoms) {
+        Money total = Money.ZERO;
+        for (ArqueoDenominacionRequest d : denoms) {
+            if (d.cantidad() == null || d.cantidad() < 0) throw new BusinessRuleException("Cantidad de denominaci?n inv?lida");
+            if (d.valorNominal() == null) throw new BusinessRuleException("Valor nominal inv?lido");
+            total = total.add(Money.of(d.valorNominal()).multiply(java.math.BigDecimal.valueOf(d.cantidad())));
+        }
+        return total;
+    }
+    private String blankToNull(String s) {
+        return (s == null || s.isBlank()) ? null : s.trim();
     }
 
     private String usuarioActual() {

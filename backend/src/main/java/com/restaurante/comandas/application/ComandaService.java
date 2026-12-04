@@ -3,8 +3,10 @@ package com.restaurante.comandas.application;
 import com.restaurante.clientes.Clientes;
 import com.restaurante.comandas.domain.Comanda;
 import com.restaurante.comandas.domain.ComandaEstado;
+import com.restaurante.comandas.domain.ReimpresionComanda;
 import com.restaurante.comandas.domain.TipoComanda;
 import com.restaurante.comandas.infrastructure.ComandaRepository;
+import com.restaurante.comandas.infrastructure.ReimpresionComandaRepository;
 import com.restaurante.comandas.web.dto.ComandaResponse;
 import com.restaurante.comandas.web.dto.ImpresionResponse;
 import com.restaurante.mesas.MesaResumen;
@@ -16,7 +18,11 @@ import com.restaurante.shared.outbox.EstadoOutbox;
 import com.restaurante.shared.outbox.EventoOutbox;
 import com.restaurante.shared.outbox.OutboxRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,16 +49,19 @@ public class ComandaService {
 
     private final ComandaRepository comandaRepository;
     private final OutboxRepository outboxRepository;
+    private final ReimpresionComandaRepository reimpresionRepository;
     private final Pedidos pedidos;
     private final Clientes clientes;
     private final Mesas mesas;
     private final int reintentosMax;
 
     public ComandaService(ComandaRepository comandaRepository, OutboxRepository outboxRepository,
+                          ReimpresionComandaRepository reimpresionRepository,
                           Pedidos pedidos, Clientes clientes, Mesas mesas,
                           @Value("${app.impresion.reintentos-max:3}") int reintentosMax) {
         this.comandaRepository = comandaRepository;
         this.outboxRepository = outboxRepository;
+        this.reimpresionRepository = reimpresionRepository;
         this.pedidos = pedidos;
         this.clientes = clientes;
         this.mesas = mesas;
@@ -90,8 +99,12 @@ public class ComandaService {
     }
 
     public ComandaResponse reimprimir(Long id) {
+        return reimprimir(id, null);
+    }
+
+    public ComandaResponse reimprimir(Long id, String motivo) {
         Comanda comanda = cargar(id);
-        outboxRepository.save(new EventoOutbox(
+        EventoOutbox evento = outboxRepository.save(new EventoOutbox(
                 GeneradorComandas.TIPO_OUTBOX,
                 String.valueOf(comanda.getNumeroComanda()),
                 comanda.getPedidoCodigo(),
@@ -99,7 +112,26 @@ public class ComandaService {
                 comanda.getAreaId(),
                 comanda.getAreaNombre(),
                 GeneradorComandas.EVENTO_REIMPRESION));
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String usuario = (auth == null || auth.getName() == null) ? "sistema" : auth.getName();
+        String rol = (auth == null) ? null : auth.getAuthorities().stream().map(a -> a.getAuthority()).sorted().collect(Collectors.joining(","));
+        reimpresionRepository.save(new ReimpresionComanda(
+                comanda.getId(), comanda.getNumeroComanda(), comanda.getPedidoCodigo(),
+                usuario, rol, motivo, evento.getId()));
         return unaRespuesta(comanda);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ReimpresionComanda> historialReimpresiones(Integer numeroComanda, String pedidoCodigo, String solicitadoPor,
+                                                           String estado, Instant desde, Instant hasta, Pageable pageable) {
+        return reimpresionRepository.buscar(numeroComanda, blankToNull(pedidoCodigo), blankToNull(solicitadoPor),
+                blankToNull(estado), desde, hasta, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ReimpresionComanda> reimpresionesDeComanda(Long comandaId, Pageable pageable) {
+        cargar(comandaId);
+        return reimpresionRepository.findByComandaIdOrderByCreatedAtDesc(comandaId, pageable);
     }
 
     @Transactional(readOnly = true)
@@ -124,6 +156,7 @@ public class ComandaService {
     public void marcarEnviadaImpresion(Long id) {
         EventoOutbox evento = cargarOrdenDeImpresion(id);
         evento.marcarEnviado();
+        reimpresionRepository.findTopByOutboxEventoId(evento.getId()).ifPresent(ReimpresionComanda::marcarEnviado);
     }
 
     /**
@@ -134,6 +167,9 @@ public class ComandaService {
     public void marcarErrorImpresion(Long id, String motivo) {
         EventoOutbox evento = cargarOrdenDeImpresion(id);
         evento.reportarFallo(motivo, reintentosMax);
+        reimpresionRepository.findTopByOutboxEventoId(evento.getId()).ifPresent(r -> {
+            if (evento.getEstado() == EstadoOutbox.FALLIDO) r.marcarFallido(motivo);
+        });
     }
 
     /**
@@ -142,6 +178,10 @@ public class ComandaService {
      * busca acotando por su tipo. Sin el filtro, un acknowledgment podía
      * marcar como enviado el evento de otro módulo y perder la notificación.
      */
+    private String blankToNull(String s) {
+        return (s == null || s.isBlank()) ? null : s.trim();
+    }
+
     private EventoOutbox cargarOrdenDeImpresion(Long id) {
         return outboxRepository.findByTipoAndId(GeneradorComandas.TIPO_OUTBOX, id)
                 .orElseThrow(() -> new NotFoundException("Orden de impresión " + id + " no encontrada"));

@@ -5,10 +5,16 @@ import com.restaurante.comandas.domain.ComandaEstado;
 import com.restaurante.comandas.web.dto.ComandaResponse;
 import com.restaurante.comandas.web.dto.ErrorImpresionRequest;
 import com.restaurante.comandas.web.dto.ImpresionResponse;
+import com.restaurante.comandas.web.dto.ReimpresionRequest;
+import com.restaurante.comandas.web.dto.ReimpresionResponse;
 import com.restaurante.usuarios.PermisoCodigo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -64,11 +71,34 @@ public class ComandaController {
         return comandaService.marcarListo(id);
     }
 
-    @PostMapping("/{id}/reimprimir")
+        @PostMapping("/{id}/reimprimir")
     @PreAuthorize("hasAuthority('" + PermisoCodigo.COMANDAS_REENVIAR + "')")
-    @Operation(summary = "Reenvía una orden de impresión para una comanda")
-    public ComandaResponse reimprimir(@PathVariable Long id) {
-        return comandaService.reimprimir(id);
+    @Operation(summary = "Reenv?a una orden de impresi?n para una comanda")
+    public ComandaResponse reimprimir(@PathVariable Long id, @RequestBody(required = false) @Valid ReimpresionRequest request) {
+        String motivo = request == null ? null : request.motivo();
+        return comandaService.reimprimir(id, motivo);
+    }
+
+    @GetMapping("/reimpresiones")
+    @PreAuthorize("hasAuthority('" + PermisoCodigo.COMANDAS_VER + "')")
+    @Operation(summary = "Historial paginado de reimpresiones de comandas")
+    public Page<ReimpresionResponse> reimpresiones(
+            @RequestParam(required = false) Integer numeroComanda,
+            @RequestParam(required = false) String pedidoCodigo,
+            @RequestParam(required = false) String solicitadoPor,
+            @RequestParam(required = false) String estado,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant hasta,
+            @PageableDefault(size = 20) Pageable pageable) {
+        return comandaService.historialReimpresiones(numeroComanda, pedidoCodigo, solicitadoPor, estado, desde, hasta, pageable)
+                .map(ReimpresionResponse::from);
+    }
+
+    @GetMapping("/{id}/reimpresiones")
+    @PreAuthorize("hasAuthority('" + PermisoCodigo.COMANDAS_VER + "')")
+    @Operation(summary = "Historial de reimpresiones de una comanda")
+    public Page<ReimpresionResponse> reimpresionesDeComanda(@PathVariable Long id, @PageableDefault(size = 20) Pageable pageable) {
+        return comandaService.reimpresionesDeComanda(id, pageable).map(ReimpresionResponse::from);
     }
 
     @GetMapping("/impresion/pendientes")
