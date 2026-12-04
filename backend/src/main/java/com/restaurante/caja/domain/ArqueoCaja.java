@@ -2,8 +2,10 @@ package com.restaurante.caja.domain;
 
 import com.restaurante.shared.domain.AuditableEntity;
 import com.restaurante.shared.domain.Money;
+import com.restaurante.shared.infrastructure.MoneyConverter;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.OneToMany;
@@ -25,12 +27,15 @@ public class ArqueoCaja extends AuditableEntity {
     @Column(name = "metodo_conteo", nullable = false, length = 20)
     private String metodoConteo; // MANUAL | DENOMINACIONES
 
+    @Convert(converter = MoneyConverter.class)
     @Column(name = "efectivo_esperado", nullable = false, precision = 12, scale = 2)
     private Money efectivoEsperado;
 
+    @Convert(converter = MoneyConverter.class)
     @Column(name = "efectivo_contado", nullable = false, precision = 12, scale = 2)
     private Money efectivoContado;
 
+    @Convert(converter = MoneyConverter.class)
     @Column(name = "diferencia", nullable = false, precision = 12, scale = 2)
     private Money diferencia;
 
