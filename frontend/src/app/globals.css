@@ -1135,5 +1135,31 @@ body {
 .cashier-header-brand .cashier-brand-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; background: rgba(255,176,32,.16); color: #b45309; flex-shrink: 0; }
 .cashier-embedded .page-header h1 { font-size: clamp(28px, 3vw, 40px); }
 .cashier-embedded .page-stack { gap: 16px; }
+
+.cashier-root .c-action-primary {
+  background: #F5A719; color: #191715; border: 1px solid #E09A10; border-radius: 12px;
+  padding: 10px 16px; font-weight: 800; font-size: 14px; min-height: 44px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.cashier-root .c-action-primary:hover { background: #ffb52a; }
+.cashier-root .c-action-primary:disabled { opacity: .55; cursor: not-allowed; }
+.cashier-root .c-action-secondary {
+  background: #FFF9F0; color: #211A14; border: 1px solid #DDCDB9; border-radius: 12px;
+  padding: 10px 14px; font-weight: 700; font-size: 13px; min-height: 42px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.cashier-root .c-action-secondary:hover { background: #F3E9DB; }
+.cashier-root .c-action-secondary:disabled { opacity: .55; cursor: not-allowed; }
+.cashier-root .c-input {
+  width: 100%; background: #FFF9F0; color: #211A14; border: 1px solid #DDCDB9; border-radius: 12px;
+  padding: 10px 12px; font-size: 14px; outline: none;
+}
+.cashier-root .c-input:focus { border-color: #F5A719; box-shadow: 0 0 0 3px rgba(245,167,25,.18); }
+.cashier-root .c-input::placeholder { color: #8A7B6E; }
+.cashier-root .c-table { width: 100%; border-collapse: collapse; }
+.cashier-root .c-table th { text-align: left; padding: 12px 14px; font-size: 12px; font-weight: 800; color: #66584B; background: #F3E9DB; border-bottom: 1px solid #DDCDB9; white-space: nowrap; }
+.cashier-root .c-table td { padding: 12px 14px; font-size: 14px; color: #211A14; border-bottom: 1px solid #EADCC9; vertical-align: middle; }
+.cashier-root .c-table tr:last-child td { border-bottom: none; }
+.cashier-root .c-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
 @media (max-width: 1024px) { .cashier-root .cashier-main { padding: 16px; } }
 @media (max-width: 900px) { .cashier-root .cashier-header { padding: 12px 14px; } .cashier-header-brand .cashier-brand-title { font-size: 36px; padding: 0 22px 8px 0; } .cashier-header-brand .cashier-brand-title::before { transform: scale(.75); transform-origin: top right; } .cashier-header-brand .cashier-brand-role { font-size: 22px; } }
