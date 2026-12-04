@@ -91,7 +91,7 @@ public class AuthController {
 
     @PostMapping("/solicitar-recuperacion")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Solicita un token de recuperación de contraseña (RF-45)")
+    @Operation(summary = "Solicita un código de recuperación de contraseña de 8 dígitos (RF-45)")
     public void solicitarRecuperacion(@Valid @RequestBody SolicitarRecuperacionRequest request) {
         authService.solicitarRecuperacion(request.username());
     }
