@@ -11,11 +11,6 @@ por separado y proporciona failover HTTP para frontend y mobile. Configura sus
 upstreams según la red de cada despliegue y ubica el gateway en un host
 independiente de ambos backends. Consulta la [guía de gateway HA](gateway-ha.md).
 
-Para desarrollo local hay una alternativa independiente: `database/compose.dev.yml`
-levanta únicamente PostgreSQL en Docker. `database/run-backend-dev.ps1` inicia ese
-servicio y ejecuta el backend con Maven, usando `database/.env.dev` sin cambiar
-la conexión de la VM guardada en `backend/.env`.
-
 Al ejecutar el backend directamente con Maven (por ejemplo, desde WSL), el perfil
 base limita Hikari a 3 conexiones máximas y 1 ociosa para reducir el consumo sobre
 una base compartida. El perfil `prod` conserva 20 máximas y 5 ociosas. Estos
@@ -70,8 +65,8 @@ defecto 3).
 ### Migraciones recientes
 
 Flyway las aplica solas al arrancar el backend. Antes de aplicarlas en una base con datos, haz un
-respaldo (`database/backup.sh`) y, si puedes, pruébalas primero en una copia
-(`database/restore.sh <dump> restaurante_prueba` y arranca el backend con `DB_NAME=restaurante_prueba`).
+respaldo (pídelo a quien administra la BD; procedimiento pendiente de definir) y, si puedes, pruébalas primero en una copia
+(arranca el backend con `DB_NAME` apuntando a esa copia).
 
 | Versión | Qué hace |
 |---|---|
@@ -94,7 +89,7 @@ crea una versión nueva.
 
 ## Observabilidad y tareas
 
-Compose define healthchecks HTTP para backend y web. El backend expone Actuator según perfiles; producción documenta health/probes. Los scripts `database/backup.sh` y `restore.sh` requieren cliente PostgreSQL instalado y usan la configuración de entorno.
+Compose define healthchecks HTTP para backend y web. El backend expone Actuator según perfiles; producción documenta health/probes.
 
 ## Recuperación y operación pendiente
 

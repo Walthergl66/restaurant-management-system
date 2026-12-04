@@ -31,7 +31,7 @@ El backend es un monolito modular Spring Modulith bajo `com.restaurante`.
 
 - **Web** (`frontend/src/app`, `frontend/src/features`): login (solo administrador y cajero), dashboard, mesas y zonas del restaurante, monitor de pedidos y de comandas (solo lectura), cuentas, caja, catálogo de productos, administración de usuarios, auditoría, anulaciones y reportes. El código visible de mesa (`M01`) se deriva de `numero`; en vistas de pedidos se obtiene el número a partir de `mesaId` mediante el catálogo de mesas. El rewrite de Next.js enruta `/api/*` al backend.
 - **Móvil** (`mobile/src/app`, `mobile/src/features`): registro/login, verificación y recuperación de cuenta; exploración de menú y producto, carrito, checkout, seguimiento e historial de pedidos, direcciones y métodos de pago; vistas de ayuda, términos y privacidad; atención de mesas y pedidos para meseros (con una pestaña de cocina) pantalla de comandas para el rol cocina y entrega de pedidos listos (mostrador) por mesero y cocina; app del repartidor (mis entregas, rutas, recorridos individuales y de varias entregas, incidencias).
-- **Base de datos** (`backend/src/main/resources/db/migration`): migraciones Flyway; scripts de respaldo/restauración en `database/`.
+- **Base de datos** (`backend/src/main/resources/db/migration`): migraciones Flyway; el repositorio ya no incluye scripts de respaldo (pendiente de definir).
 
 ## Responsabilidades transversales
 

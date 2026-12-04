@@ -2,7 +2,7 @@
 
 ## Project Structure & Modules
 
-This repository is a monorepo. `backend/` contains the Java/Spring Boot modular API, migrations, and tests; `frontend/` contains the Next.js web app; `mobile/` contains the Expo app; `database/` contains schema references and backup/restore scripts; and `docs/` contains product, architecture, API, and operations documentation. Backend modules live under `backend/src/main/java/com/restaurante/<module>` and generally separate `domain`, `application`, `web`, and `infrastructure` responsibilities. Tests are under `backend/src/test/`.
+This repository is a monorepo. `backend/` contains the Java/Spring Boot modular API, migrations, and tests; `frontend/` contains the Next.js web app; `mobile/` contains the Expo app; and `docs/` contains product, architecture, API, and operations documentation. Backend modules live under `backend/src/main/java/com/restaurante/<module>` and generally separate `domain`, `application`, `web`, and `infrastructure` responsibilities. Tests are under `backend/src/test/`.
 
 ## Build, Test, and Development
 

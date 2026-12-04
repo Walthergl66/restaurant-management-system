@@ -27,7 +27,6 @@ DocumentaciÃ³n basada en la implementaciÃ³n del monorepo de gestiÃ³n de re
 - [Web](../frontend/README.md)
 - [AplicaciÃ³n mÃ³vil](../mobile/README.md)
 - [Gateway de API](../gateway/README.md)
-- [Base de datos y respaldos](../database/README.md)
 
 
 ## Entregas sobre archivos multimedia

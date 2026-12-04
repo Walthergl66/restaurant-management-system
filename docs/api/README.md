@@ -84,7 +84,7 @@ Mesas (`/api/v1/mesas`):
   decisión). La migración `V23__mesas_ocupadas_backfill.sql` marca como ocupadas las mesas que ya
   tenían una cuenta abierta.
 - La migración `V21__zonas_de_mesas.sql` convirtió las ubicaciones existentes en zonas y eliminó la
-  columna `ubicacion`; conviene respaldar la base antes de aplicarla (`database/backup.sh`).
+  columna `ubicacion`; conviene pedir un respaldo de la base antes de aplicarla.
 
 ### Pedidos de salón: filtro y entrega
 

@@ -100,7 +100,7 @@ Para que una impresora, un puerto o una conexión colgados no detengan toda la i
 
 > **No desplegar esta rama en la VM sin tener instalado el agente (o sin limpiar la cola).** Hasta ahora nadie confirmaba las órdenes de tipo `comanda`: todas las existentes siguen `PENDIENTE`. Sin agente, cada tarjeta de la web mostrará "Imprimiendo…" de forma permanente y el indicador de salud del outbox (`OutboxHealthIndicator`) quedará DOWN (más de 50 pendientes o más de 10 fallidas). Con agente, imprimiría todas las comandas antiguas (50 por ciclo, las más antiguas primero) antes de las nuevas.
 
-1. Respaldo: `./database/backup.sh`.
+1. Respaldo: pedirlo a quien administra la BD compartida (el repositorio ya no incluye scripts de respaldo; procedimiento pendiente de definir).
 2. Contar las órdenes de comanda existentes (esquema en `V7__auditoria.sql`, tabla `auditoria.outbox`):
 
 ```sql

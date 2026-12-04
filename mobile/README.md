@@ -158,6 +158,10 @@ El mesero (permiso `pedidos:crear`) entra directamente a su grupo de rutas `(wai
 La lógica pura se prueba con `node --test` (por ejemplo `src/features/mesero/zonas.test.mjs`,
 `geometriaMesa.test.mjs` y `enviarPedido.test.mjs`).
 
+El código de pedido que genera la app (`MOB-` + hora + aleatorio, en `features/pedidos/idempotencia.ts`) se
+muestra abreviado a sus últimos 6 caracteres con `codigoCorto` (`shared/codigoPedido.ts`, prueba en
+`shared/codigoPedido.test.mjs`). Es solo visual: el backend, las rutas y la comanda usan el código completo.
+
 ## Pantalla de inicio según el usuario
 
 Al iniciar sesión, el grupo de rutas se decide **por permiso** (no por nombre de rol), con esta prioridad:

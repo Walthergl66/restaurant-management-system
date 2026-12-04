@@ -53,11 +53,6 @@ la BD está en el mismo equipo que Docker, usa `DB_HOST=host.docker.internal`;
 para un host remoto, usa su DNS o IP. TLS es obligatorio por defecto
 (`DB_SSLMODE=require`); usa `disable` solo si el servidor no admite TLS.
 
-Para desarrollo con PostgreSQL en Docker y el backend ejecutado con Maven,
-usa `database/run-backend-dev.ps1` desde la raíz. Lee `database/.env.dev`,
-sobrescribe la conexión solo durante ese proceso y conserva `backend/.env`
-para la VM. Véase [database/README.md](../database/README.md).
-
 ### Opción 2: De forma nativa con Maven
 
 Desde WSL o Linux, ejecuta el wrapper dentro de `backend/`:
@@ -243,13 +238,7 @@ open http://localhost:8080/swagger-ui.html
 
 ## Respaldos (RNF-05)
 
-```bash
-./database/backup.sh                          # ./database/backups/restaurante_YYYYMMDD_HHMMSS.dump
-./database/backup.sh /tmp/manual.dump
-./database/restore.sh ./database/backups/restaurante_20260922_120000.dump  # DROP+CREATE+pg_restore --if-exists
-```
-
-El backup usa `pg_dump -F c` (custom) contra el servidor PostgreSQL configurado; requiere `pg_dump` en el host o un cliente PostgreSQL disponible. Validación con `pg_restore --list`.
+Pendiente de definir: el repositorio ya no incluye scripts de respaldo ni restauración (la carpeta `database/` se eliminó por decisión del equipo). Quien administra la BD compartida realiza los respaldos; antes de aplicar migraciones en una base con datos, solicítalo.
 
 ## Pruebas de carga (RNF-04/RNF-17)
 

@@ -26,12 +26,6 @@ Repositorio estructurado como **monorepo**: cada componente reside en su propio 
 â”‚   â”œâ”€â”€ package.json    # Dependencias npm y scripts (start, android, ios, web)
 â”‚   â”œâ”€â”€ README.md       # GuÃ­a de la app mÃ³vil (cliente y mesero)
 â”‚   â””â”€â”€ src/            # Rutas Expo Router, features/ y shared/
-â”œâ”€â”€ database/           # Herramientas y utilidades de base de datos
-â”‚   â”œâ”€â”€ backups/        # Directorio local para almacenamiento de respaldos (.dump)
-â”‚   â”œâ”€â”€ schema/         # Esquema consolidado en SQL (material de la prÃ¡ctica)
-â”‚   â”œâ”€â”€ backup.sh       # Script para generar copias de seguridad (lee backend/.env)
-â”‚   â”œâ”€â”€ restore.sh      # Script para restaurar copias de seguridad (lee backend/.env)
-â”‚   â””â”€â”€ README.md       # DocumentaciÃ³n de motor, esquema y respaldo
 â”œâ”€â”€ docs/               # DocumentaciÃ³n complementaria (API, carga, producciÃ³n, escalado)
 â”œâ”€â”€ docker-compose.yml  # ConfiguraciÃ³n para ejecutar el Backend en Docker (lee backend/.env)
 â””â”€â”€ README.md           # GuÃ­a principal del repositorio
@@ -92,20 +86,6 @@ permisos necesarios sobre esa base. Si PostgreSQL estÃ¡ en el mismo equipo que
 Docker, usa `DB_HOST=host.docker.internal`; para otro servidor, indica su host o
 IP. La conexiÃ³n usa TLS (`DB_SSLMODE=require`) por defecto; configura
 `DB_SSLMODE=disable` solo si el servidor no ofrece TLS.
-
-#### Base de datos Docker solo para desarrollo
-
-Para trabajar sin encender la VM, copia `database/.env.dev.example` a
-`database/.env.dev`, cambia `DB_PASSWORD` y ejecuta desde PowerShell en la raíz:
-
-```powershell
-.\database\run-backend-dev.ps1
-```
-
-El script inicia PostgreSQL en Docker y el backend con Maven. Usa una base y
-credenciales de desarrollo independientes y no cambia `backend/.env` de la VM.
-Consulta [database/README.md](database/README.md) para detener el contenedor y
-conservar sus datos.
 
 #### OpciÃ³n B: De forma nativa con Maven
 
@@ -176,17 +156,8 @@ npx expo start
 - **Migraciones:** Se aplican automÃ¡ticamente al iniciar el backend mediante Flyway.
 - **Esquema:** 9 schemas por responsabilidad (`seguridad`, `catalogo`, `configuracion`,
   `operaciones`, `comercial`, `tesoreria`, `auditoria`, `delivery`, `archivos`) y 49 tablas
-  (al 2026-11-21, migración V23). La fuente de verdad son las migraciones Flyway; el volcado
-  `database/schema/restaurante_completo.sql` es solo una referencia de lectura y se regenera
-  con cada migración (ver `database/README.md`).
-- **Respaldos:**
-  ```bash
-  ./database/backup.sh
-  ```
-- **RestauraciÃ³n:**
-  ```bash
-  ./database/restore.sh ./database/backups/<archivo.dump>
-  ```
+  (al 2026-11-21, migración V23). La fuente de verdad son las migraciones Flyway.
+- **Respaldos y restauración:** pendiente de definir. El repositorio ya no incluye scripts de respaldo (la carpeta `database/` se eliminó por decisión del equipo); quien administra la BD compartida los realiza.
 
 ---
 

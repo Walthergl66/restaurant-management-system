@@ -100,6 +100,10 @@ La pantalla **Mesas** (permiso `mesas:gestionar`) administra el salón en dos ni
 La lógica pura de zonas está en `features/mesas/zonas.ts`; el formato y la sugerencia de códigos
 están en `shared/lib/mesaCode.ts`. Se prueban con
 `node --test src/features/mesas/zonas.test.mjs src/shared/lib/mesaCode.test.mjs`.
+
+El código de pedido (por ejemplo `MOB-MX8NVKVWVGV85G`) se muestra abreviado a sus últimos 6 caracteres
+(`#VGV85G`) con `codigoCorto` de `shared/lib/codigoPedido.ts`; es solo visual: rutas, API y búsqueda
+usan el código completo. Prueba: `node --test src/shared/lib/codigoPedido.test.mjs`.
 Los endpoints están en la [API](../docs/api/README.md).
 
 ### Dashboard operativo
