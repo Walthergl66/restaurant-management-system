@@ -204,13 +204,17 @@ La pantalla **Entregas** (`/entregas`, permiso `delivery:asignaciones-gestionar`
 
 | Panel | Qué permite |
 |---|---|
-| **Ubicación del restaurante** | Escribir la dirección (se intenta geocodificar con ORS) o **marcar el punto en el mapa**. Es el origen de todas las rutas de reparto; sin él, las rutas responden 503. Aquí mismo se define la **zona de entrega**: el **radio máximo en km** (línea recta desde el restaurante). Al escribirlo, el mapa dibuja el **círculo** de la zona y se ajusta para mostrarlo completo; se guarda con *Guardar zona* y se puede editar cuando se quiera. Vacío = sin límite. Exige la ubicación ya guardada. Los clientes ven y respetan esta zona al pedir a domicilio. |
+| **Ubicación y cobertura a domicilio** | Guardar la dirección (se intenta geocodificar con ORS) o marcar el restaurante en el mapa. Su ubicación es el origen de las rutas de reparto. El panel permite desactivar los domicilios, fijar un radio desde el restaurante o dibujar zonas personalizadas. Requiere `delivery:config-gestionar`. |
 | **Repartidores** | Ver los repartidores registrados con su estado y **habilitarlos o suspenderlos**. |
 | **Pedidos listos para asignar** | Domicilios `LISTO` o `ENVIADO` sin repartidor: asignar cada uno a un repartidor habilitado (los `ENVIADO` también los pueden tomar los repartidores por su cuenta desde la app). La asignación en lote existe en la API, pero la pantalla aún no la usa. |
 | **Estados de reparto** | Seguimiento de las asignaciones con filtros por estado y repartidor. **Reasignar** solo se ofrece en `ASIGNADA` (el backend no la admite una vez en ruta; una entrega fallida deja el pedido libre y reaparece en *Pedidos listos para asignar*). **Restablecer PIN** (en `ASIGNADA` y `EN_RUTA`, con confirmación) genera un PIN nuevo y reinicia los intentos, para cuando el repartidor agotó los 5 intentos; el administrador **no ve** el PIN, solo el cliente en su app. |
 | **Pendientes de confirmación del cliente** | Entregas ya confirmadas por el repartidor y no por el cliente; el administrador puede **resolverlas** indicando un motivo (queda auditado). |
 
-El mapa usa Leaflet (`MapaSelectorUbicacion`). Requiere `npm ci` para instalar `leaflet` y `react-leaflet`.
+En **Personalizada**, elige **Dibujar zona** y marca al menos tres puntos en el mapa. Vuelve al primer punto para cerrar el contorno. Puedes añadir zonas separadas, arrastrar vértices o puntos intermedios para ajustar el límite, mover una zona entera y quitar zonas del borrador. Usa **Marcar restaurante** para cambiar su ubicación y **Probar cobertura** para comprobar un punto con el borrador actual. **Guardar cobertura** publica las zonas. Si quitas la última zona, dibuja otra o selecciona **Desactivadas** para guardar.
+
+En **Radio**, el mapa muestra la distancia máxima de entrega en línea recta desde la ubicación del restaurante. Guarda primero esa ubicación y escribe un radio válido en kilómetros. Una cobertura sin configurar impide pedir a domicilio.
+
+El mapa (`MapaSelectorUbicacion`) usa Leaflet, React Leaflet y Geoman. Las zonas se guardan como GeoJSON mediante la [API de cobertura](../docs/api/README.md#zona-de-cobertura-a-domicilio).
 
 ## 🚀 Puesta en Marcha
 

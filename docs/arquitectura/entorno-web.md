@@ -26,7 +26,7 @@ No es el canal para tomar pedidos ni operar reparto en piso; esas funciones est�
 | Proxy | `frontend/next.config.ts` reescribe `/api/:path*` hacia `BACKEND_URL` o `http://localhost:8080`; `output: 'standalone'`. |
 | Recursos de desarrollo | `allowedDevOrigins` usa `NEXT_ALLOWED_DEV_ORIGINS` (hosts separados por comas) para permitir recursos como HMR cuando el navegador accede al servidor de desarrollo desde otro origen; la variable no publica el servidor ni cambia el proxy API. |
 | Gráficas | Recharts en dashboard/reportes. |
-| Mapas | Leaflet y `react-leaflet` para entregas/ubicación. |
+| Mapas | Leaflet y `react-leaflet` para ubicación y cobertura de entregas. Geoman permite dibujar y editar zonas personalizadas. |
 | Fechas | `date-fns` con locale español. |
 | Notificaciones | React Hot Toast. |
 
@@ -140,7 +140,7 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 | `/usuarios` | `UsuariosScreen` | Usuarios y roles, asignación de roles humanos, permisos por usuario. | `usuarios:ver`; operaciones reforzadas por backend. |
 | `/anulaciones` | `AnulacionesScreen` | Solicitudes de anulación, aprobar/rechazar. | `anulaciones:solicitar`/`anulaciones:aprobar`. |
 | `/reportes` | `ReportesScreen` | Reportes y finanzas por rango. | `reportes:ver`. |
-| `/entregas` | `EntregasScreen` | Ubicación/zona, repartidores, asignaciones, seguimiento, confirmaciones. | `delivery:asignaciones-gestionar` y permisos delivery específicos. |
+| `/entregas` | `EntregasScreen` | Ubicación, cobertura por radio o zonas dibujadas en el mapa, repartidores, asignaciones, seguimiento y confirmaciones. | `delivery:asignaciones-gestionar` y permisos delivery específicos. |
 | `/auditoria` | `AuditoriaScreen` | Consulta de auditoría con filtros. | `auditoria:ver`. |
 
 ### 6.2 Rutas operativas de cocina

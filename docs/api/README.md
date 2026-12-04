@@ -358,11 +358,10 @@ ambos o el administrador la resolvió) y `FALLIDA`. El seguimiento distingue la 
 - `GET /api/v1/clientes/geocodificar?texto=` (`clientes:carrito-gestionar`): candidatos
   `{descripcion, lat, lng}` para el checkout del cliente.
 
-**Zona de entrega (radio máximo)**
+#### Zona de cobertura a domicilio
 
-El administrador define **hasta dónde se entrega**: un radio en kilómetros, medido en **línea recta** desde la
-ubicación del restaurante (el mismo círculo que se dibuja en el mapa; no depende de ORS). Se configura una vez y
-se puede editar cuando quiera; **sin radio no hay límite**.
+El administrador puede fijar un radio en kilómetros medido en línea recta desde el restaurante, dibujar una o
+varias zonas personalizadas o desactivar los domicilios. El panel web publica el borrador al guardar la cobertura.
 
 | Operación | Endpoint | Permiso |
 |---|---|---|
@@ -379,7 +378,7 @@ zona activa, devuelve **422**. Esto no sustituye la validación de cobertura al 
 Reglas:
 
 - La cobertura se configura por modalidad: `DESACTIVADA`, `RADIO` (radio máximo 0,01..500 km desde el restaurante), `POLIGONO` (una o varias zonas GeoJSON [lng, lat]) o `NO_CONFIGURADA`. `NO_CONFIGURADA` y `DESACTIVADA` no permiten domicilios.
-- `RADIO` y `POLIGONO` exigen la **ubicación del restaurante ya marcada**; el radio debe ser positivo y finito. Los polígonos deben estar cerrados, tener al menos 3 vértices, coordenadas válidas y no autointersecarse. Cada cambio queda auditado.
+- `RADIO` exige la ubicación del restaurante ya marcada y un radio positivo y finito. `POLIGONO` exige al menos una zona cerrada con 3 o más vértices distintos, coordenadas válidas y sin cruces en su propio contorno. Las zonas se normalizan a una `FeatureCollection` con un `Polygon` por contorno exterior. Cada cambio de cobertura queda auditado.
 - La validación geográfica es centralizada en backend (Haversine para radio, point-in-polygon para polígonos; puntos sobre el borde cuentan como dentro). No se usa ORS para decidir cobertura.
 - `condiciones` informa recargo y modalidad; `zonasGeojson`/radio/origen solo cuando hay cobertura activa. `POST/GET .../cobertura` devuelve `available`, `reason`, `message` y mantiene `dentro` por compatibilidad.
 - La zona se aplica **al crear y al confirmar** un pedido a domicilio (incluido flujo tablet). Si la cobertura rechaza el punto, responde **422** con `code` (`OUTSIDE_COVERAGE`, `DELIVERY_DISABLED`, `COVERAGE_NOT_CONFIGURED`, `INVALID_LOCATION`). El retiro no depende de la zona.
