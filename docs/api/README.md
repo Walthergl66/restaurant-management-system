@@ -11,7 +11,6 @@ Base URL: `http://localhost:8080/api/v1` (prod) o `http://localhost:8080` (dev, 
 - `POST /api/v1/auth/logout` → revoca `refreshToken`
 - `GET /api/v1/auth/me` → usuario actual
 - `POST /api/v1/auth/registro` → alta de cliente (correo, nombre, cédula, celular, contraseña) → 201, pendiente de verificar el correo
-- `POST /api/v1/auth/registro-repartidor` → alta de repartidor (correo, nombre, celular, contraseña) → 201, pendiente de verificar el correo
 - `POST /api/v1/auth/verificar-email` → `{username, codigo}` → tokens si el código es válido
 - `POST /api/v1/auth/solicitar-recuperacion` → `{username}`; envía un código numérico de recuperación al correo si la cuenta existe (vigencia 30 min)
 - `POST /api/v1/auth/restablecer-password` → `{token, nuevaPassword}`; `token` debe contener exactamente 8 dígitos numéricos y se puede usar una sola vez
@@ -270,9 +269,19 @@ si el proveedor no está disponible, no hay clave o el restaurante no tiene orig
 | Habilitar (solo usuarios con rol `DELIVERY`) | `POST /api/v1/delivery/repartidores/{usuarioId}/habilitar` |
 | Suspender | `POST /api/v1/delivery/repartidores/{usuarioId}/suspender` |
 
-El repartidor se registra con `POST /api/v1/auth/registro-repartidor` y queda `PENDIENTE` hasta que el
-administrador lo habilita. Estados: `PENDIENTE` → `HABILITADO` ⇄ `SUSPENDIDO`. El estado operativo es
-independiente del rol: solo un repartidor `HABILITADO` puede operar.
+**No hay auto-registro de repartidores** (el endpoint `registro-repartidor` se eliminó): el administrador crea la
+cuenta con `POST /api/v1/usuarios` (`rolCodigo: "DELIVERY"`, `celular` obligatorio) y la entrega al repartidor. La
+cuenta nace con el correo verificado y el repartidor `HABILITADO`. El administrador también la edita
+(`PUT /api/v1/usuarios/{id}`, incluido `celular`), fija su contraseña (`PATCH /api/v1/usuarios/{id}/password`, cierra
+las sesiones abiertas) y la desactiva (`PATCH /api/v1/usuarios/{id}/estado`). El repartidor **no puede recuperar su
+contraseña por correo**: `solicitar-recuperacion` responde igual pero no envía nada para el rol `DELIVERY`.
+
+Estados: `PENDIENTE` → `HABILITADO` ⇄ `SUSPENDIDO`; `PENDIENTE` solo lo tienen las cuentas antiguas auto-registradas
+que nunca se habilitaron (el listado las incluye aunque no tengan registro operativo, con `id` nulo). El estado
+operativo es independiente del rol: solo un repartidor `HABILITADO` puede operar. Suspender se rechaza con 422 si el
+repartidor tiene entregas activas (`ASIGNADA` o `EN_RUTA`): hay que reasignarlas o terminarlas antes. El listado
+devuelve `{id, usuarioId, username, nombre, celular, estado, habilitadoPor, habilitadoAt}`. Un repartidor suspendido
+recibe 422 con un mensaje que incluye «suspendida», y la app móvil muestra el aviso correspondiente.
 
 **Asignaciones** (`/api/v1/delivery/asignaciones`, permiso `delivery:asignaciones-gestionar`)
 
@@ -457,8 +466,8 @@ Los roles viven en categorías y lo que el panel puede hacer con cada uno son
   que imprime las comandas; no es para personal. Es asignable por el administrador pero **no configurable**, y su
   único permiso es `comandas:ver` (lista y confirma las órdenes de impresión pendientes): no reimprime ni cobra.
   `CAJERO` recibe `comandas:reenviar` para reimprimir comandas desde la web.
-- `ADMIN` es una cuenta única (la que se siembra); `CLIENTE` y `DELIVERY` nacen por
-  auto-registro desde la app.
+- `ADMIN` es una cuenta única (la que se siembra); `CLIENTE` nace por auto-registro desde la app y `DELIVERY` lo
+  crea el administrador desde el panel (V38; no admite permisos personalizados).
 
 ## Versionado y errores
 

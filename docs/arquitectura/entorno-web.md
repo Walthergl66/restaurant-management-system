@@ -137,7 +137,7 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 | `/cobros` | `CobrosScreen` | Cobros de pedidos app y rendiciones de repartidores. | `pagos:cobrar` / `pagos:rendiciones-ver` / `pagos:rendiciones`. |
 | `/caja` | `CajaScreen` | Apertura, egresos, cierre, movimientos, historial. | `caja:movimientos`. |
 | `/productos` | `ProductosScreen` | Catálogo: productos, categorías, áreas, extras. | `catalogo:ver`; mutaciones `catalogo:gestionar`. |
-| `/usuarios` | `UsuariosScreen` | Usuarios y roles, asignación de roles humanos, permisos por usuario. | `usuarios:ver`; operaciones reforzadas por backend. |
+| `/usuarios` | `UsuariosScreen` | Usuarios y roles, asignación de roles humanos (incluye crear repartidores con celular), cambio de contraseña por el administrador, permisos por usuario. | `usuarios:ver`; operaciones reforzadas por backend. |
 | `/anulaciones` | `AnulacionesScreen` | Solicitudes de anulación, aprobar/rechazar. | `anulaciones:solicitar`/`anulaciones:aprobar`. |
 | `/reportes` | `ReportesScreen` | Reportes y finanzas por rango. | `reportes:ver`. |
 | `/entregas` | `EntregasScreen` | Ubicación, cobertura por radio o zonas dibujadas en el mapa, repartidores, asignaciones, seguimiento y confirmaciones. | `delivery:asignaciones-gestionar` y permisos delivery específicos. |
