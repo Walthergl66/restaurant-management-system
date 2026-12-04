@@ -24,18 +24,24 @@ interface ComandaCardProps {
 export function ComandaCard({ comanda, ocupada, onAccion }: ComandaCardProps) {
   const esCancelacion = comanda.tipo === 'CANCELACION';
   const origen = etiquetaOrigen(comanda);
-  const varianteOrigen = comanda.mesaNumero != null ? 'orange' : comanda.entrega === 'DOMICILIO' ? 'pink' : 'success';
+  const estadoComanda = {
+    PENDIENTE: { etiqueta: 'Pendiente', variante: 'pink' as const, borde: colors.neonPink },
+    EN_PREPARACION: { etiqueta: 'Preparando', variante: 'orange' as const, borde: colors.neonOrange },
+    LISTO: { etiqueta: 'Listo', variante: 'success' as const, borde: colors.success },
+  }[comanda.estado];
 
   return (
-    <Card style={{ ...styles.tarjeta, ...(esCancelacion ? styles.cancelacion : {}) }}>
+    <Card style={{ ...styles.tarjeta, borderLeftColor: esCancelacion ? colors.error : estadoComanda.borde }}>
       <View style={styles.encabezado}>
-        <Text style={styles.numero}>#{comanda.numeroComanda}</Text>
+        <View style={styles.identificacion}>
+          <Text style={styles.numero} numberOfLines={1}>{comanda.mesaNumero != null ? `Mesa ${comanda.mesaNumero}` : origen}</Text>
+          <Text style={styles.codigo}>Comanda #{comanda.numeroComanda} · {comanda.areaNombre}</Text>
+        </View>
         <View style={styles.insignias}>
-          {esCancelacion && <Badge text="CANCELACIÓN" variant="error" />}
-          <Badge text={origen} variant={varianteOrigen} />
+          {esCancelacion ? <Badge text="Cancelación" variant="error" /> : <Badge text={estadoComanda.etiqueta} variant={estadoComanda.variante} />}
         </View>
       </View>
-      <Text style={styles.meta}>{comanda.areaNombre} · pedido {comanda.pedidoCodigo}</Text>
+      <Text style={styles.meta}>Pedido {comanda.pedidoCodigo} · {origen}</Text>
 
       <View style={styles.lineas}>
         {comanda.lineas.map(linea => (
@@ -45,7 +51,11 @@ export function ComandaCard({ comanda, ocupada, onAccion }: ComandaCardProps) {
             </Text>
             {!!linea.extras && <Text style={styles.detalle}>+ {linea.extras}</Text>}
             {!!linea.ingredientes && <Text style={styles.detalle}>Sin: {linea.ingredientes}</Text>}
-            {!!linea.observaciones && <Text style={styles.observacion}>“{linea.observaciones}”</Text>}
+            {!!linea.observaciones && (
+              <View style={styles.nota}>
+                <Text style={styles.notaTexto}>Nota: {linea.observaciones}</Text>
+              </View>
+            )}
           </View>
         ))}
       </View>
@@ -69,19 +79,21 @@ export function ComandaCard({ comanda, ocupada, onAccion }: ComandaCardProps) {
 }
 
 const styles = StyleSheet.create({
-  tarjeta: { padding: 16, marginHorizontal: 16, marginBottom: 12, gap: 6 },
-  cancelacion: { borderWidth: 2, borderColor: colors.error },
-  encabezado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  numero: { color: colors.textOnSurface, fontSize: 22, fontWeight: '800' },
-  insignias: { flexDirection: 'row', gap: 6 },
+  tarjeta: { padding: 15, marginHorizontal: 16, marginBottom: 12, gap: 7, borderLeftWidth: 4 },
+  encabezado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  identificacion: { flex: 1, minWidth: 0, gap: 2 },
+  numero: { color: colors.textOnSurface, fontSize: 19, fontWeight: '900' },
+  codigo: { color: colors.textSecondary, fontSize: 11, fontWeight: '600' },
+  insignias: { flexDirection: 'row', gap: 6, flexShrink: 0 },
   meta: { color: colors.textSecondary, fontSize: 12 },
-  lineas: { marginTop: 6, gap: 8 },
-  linea: { gap: 2 },
-  producto: { color: colors.textOnSurface, fontSize: 16, fontWeight: '700' },
+  lineas: { marginTop: 3, gap: 8 },
+  linea: { gap: 3 },
+  producto: { color: colors.textOnSurface, fontSize: 15, fontWeight: '800' },
   productoCancelado: { color: colors.error, textDecorationLine: 'line-through' },
-  detalle: { color: colors.textSecondary, fontSize: 13 },
-  observacion: { color: colors.neonPink, fontSize: 13, fontStyle: 'italic' },
-  acciones: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  detalle: { color: colors.textSecondary, fontSize: 12, paddingLeft: 18 },
+  nota: { marginTop: 3, borderRadius: 9, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: colors.surfaceLight },
+  notaTexto: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  acciones: { flexDirection: 'row', gap: 9, marginTop: 6 },
   boton: { flex: 1 },
   botonEnterado: { flex: 1, backgroundColor: colors.error },
 });
