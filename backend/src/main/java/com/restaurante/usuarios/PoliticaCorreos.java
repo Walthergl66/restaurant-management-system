@@ -12,7 +12,7 @@ public final class PoliticaCorreos {
     /** Vigencia del código de verificación de correo. */
     public static final Duration VERIFICACION = Duration.ofMinutes(30);
 
-    /** Vigencia del token de recuperación de contraseña. */
+    /** Vigencia del código de recuperación de contraseña. */
     public static final Duration RECUPERACION = Duration.ofMinutes(30);
 
     private PoliticaCorreos() {
