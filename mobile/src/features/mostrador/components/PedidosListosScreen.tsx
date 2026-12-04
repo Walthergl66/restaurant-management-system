@@ -1,16 +1,18 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { mostrarDialogo } from '@/components/ui/dialogo';
+import { ChipTabs } from '@/components/ChipTabs';
 import { puedeDespachar, useAuth } from '@/features/auth';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { OperacionHeader } from '@/components/ui/OperacionHeader';
 import { useSondeo } from '@/shared/hooks/useSondeo';
 import { colors } from '@/theme/colors';
 import { mostradorService } from '../api';
-import { etiquetaEntrega } from '../unir';
-import type { PedidoMostrador } from '../types';
+import type { OrigenMostrador, PedidoMostrador } from '../types';
 
 const INTERVALO_SONDEO_MS = 15_000;
 
@@ -31,6 +33,7 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
   const [refrescando, setRefrescando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enCurso, setEnCurso] = useState<Set<string>>(new Set());
+  const [filtro, setFiltro] = useState<OrigenMostrador | null>(null);
 
   const cargar = useCallback(async () => {
     try {
@@ -45,6 +48,16 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
       setRefrescando(false);
     }
   }, [incluirSalon, incluirDomicilio]);
+
+  const conteos = useMemo(() => ({
+    SALON: pedidos.filter(pedido => pedido.origen === 'SALON').length,
+    RETIRO: pedidos.filter(pedido => pedido.origen === 'RETIRO').length,
+    DOMICILIO: pedidos.filter(pedido => pedido.origen === 'DOMICILIO').length,
+  }), [pedidos]);
+  const pedidosVisibles = useMemo(
+    () => filtro ? pedidos.filter(pedido => pedido.origen === filtro) : pedidos,
+    [filtro, pedidos],
+  );
 
   useSondeo(cargar, INTERVALO_SONDEO_MS);
 
@@ -97,8 +110,13 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
   };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
-      <Text style={styles.title}>{incluirSalon ? 'Listos para entregar' : 'Mostrador'}</Text>
+    <View style={[styles.screen, { paddingTop: insets.top + 8 }, incluirSalon && styles.screenMesero]}>
+      <OperacionHeader
+        icon="checkmark-done-circle-outline"
+        title={incluirSalon ? 'Listos' : 'Mostrador'}
+        subtitle="Pedidos preparados para entregar"
+        badge={pedidos.length > 0 ? `${pedidos.length} listos` : undefined}
+      />
 
       {cargando ? (
         <View style={styles.centro}>
@@ -130,14 +148,49 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
             <Text key={aviso} style={styles.aviso}>{aviso}</Text>
           ))}
 
-          {!error && pedidos.length === 0 && <Text style={styles.vacio}>No hay pedidos listos para entregar.</Text>}
+          <ChipTabs<OrigenMostrador>
+            opciones={[
+              { id: 'SALON', etiqueta: 'Mesas', contador: conteos.SALON },
+              { id: 'RETIRO', etiqueta: 'Recoger', contador: conteos.RETIRO },
+              { id: 'DOMICILIO', etiqueta: 'Domicilio', contador: conteos.DOMICILIO },
+            ]}
+            seleccionado={filtro}
+            onSelect={setFiltro}
+            conTodas
+            etiquetaTodas="Todos"
+          />
 
-          {pedidos.map(pedido => (
-            <Card key={`${pedido.origen}-${pedido.codigo}`} style={styles.tarjeta}>
+          {!error && pedidosVisibles.length === 0 && (
+            <View style={styles.vacioCard}>
+              <Ionicons name="checkmark-done-circle-outline" size={30} color={colors.neonOrange} />
+              <Text style={styles.vacio}>{filtro ? 'No hay pedidos en esta categoría.' : 'No hay pedidos listos para entregar.'}</Text>
+            </View>
+          )}
+
+          {pedidosVisibles.map(pedido => (
+            <Card
+              key={`${pedido.origen}-${pedido.codigo}`}
+              style={{
+                ...styles.tarjeta,
+                borderLeftColor: pedido.origen === 'SALON' ? colors.neonOrange : pedido.origen === 'DOMICILIO' ? colors.neonPink : colors.success,
+              }}
+            >
               <View style={styles.encabezado}>
-                <Text style={styles.codigo}>{pedido.codigo}</Text>
+                <View style={styles.identificacion}>
+                  <View style={styles.origenTitulo}>
+                    <Ionicons
+                      name={pedido.origen === 'SALON' ? 'restaurant-outline' : pedido.origen === 'DOMICILIO' ? 'bicycle-outline' : 'bag-handle-outline'}
+                      size={17}
+                      color={pedido.origen === 'SALON' ? colors.neonOrange : pedido.origen === 'DOMICILIO' ? colors.neonPink : '#398348'}
+                    />
+                    <Text style={styles.destino} numberOfLines={1}>
+                      {pedido.origen === 'SALON' ? `Mesa ${pedido.mesaNumero ?? ''}` : pedido.origen === 'RETIRO' ? 'Recoger en local' : 'Domicilio'}
+                    </Text>
+                  </View>
+                  <Text style={styles.codigo}>Pedido {pedido.codigo}</Text>
+                </View>
                 <Badge
-                  text={etiquetaEntrega(pedido)}
+                  text={pedido.origen === 'SALON' ? 'Salón' : pedido.origen === 'DOMICILIO' ? (pedido.enviado ? 'Enviado' : 'Domicilio') : 'Retiro'}
                   variant={pedido.origen === 'SALON' ? 'orange' : pedido.origen === 'DOMICILIO' ? 'pink' : 'success'}
                 />
               </View>
@@ -150,7 +203,10 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
               </View>
               {pedido.origen === 'DOMICILIO' ? (
                 pedido.enviado ? (
-                  <Text style={styles.enviado}>Enviado para entrega: en espera del repartidor o en camino.</Text>
+                  <View style={styles.estadoInformativo}>
+                    <Ionicons name="bicycle-outline" size={16} color={colors.textSecondary} />
+                    <Text style={styles.enviado}>Enviado para entrega · esperando al repartidor</Text>
+                  </View>
                 ) : (
                   <Button
                     title="Enviar para entrega"
@@ -161,7 +217,10 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
                   />
                 )
               ) : pedido.origen === 'RETIRO' && !pedido.pagado ? (
-                <Text style={styles.porCobrar}>Por cobrar en caja: el cliente debe pagar antes de recibirlo.</Text>
+                <View style={styles.pendientePago}>
+                  <Ionicons name="information-circle-outline" size={17} color="#9A5A00" />
+                  <Text style={styles.porCobrar}>Pendiente de pago en caja antes de entregar.</Text>
+                </View>
               ) : (
                 <Button
                   title={pedido.origen === 'SALON' ? 'Entregar a la mesa' : 'Entregar al cliente'}
@@ -181,17 +240,23 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  title: { color: colors.textPrimary, fontSize: 20, fontWeight: '800', textAlign: 'center', paddingBottom: 4 },
+  screenMesero: { backgroundColor: colors.waiterBackground },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  enviado: { color: colors.textSecondary, fontSize: 13, fontStyle: 'italic' },
-  porCobrar: { color: colors.neonOrange, fontSize: 13, fontWeight: '800' },
-  tarjeta: { padding: 16, marginHorizontal: 16, marginBottom: 12, gap: 10 },
+  enviado: { flex: 1, color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  porCobrar: { flex: 1, color: '#8A4B00', fontSize: 12, fontWeight: '800' },
+  tarjeta: { padding: 15, marginHorizontal: 16, marginBottom: 12, gap: 10, borderLeftWidth: 4 },
   encabezado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  codigo: { color: colors.textOnSurface, fontSize: 15, fontWeight: '800', flexShrink: 1 },
+  identificacion: { flex: 1, minWidth: 0, gap: 3 },
+  origenTitulo: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  destino: { color: colors.textOnSurface, fontSize: 17, fontWeight: '900', flexShrink: 1 },
+  codigo: { color: colors.textSecondary, fontSize: 11, fontWeight: '600' },
   lineas: { gap: 4 },
-  linea: { color: colors.textOnSurface, fontSize: 15 },
-  vacio: { color: colors.textMuted, textAlign: 'center', padding: 32, fontSize: 14 },
+  linea: { color: colors.textOnSurface, fontSize: 14, fontWeight: '600' },
+  vacio: { color: colors.textSecondary, textAlign: 'center', paddingTop: 12, fontSize: 14, lineHeight: 20 },
+  vacioCard: { alignItems: 'center', marginHorizontal: 16, marginTop: 8, padding: 24, borderRadius: 18, backgroundColor: colors.surface },
   aviso: { color: colors.warning, fontSize: 13, marginHorizontal: 16, marginBottom: 8 },
+  estadoInformativo: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, backgroundColor: colors.surfaceLight },
+  pendientePago: { flexDirection: 'row', alignItems: 'center', gap: 7, padding: 10, borderRadius: 10, backgroundColor: '#FFF0D6' },
   errorBox: {
     margin: 16,
     padding: 14,

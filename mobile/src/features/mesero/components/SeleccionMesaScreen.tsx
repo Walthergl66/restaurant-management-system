@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -45,6 +45,15 @@ export default function SeleccionMesaScreen() {
 
   const zonas = useMemo(() => agruparMesasPorZona(mesas), [mesas]);
   const zonaActiva = zonas.find(z => z.zona === zona) ?? zonas[0];
+  const resumen = useMemo(() => {
+    const lista = zonaActiva?.mesas ?? [];
+    return {
+      libres: lista.filter(mesa => mesa.estado === 'LIBRE').length,
+      ocupadas: lista.filter(mesa => mesa.estado === 'OCUPADA').length,
+      reservadas: lista.filter(mesa => mesa.estado === 'RESERVADA').length,
+      total: lista.length,
+    };
+  }, [zonaActiva]);
 
   const abrirMesa = (mesa: MesaMesero) => router.push(`/(waiter)/mesa/${mesa.id}?numero=${mesa.numero}`);
 
@@ -59,11 +68,27 @@ export default function SeleccionMesaScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => setPerfilVisible(true)} accessibilityLabel="Abrir perfil" style={styles.iconoLateral}>
-          <Ionicons name="person-circle-outline" size={30} color={colors.textPrimary} />
+        <View style={styles.logoViewport}>
+          <Image
+            source={require('../../../../assets/brand-logo-mesero.png')}
+            style={styles.logo}
+            resizeMode="stretch"
+            accessibilityLabel="Estación Burger"
+          />
+        </View>
+        <View style={styles.divisorHeader} />
+        <View style={styles.saludo}>
+          <Text style={styles.saludoTitulo}>Hola, equipo</Text>
+          <Text style={styles.saludoSubtitulo}>Resumen del turno</Text>
+        </View>
+        <TouchableOpacity
+          onPress={() => setPerfilVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir perfil"
+          style={styles.botonPerfil}
+        >
+          <Ionicons name="person-circle-outline" size={29} color={colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.title}>Seleccionar mesa</Text>
-        <View style={styles.iconoLateral} />
       </View>
 
       {cargando ? (
@@ -93,6 +118,22 @@ export default function SeleccionMesaScreen() {
             </View>
           )}
 
+          {zonaActiva && (
+            <View style={styles.resumenCard}>
+              <View style={styles.resumenEncabezado}>
+                <Text style={styles.resumenTitulo}>{zonaActiva.zona}</Text>
+                <Text style={styles.totalMesas}>{resumen.total} {resumen.total === 1 ? 'mesa' : 'mesas'}</Text>
+              </View>
+              <View style={styles.estadisticas}>
+                <EstadoResumen cantidad={resumen.libres} etiqueta="Libres" color="#398348" />
+                <View style={styles.divisorEstadistica} />
+                <EstadoResumen cantidad={resumen.ocupadas} etiqueta="Ocupadas" color="#A45A00" />
+                <View style={styles.divisorEstadistica} />
+                <EstadoResumen cantidad={resumen.reservadas} etiqueta="Reservadas" color={colors.neonPink} />
+              </View>
+            </View>
+          )}
+
           {zonas.length > 0 && (
             <SelectorZonas zonas={zonas} seleccionada={zonaActiva?.zona ?? null} onSelect={setZona} />
           )}
@@ -101,9 +142,10 @@ export default function SeleccionMesaScreen() {
             <MesaGrid mesas={zonaActiva.mesas} onSeleccionar={abrirMesa} />
           ) : (
             !error && (
-              <Text style={styles.empty}>
-                No hay mesas habilitadas. Pídele al administrador que cree o habilite mesas.
-              </Text>
+              <View style={styles.vacioCard}>
+                <Ionicons name="restaurant-outline" size={28} color={colors.neonOrange} />
+                <Text style={styles.empty}>No hay mesas habilitadas. Pídele al administrador que cree o habilite mesas.</Text>
+              </View>
             )
           )}
         </ScrollView>
@@ -114,13 +156,46 @@ export default function SeleccionMesaScreen() {
   );
 }
 
+function EstadoResumen({ cantidad, etiqueta, color }: { cantidad: number; etiqueta: string; color: string }) {
+  return (
+    <View style={styles.estadoResumen}>
+      <Text style={[styles.cantidadEstado, { color }]}>{cantidad}</Text>
+      <Text style={styles.etiquetaEstado}>{etiqueta}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 4 },
-  iconoLateral: { width: 42, alignItems: 'center', padding: 4 },
-  title: { flex: 1, color: colors.textPrimary, fontSize: 20, fontWeight: '800', textAlign: 'center' },
-  empty: { color: colors.textMuted, fontSize: 14, textAlign: 'center', padding: 32 },
+  screen: { flex: 1, backgroundColor: colors.waiterBackground },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.waiterBackground },
+  header: { minHeight: 80, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8, gap: 12 },
+  logoViewport: { width: 76, height: 76, overflow: 'hidden', position: 'relative' },
+  logo: { position: 'absolute', width: 110, height: 111, left: -18, top: -7 },
+  divisorHeader: { width: 1, height: 40, backgroundColor: 'rgba(248, 238, 226, 0.35)' },
+  saludo: { flex: 1, minWidth: 0, gap: 3 },
+  saludoTitulo: { color: colors.textPrimary, fontSize: 18, fontWeight: '800' },
+  saludoSubtitulo: { color: '#C3B9AF', fontSize: 13 },
+  botonPerfil: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(248, 238, 226, 0.24)',
+    backgroundColor: 'rgba(248, 238, 226, 0.06)',
+  },
+  resumenCard: { marginHorizontal: 16, marginTop: 8, marginBottom: 4, padding: 14, borderRadius: 18, backgroundColor: colors.surface },
+  resumenEncabezado: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  resumenTitulo: { color: colors.textOnSurface, fontSize: 15, fontWeight: '800' },
+  totalMesas: { color: colors.textSecondary, fontSize: 12, fontWeight: '700' },
+  estadisticas: { flexDirection: 'row', alignItems: 'center' },
+  estadoResumen: { flex: 1, alignItems: 'center', gap: 2 },
+  cantidadEstado: { fontSize: 19, fontWeight: '900' },
+  etiquetaEstado: { color: colors.textSecondary, fontSize: 11, fontWeight: '700' },
+  divisorEstadistica: { width: 1, height: 32, backgroundColor: colors.surfaceBorder },
+  empty: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, textAlign: 'center', paddingTop: 12 },
+  vacioCard: { alignItems: 'center', marginHorizontal: 16, marginTop: 8, padding: 24, borderRadius: 18, backgroundColor: colors.surface },
   errorBox: {
     margin: 20,
     padding: 14,

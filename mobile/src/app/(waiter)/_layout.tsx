@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { puedeVerEfectivoRepartidores, useAuth } from '@/features/auth';
 import { colors } from '@/theme/colors';
 
@@ -10,6 +11,7 @@ import { colors } from '@/theme/colors';
  */
 export default function WaiterLayout() {
   const { usuario } = useAuth();
+  const insets = useSafeAreaInsets();
   // El efectivo de los repartidores es solo lectura y depende de un permiso: sin él la pestaña no aparece.
   const verEfectivo = puedeVerEfectivoRepartidores(usuario);
   return (
@@ -17,10 +19,18 @@ export default function WaiterLayout() {
       backBehavior="history"
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: colors.background },
+        sceneStyle: { backgroundColor: colors.waiterBackground },
         tabBarActiveTintColor: colors.neonOrange,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.background, borderTopColor: colors.surfaceBorder },
+        tabBarInactiveTintColor: '#B7ADA3',
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', marginTop: 2 },
+        tabBarStyle: {
+          backgroundColor: colors.waiterBackground,
+          borderTopColor: 'rgba(248, 238, 226, 0.16)',
+          borderTopWidth: 1,
+          height: 62 + Math.max(insets.bottom, 8),
+          paddingTop: 7,
+          paddingBottom: Math.max(insets.bottom, 8),
+        },
       }}
     >
       <Tabs.Screen
