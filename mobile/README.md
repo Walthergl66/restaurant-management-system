@@ -313,8 +313,10 @@ Detalles de comportamiento:
 - Un repartidor que aún no está `HABILITADO` (pendiente o suspendido) recibe **422** del backend y quien no
   figura como repartidor recibe **403**: en ambos casos la pantalla muestra el aviso "Aún no estás habilitado"
   (regla en `features/delivery/acceso.ts`, con prueba).
-- Estado actual y pendientes: el alta del repartidor se hace por API (`POST /auth/registro-repartidor`), la app no
-  tiene pantalla de registro. 
+- Las cuentas de repartidor las crea el administrador desde la web (no hay registro en la app) y nacen habilitadas. Si
+  el administrador lo suspende, la app muestra «Tu cuenta está suspendida» (backend: 422 con «suspendida»; ver
+  `avisoNoHabilitado` en `features/delivery/acceso.ts`, con prueba); si nunca fue habilitado, «Aún no estás habilitado».
+
 ## Probar en el navegador
 
 `npx expo start --web` sirve para revisar pantallas rápido, pero no reproduce todo el comportamiento del teléfono:
@@ -375,7 +377,6 @@ key no se necesita para abrir el proyecto en Expo Go.
 
 ## Pendientes
 
-- Alta del repartidor desde la app (hoy por API) y su pantalla de espera de habilitación.
 - Domicilio: autocompletar la descripción de la dirección a partir del punto marcado en el mapa (hoy solo se
   rellena al elegir un resultado de la búsqueda) y gestionar las direcciones guardadas desde el checkout.
 - Cobro de los pedidos de la app (efectivo contra entrega en el domicilio, caja en el retiro). El pago con

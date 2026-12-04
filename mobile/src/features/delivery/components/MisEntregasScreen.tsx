@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mostrarDialogo } from '@/components/ui/dialogo';
 import { deliveryService } from '../api';
 import { colors } from '@/theme/colors';
+import { avisoNoHabilitado } from '../acceso';
 import { useMisEntregas } from '../useMisEntregas';
 import { estiloEstadoRecorrido } from '../estados';
 import { dinero, totalPorRendir } from '../efectivo';
@@ -31,7 +32,7 @@ import EstadoBadge from './EstadoBadge';
 export default function MisEntregasScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { datos, loading, refreshing, error, noHabilitado, refrescar } = useMisEntregas();
+  const { datos, loading, refreshing, error, noHabilitado, suspendido, refrescar } = useMisEntregas();
   const { datos: efectivo } = useMiEfectivo();
   const porRendir = totalPorRendir(efectivo);
 
@@ -82,10 +83,8 @@ export default function MisEntregasScreen() {
         {noHabilitado && (
           <View style={styles.stateBox}>
             <Ionicons name="lock-closed-outline" size={30} color={colors.warning} />
-            <Text style={styles.stateTitle}>Aún no estás habilitado para repartir</Text>
-            <Text style={styles.stateText}>
-              Un administrador debe habilitarte y asignarte pedidos para que aparezcan aquí.
-            </Text>
+            <Text style={styles.stateTitle}>{avisoNoHabilitado(suspendido).titulo}</Text>
+            <Text style={styles.stateText}>{avisoNoHabilitado(suspendido).texto}</Text>
           </View>
         )}
 

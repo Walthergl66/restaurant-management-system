@@ -11,6 +11,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/theme/colors';
+import { avisoNoHabilitado } from '../acceso';
 import { useMisEntregas } from '../useMisEntregas';
 import { MIN_PARADAS_MULTIENTREGA, useMultientrega } from '../useMultientrega';
 import type { CriterioOptimizacion, EntregaResumen, ParadaPropuesta } from '../types';
@@ -52,7 +53,7 @@ function minutosDesdeSegundos(segundos: number): string {
 export default function MultientregaScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { datos, loading, error: errorCarga, noHabilitado, refrescar } = useMisEntregas();
+  const { datos, loading, error: errorCarga, noHabilitado, suspendido, refrescar } = useMisEntregas();
   const { ubicacion } = useUbicacion();
 
   const [criterio, setCriterio] = useState<CriterioOptimizacion>('DURACION');
@@ -152,7 +153,7 @@ export default function MultientregaScreen() {
         {noHabilitado && (
           <View style={styles.stateBox}>
             <Ionicons name="lock-closed-outline" size={30} color={colors.warning} />
-            <Text style={styles.stateTitle}>Aún no estás habilitado para repartir</Text>
+            <Text style={styles.stateTitle}>{avisoNoHabilitado(suspendido).titulo}</Text>
           </View>
         )}
 

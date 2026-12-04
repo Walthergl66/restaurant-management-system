@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { colors } from '@/theme/colors';
+import { avisoNoHabilitado } from '../acceso';
 import { useDisponibles } from '../useDisponibles';
 import EncabezadoRepartidor from './EncabezadoRepartidor';
 import { codigoCorto } from '@/shared/codigoPedido';
@@ -16,7 +17,7 @@ import { codigoCorto } from '@/shared/codigoPedido';
  */
 export default function DisponiblesScreen() {
   const insets = useSafeAreaInsets();
-  const { pedidos, loading, error, noHabilitado, tomando, mensaje, refrescar, tomar } = useDisponibles();
+  const { pedidos, loading, error, noHabilitado, suspendido, tomando, mensaje, refrescar, tomar } = useDisponibles();
 
   return (
     <View style={styles.screen}>
@@ -34,8 +35,8 @@ export default function DisponiblesScreen() {
           {noHabilitado && (
             <View style={styles.stateBox}>
               <Ionicons name="lock-closed-outline" size={30} color={colors.warning} />
-              <Text style={styles.stateTitle}>Aún no estás habilitado para repartir</Text>
-              <Text style={styles.stateText}>Un administrador debe habilitarte para que puedas tomar pedidos.</Text>
+              <Text style={styles.stateTitle}>{avisoNoHabilitado(suspendido).titulo}</Text>
+              <Text style={styles.stateText}>{avisoNoHabilitado(suspendido).texto}</Text>
             </View>
           )}
 

@@ -11,6 +11,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/theme/colors';
+import { avisoNoHabilitado } from '../acceso';
 import { useMisEntregas } from '../useMisEntregas';
 import { useUbicacion } from '../useUbicacion';
 import { useEntregaIndividual } from '../useEntregaIndividual';
@@ -34,7 +35,7 @@ export default function DetalleEntregaScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const asignacionId = Number(id);
-  const { datos, loading, error, noHabilitado, refrescar } = useMisEntregas();
+  const { datos, loading, error, noHabilitado, suspendido, refrescar } = useMisEntregas();
 
   const entrega = datos?.asignaciones.find((e) => e.asignacionId === asignacionId);
 
@@ -88,7 +89,7 @@ export default function DetalleEntregaScreen() {
         <View style={styles.center}>
           <Text style={styles.muted}>
             {noHabilitado
-              ? 'Aún no estás habilitado para repartir.'
+              ? `${avisoNoHabilitado(suspendido).titulo}.`
               : error ?? 'No se encontró esta entrega.'}
           </Text>
         </View>
