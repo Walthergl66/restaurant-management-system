@@ -1,7 +1,7 @@
-import iconv from 'iconv-lite';
+﻿import iconv from 'iconv-lite';
 import type { OrdenImpresion } from './tipos.ts';
 
-const ANCHO = 32; // POS58C3: 58 mm, 32 columnas en tamaño normal
+const ANCHO = 32; // POS58C3: 58 mm, 32 columnas en tamaÃ±o normal
 const SEP = '\u001F'; // separador con que el backend une varios extras/ingredientes
 
 // Comandos ESC/POS
@@ -15,8 +15,8 @@ const tamano = (n: 0x00 | 0x01 | 0x11) => [GS, 0x21, n]; // GS !
 const CORTE = [GS, 0x56, 0x00]; // GS V 0
 
 /**
- * Parte un texto en líneas de como máximo `ancho` columnas sin partir palabras
- * (una palabra más larga que la línea se corta). Las líneas de continuación
+ * Parte un texto en lÃ­neas de como mÃ¡ximo `ancho` columnas sin partir palabras
+ * (una palabra mÃ¡s larga que la lÃ­nea se corta). Las lÃ­neas de continuaciÃ³n
  * llevan `sangria` espacios al inicio, contados dentro del ancho.
  */
 export function partirLinea(texto: string, ancho = ANCHO, sangria = 0): string[] {
@@ -59,11 +59,11 @@ function formatearFecha(iso: string): string {
 /** Quita caracteres de control para que un texto del pedido no inyecte comandos. */
 const limpiar = (s: string) => s.replace(/[\u0000-\u001F\u007F]/g, ' ');
 
-/** Divide "a\u001Fb" en ["a", "b"] sin vacíos. */
+/** Divide "a\u001Fb" en ["a", "b"] sin vacÃ­os. */
 const partes = (s?: string | null) =>
   (s ?? '').split(SEP).map((p) => limpiar(p).trim()).filter(Boolean);
 
-/** Construye los bytes ESC/POS del ticket (sin precios) para una orden de impresión. */
+/** Construye los bytes ESC/POS del ticket (sin precios) para una orden de impresi��n. */
 export function construirTicket(orden: OrdenImpresion): Uint8Array {
   const trozos: Uint8Array[] = [];
   const bytes = (...b: number[][]) => trozos.push(Uint8Array.from(b.flat()));
@@ -73,7 +73,12 @@ export function construirTicket(orden: OrdenImpresion): Uint8Array {
 
   bytes(INICIAR, TABLA_CP858);
 
-  // Encabezado: área y número en doble tamaño (16 columnas efectivas)
+  bytes(alinear(1), negrita(true));
+  linea('ESTACION BURGER');
+  linea('COMANDA DE COCINA');
+  bytes(negrita(false));
+
+  // Encabezado: ǭrea y nǧmero en doble tama��o (16 columnas efectivas)
   bytes(alinear(1), negrita(true), tamano(0x11));
   for (const l of partirLinea(limpiar(orden.areaNombre).toUpperCase(), ANCHO / 2)) linea(l);
   linea(`#${String(orden.numeroComanda).padStart(4, '0')}`);
@@ -84,7 +89,11 @@ export function construirTicket(orden: OrdenImpresion): Uint8Array {
     linea('*** CANCELADO ***');
     bytes(tamano(0x00));
   }
-  if (orden.reimpresion) linea('*** REIMPRESION ***');
+  if (orden.reimpresion) {
+    bytes(negrita(true));
+    linea('** REIMPRESION **');
+    bytes(negrita(false));
+  }
   bytes(negrita(false), alinear(0));
 
   const destino = orden.canal === 'APP'
@@ -96,7 +105,8 @@ export function construirTicket(orden: OrdenImpresion): Uint8Array {
     bytes(negrita(false));
   }
   linea(`Pedido ${limpiar(orden.pedidoCodigo)}`);
-  linea(formatearFecha(orden.creadaAt));
+  linea(`Recibida: ${formatearFecha(orden.creadaAt)}`);
+  if (orden.reimpresion) linea(`Reimpresa: ${formatearFecha(new Date().toISOString())}`);
   linea('-'.repeat(ANCHO));
 
   if (!orden.lineas) for (const t of partirLinea('SIN DETALLE: la comanda ya no existe')) linea(t);
@@ -115,6 +125,10 @@ export function construirTicket(orden: OrdenImpresion): Uint8Array {
   }
 
   linea('-'.repeat(ANCHO));
+  if (orden.reimpresion) {
+    for (const t of partirLinea('COPIA DE COMANDA EXISTENTE')) linea(t);
+    for (const t of partirLinea('No corresponde a un nuevo pedido')) linea(t);
+  }
   linea();
   linea();
   linea();

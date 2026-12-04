@@ -1,15 +1,16 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, ChefHat, Clock3, Filter, Maximize2, Minimize2, RefreshCw, TimerReset } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChefHat, Clock3, Filter, Maximize2, Minimize2, Printer, RefreshCw, TimerReset } from 'lucide-react'
 import { useAreas } from '@/features/catalogo'
-import { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista } from '@/features/comandas'
+import { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista, useReimprimir } from '@/features/comandas'
 import type { ComandaResponse } from '@/features/comandas/types'
 import KitchenShell from './KitchenShell'
 import { ordenarFifo, tieneTimestampVerificable } from '../lib/fifo'
 import { detalleOrigen, metaTipoPedido, tipoPedidoCocina, type TipoPedidoCocina } from '../lib/orderType'
 import { formatDuracion, formatHora, tiempoEnPreparacion, tiempoEsperaLista, tiempoTotalCocina, urgenciaComanda } from '../lib/timers'
 import type { Urgencia } from '../lib/kitchenConfig'
+import { useAuthStore, hasPermiso } from '@/features/auth'
 
 type Columna = 'PENDIENTE' | 'EN_PREPARACION' | 'LISTO'
 type FiltroTipo = 'TODAS' | TipoPedidoCocina
@@ -28,6 +29,9 @@ export default function KitchenScreen() {
   const comandasQuery = useComandas({ refetchInterval: 5000, refetchOnWindowFocus: true })
   const preparar = useMarcarComandaEnPreparacion()
   const listo = useMarcarComandaLista()
+  const reimprimir = useReimprimir()
+  const { user } = useAuthStore()
+  const canReprint = hasPermiso(user, 'comandas:reenviar')
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
@@ -153,8 +157,11 @@ export default function KitchenScreen() {
                       now={now}
                       pending={isPendingAction(c.id)}
                       siguiente={col.key === 'PENDIENTE' && idx === 0}
+                      canReprint={canReprint}
+                      reprinting={reimprimir.isPending && reimprimir.variables === c.id}
                       onPreparar={() => preparar.mutate(c.id)}
                       onListo={() => listo.mutate(c.id)}
+                      onReimprimir={() => reimprimir.mutate(c.id)}
                     />
                   ))}
                 </div>
@@ -167,7 +174,7 @@ export default function KitchenScreen() {
   )
 }
 
-function ComandaCard({ comanda, now, pending, siguiente, onPreparar, onListo }: { comanda: ComandaResponse; now: number; pending: boolean; siguiente?: boolean; onPreparar: () => void; onListo: () => void }) {
+function ComandaCard({ comanda, now, pending, siguiente, canReprint, reprinting, onPreparar, onListo, onReimprimir }: { comanda: ComandaResponse; now: number; pending: boolean; siguiente?: boolean; canReprint: boolean; reprinting: boolean; onPreparar: () => void; onListo: () => void; onReimprimir: () => void }) {
   const esCancelacion = comanda.tipo === 'CANCELACION'
   const urgencia: Urgencia = esCancelacion ? 'retraso' : urgenciaComanda(comanda, now)
   const urgStyle = {
@@ -252,6 +259,17 @@ function ComandaCard({ comanda, now, pending, siguiente, onPreparar, onListo }: 
           <div style={{ width: '100%', textAlign: 'center', fontSize: 12, color: '#1f7a4d', fontWeight: 800, padding: '10px 0', background: '#edf8f1', borderRadius: 12, border: '1px solid #bfdccc' }}>
             <CheckCircle2 size={14} style={{ verticalAlign: 'middle' }} /> {esCancelacion ? 'Cancelación atendida' : tipoPedidoCocina(comanda) === 'DOMICILIO' ? 'Lista para despacho' : tipoPedidoCocina(comanda) === 'RETIRO' ? 'Lista para retirar' : 'Lista para servir'}
           </div>
+        )}
+        {canReprint && (
+          <button
+            disabled={reprinting}
+            onClick={onReimprimir}
+            title="Reimprimir comanda"
+            aria-label="Reimprimir comanda"
+            style={{ marginLeft: 'auto', minHeight: 38, padding: '8px 12px', borderRadius: 10, border: '1px solid #d8c7b4', background: '#fffaf2', color: '#5f5349', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: reprinting ? 'not-allowed' : 'pointer', opacity: reprinting ? 0.65 : 1 }}
+          >
+            <Printer size={15} /> {reprinting ? 'Enviando...' : 'Reimprimir'}
+          </button>
         )}
       </div>
     </article>

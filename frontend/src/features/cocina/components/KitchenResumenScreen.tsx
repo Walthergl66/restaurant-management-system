@@ -2,18 +2,22 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, ArrowRight, Bike, CheckCircle2, ChefHat, Clock3, CookingPot, PackageCheck, ShoppingBag, UtensilsCrossed } from 'lucide-react'
-import { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista } from '@/features/comandas'
+import { AlertTriangle, ArrowRight, Bike, CheckCircle2, ChefHat, Clock3, CookingPot, PackageCheck, Printer, ShoppingBag, UtensilsCrossed } from 'lucide-react'
+import { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista, useReimprimir } from '@/features/comandas'
 import type { ComandaResponse } from '@/features/comandas/types'
 import KitchenShell from './KitchenShell'
 import { ordenarFifo, tieneTimestampVerificable } from '../lib/fifo'
 import { detalleOrigen, metaTipoPedido, tipoPedidoCocina } from '../lib/orderType'
 import { formatDuracion, tiempoEsperaLista, tiempoTotalCocina, urgenciaComanda } from '../lib/timers'
+import { useAuthStore, hasPermiso } from '@/features/auth'
 
 export default function KitchenResumenScreen() {
   const comandasQuery = useComandas({ refetchInterval: 5000, refetchOnWindowFocus: true })
   const preparar = useMarcarComandaEnPreparacion()
   const listo = useMarcarComandaLista()
+  const reimprimir = useReimprimir()
+  const { user } = useAuthStore()
+  const canReprint = hasPermiso(user, 'comandas:reenviar')
   const comandas = comandasQuery.data ?? []
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(t) }, [])
@@ -92,7 +96,7 @@ export default function KitchenResumenScreen() {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {activas.map((c) => (
-                <ResumenRow key={c.id} comanda={c} now={now} pending={isPendingAction(c.id)} onPreparar={() => preparar.mutate(c.id)} onListo={() => listo.mutate(c.id)} />
+                <ResumenRow key={c.id} comanda={c} now={now} pending={isPendingAction(c.id)} canReprint={canReprint} reprinting={reimprimir.isPending && reimprimir.variables === c.id} onPreparar={() => preparar.mutate(c.id)} onListo={() => listo.mutate(c.id)} onReimprimir={() => reimprimir.mutate(c.id)} />
               ))}
             </div>
           )}
@@ -142,7 +146,7 @@ export default function KitchenResumenScreen() {
   )
 }
 
-function ResumenRow({ comanda, now, pending, onPreparar, onListo }: { comanda: ComandaResponse; now: number; pending: boolean; onPreparar: () => void; onListo: () => void }) {
+function ResumenRow({ comanda, now, pending, canReprint, reprinting, onPreparar, onListo, onReimprimir }: { comanda: ComandaResponse; now: number; pending: boolean; canReprint: boolean; reprinting: boolean; onPreparar: () => void; onListo: () => void; onReimprimir: () => void }) {
   const tipo = metaTipoPedido(comanda)
   const TipoIcon = tipo.Icon
   const urg = urgenciaComanda(comanda, now)
@@ -171,6 +175,11 @@ function ResumenRow({ comanda, now, pending, onPreparar, onListo }: { comanda: C
         {accion && (
           <button onClick={accion.onClick} disabled={pending} style={{ ...primaryBtn, opacity: pending ? 0.7 : 1, cursor: pending ? 'wait' : 'pointer' }}>
             {pending ? 'Procesando...' : accion.label}
+          </button>
+        )}
+        {canReprint && (
+          <button disabled={reprinting} onClick={onReimprimir} title="Reimprimir comanda" aria-label="Reimprimir comanda" style={{ minHeight: 38, padding: '8px 12px', borderRadius: 10, border: '1px solid #d8c7b4', background: '#fffaf2', color: '#5f5349', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: reprinting ? 'not-allowed' : 'pointer', opacity: reprinting ? 0.65 : 1 }}>
+            <Printer size={15} /> {reprinting ? 'Enviando...' : 'Reimprimir'}
           </button>
         )}
       </div>
