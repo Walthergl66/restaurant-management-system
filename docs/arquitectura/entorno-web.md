@@ -24,6 +24,7 @@ No es el canal para tomar pedidos ni operar reparto en piso; esas funciones est�
 | Estado de sesión/UI | Zustand en `frontend/src/features/auth/store.ts`. |
 | HTTP/API | Axios en `frontend/src/shared/api/client.ts`, base `/api/v1`, interceptores para bearer token, reintento 401 con refresh y cancelación por sesión obsoleta. |
 | Proxy | `frontend/next.config.ts` reescribe `/api/:path*` hacia `BACKEND_URL` o `http://localhost:8080`; `output: 'standalone'`. |
+| Recursos de desarrollo | `allowedDevOrigins` usa `NEXT_ALLOWED_DEV_ORIGINS` (hosts separados por comas) para permitir recursos como HMR cuando el navegador accede al servidor de desarrollo desde otro origen; la variable no publica el servidor ni cambia el proxy API. |
 | Gráficas | Recharts en dashboard/reportes. |
 | Mapas | Leaflet y `react-leaflet` para entregas/ubicación. |
 | Fechas | `date-fns` con locale español. |

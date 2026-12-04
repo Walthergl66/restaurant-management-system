@@ -24,6 +24,14 @@ el límite del servidor PostgreSQL. Véase también [README del backend](../../b
 3. Copiar las plantillas de cada componente a `backend/.env`, `frontend/.env` y `mobile/.env` según corresponda. Iniciar el entorno web y API con `docker compose --env-file backend/.env --env-file frontend/.env up --build -d` desde la raíz. La web se publica en `http://localhost:7070` (puerto interno 3000) y la API en 8080. Cambiar `FRONTEND_PORT` en `frontend/.env` o `BACKEND_PORT` en `backend/.env` según se necesite. Para producción, cargar `backend/.env` con `--env-file` y usar `docker-compose.prod.yml`.
 4. En Compose de desarrollo, Next.js corre en modo `dev` con el código de `frontend/` montado como volumen; los cambios de archivos se recargan automáticamente. Las dependencias y la caché `.next` usan volúmenes Docker. Tras cambiar dependencias, ejecuta `docker compose exec frontend npm ci` y recrea el frontend. Next.js proxea `/api/*` al servicio backend; Flyway aplica migraciones al iniciar backend.
 
+Al ejecutar `npm run dev` y acceder desde otro origen (por ejemplo, mediante
+Tailscale), si Next.js bloquea `/_next/hmr`, define
+`NEXT_ALLOWED_DEV_ORIGINS` en `frontend/.env` con el hostname o IP de origen,
+sin protocolo ni puerto. Se pueden separar varios hosts con comas; reinicia el
+servidor de desarrollo después de cambiar la variable. Esto permite los
+recursos de desarrollo de Next.js y no sustituye la configuración de
+conectividad ni publica el servicio por sí mismo.
+
 ## Migraciones y archivos multimedia
 
 Las migraciones Flyway que ya se aplicaron son inmutables: los cambios nuevos

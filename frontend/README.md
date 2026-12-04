@@ -233,7 +233,19 @@ Contenido de `frontend/.env`:
 ```env
 # Dirección del backend Spring Boot
 BACKEND_URL=http://localhost:8080
+
+# Opcional: hosts de origen permitidos para recursos de desarrollo de Next.js
+# Sin protocolo ni puerto; admite varios separados por comas.
+# NEXT_ALLOWED_DEV_ORIGINS=100.102.255.118
 ```
+
+Si abres el servidor de desarrollo desde otra PC por Tailscale y Next.js bloquea
+el recurso de recarga en caliente (`/_next/hmr`), agrega a
+`NEXT_ALLOWED_DEV_ORIGINS` la IP Tailscale o el hostname desde el que accedes,
+sin `http://`, `https://` ni puerto. Se admiten varios hosts separados por
+comas. Reinicia `npm run dev` para cargar la configuración. Esta opción permite
+el origen para recursos de desarrollo; la conectividad de red al servidor debe
+estar configurada por separado.
 
 ### 3. Instalar Dependencias
 
