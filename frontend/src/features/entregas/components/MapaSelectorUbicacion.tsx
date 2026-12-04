@@ -2,11 +2,16 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
-import type { Feature, FeatureCollection } from 'geojson'
+import type { Feature, FeatureCollection, Polygon } from 'geojson'
 import 'leaflet/dist/leaflet.css'
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css'
 import '@geoman-io/leaflet-geoman-free'
 import { radioEnMetros } from '../cobertura'
+import type { TipoCobertura } from '../types'
+
+export type AccionMapa = 'explorar' | 'ubicacion' | 'prueba' | 'dibujar' | 'editar' | 'mover' | 'eliminar'
+
+const estiloZona = { color: '#16a34a', weight: 2, fillColor: '#22c55e', fillOpacity: 0.18 }
 
 const icono = L.icon({
   iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
@@ -26,19 +31,20 @@ interface Props {
   centroDefecto: { lat: number; lng: number }
   onSeleccionar: (lat: number, lng: number) => void
   radioKm?: number | null
-  modoCobertura?: 'DESACTIVADA' | 'RADIO' | 'POLIGONO' | 'NO_CONFIGURADA'
-  zonasGeojson?: FeatureCollection | null
-  onZonasChange?: (geojson: FeatureCollection) => void
+  modoCobertura: TipoCobertura
+  zonasGeojson: FeatureCollection | null
+  onZonasChange: (geojson: FeatureCollection) => void
   puntoPrueba?: { lat: number; lng: number } | null
-  onPuntoPrueba?: (lat: number, lng: number) => void
-  modoPrueba?: boolean
+  onPuntoPrueba: (lat: number, lng: number) => void
+  accion: AccionMapa
+  onFinDibujo: () => void
 }
 
-function CapturadorClick({ onSeleccionar, onPuntoPrueba, modoPrueba }: { onSeleccionar: (lat: number, lng: number) => void; onPuntoPrueba?: (lat: number, lng: number) => void; modoPrueba?: boolean }) {
+function CapturadorClick({ onSeleccionar, onPuntoPrueba, accion }: Pick<Props, 'onSeleccionar' | 'onPuntoPrueba' | 'accion'>) {
   useMapEvents({
-    click(e) {
-      if (modoPrueba && onPuntoPrueba) onPuntoPrueba(e.latlng.lat, e.latlng.lng)
-      else onSeleccionar(e.latlng.lat, e.latlng.lng)
+    click({ latlng: { lat, lng } }) {
+      if (accion === 'prueba') onPuntoPrueba(lat, lng)
+      if (accion === 'ubicacion') onSeleccionar(lat, lng)
     },
   })
   return null
@@ -64,7 +70,7 @@ function ZonaRadio({ lat, lng, radioKm }: { lat: number; lng: number; radioKm: n
   useEffect(() => {
     if (circulo.current) map.fitBounds(circulo.current.getBounds(), { padding: [24, 24] })
   }, [lat, lng, radioKm, map])
-  return <Circle ref={circulo} center={[lat, lng]} radius={radioEnMetros(radioKm)} pathOptions={{ color: '#16a34a', weight: 2, fillColor: '#22c55e', fillOpacity: 0.18 }} />
+  return <Circle ref={circulo} center={[lat, lng]} radius={radioEnMetros(radioKm)} pathOptions={estiloZona} />
 }
 
 function ControlCentrar({ pos, centroDefecto }: { pos: { lat: number; lng: number } | null; centroDefecto: { lat: number; lng: number } }) {
@@ -90,80 +96,93 @@ function ControlCentrar({ pos, centroDefecto }: { pos: { lat: number; lng: numbe
   return null
 }
 
-function EditorPoligonos({ zonasGeojson, onZonasChange, activo }: { zonasGeojson?: FeatureCollection | null; onZonasChange?: (geojson: FeatureCollection) => void; activo: boolean }) {
+function EditorPoligonos({ zonasGeojson, onZonasChange, accion, onFinDibujo }: Pick<Props, 'zonasGeojson' | 'onZonasChange' | 'accion' | 'onFinDibujo'>) {
   const map = useMap()
-  const layerRef = useRef<L.GeoJSON | null>(null)
-  const onChangeRef = useRef(onZonasChange)
-  useEffect(() => { onChangeRef.current = onZonasChange }, [onZonasChange])
-
-  const emitir = () => {
-    if (!layerRef.current || !onChangeRef.current) return
-    const features: Feature[] = []
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    layerRef.current.eachLayer((layer: any) => {
-      const gj = layer.toGeoJSON?.()
-      if (gj?.type === 'Feature' && gj.geometry?.type === 'Polygon') features.push(gj)
-      else if (gj?.type === 'Feature' && gj.geometry?.type === 'MultiPolygon') {
-        for (const coords of gj.geometry.coordinates) features.push({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: coords } })
-      }
-    })
-    onChangeRef.current({ type: 'FeatureCollection', features })
-  }
+  const zonasRef = useRef<L.GeoJSON | null>(null)
+  const ultimaEmision = useRef<FeatureCollection | null>(null)
 
   useEffect(() => {
-    if (!layerRef.current) return
-    layerRef.current.clearLayers()
-    if (zonasGeojson?.features?.length) layerRef.current.addData(zonasGeojson as any) // eslint-disable-line @typescript-eslint/no-explicit-any
+    const capas = L.geoJSON(undefined, { style: estiloZona }).addTo(map)
+    zonasRef.current = capas
+    ultimaEmision.current = null
+    map.pm.setLang('es')
+    map.pm.setGlobalOptions({ layerGroup: capas })
+
+    function emitir() {
+      const features: Feature<Polygon>[] = []
+      capas.eachLayer(capa => {
+        if (!(capa instanceof L.Polygon)) return
+        const { geometry } = capa.toGeoJSON(false)
+        const poligonos = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
+        for (const coordinates of poligonos) {
+          features.push({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates } })
+        }
+      })
+      const borrador: FeatureCollection = { type: 'FeatureCollection', features }
+      // Conserva las capas y sus controles cuando React recibe un cambio del mapa.
+      ultimaEmision.current = borrador
+      onZonasChange(borrador)
+    }
+
+    const alEliminar: L.PM.RemoveEventHandler = ({ layer }) => {
+      capas.removeLayer(layer)
+      emitir()
+    }
+
+    capas.on('pm:edit pm:dragend', emitir)
+    map.on('pm:create', emitir)
+    map.on('pm:remove', alEliminar)
+    return () => {
+      capas.off('pm:edit pm:dragend', emitir)
+      map.off('pm:create', emitir)
+      map.off('pm:remove', alEliminar)
+      map.pm.setGlobalOptions({ layerGroup: map })
+      capas.remove()
+      zonasRef.current = null
+    }
+  }, [map, onZonasChange])
+
+  useEffect(() => {
+    if (zonasGeojson === ultimaEmision.current) return
+    ultimaEmision.current = null
+    const capas = zonasRef.current
+    capas?.clearLayers()
+    if (zonasGeojson) capas?.addData(zonasGeojson)
   }, [zonasGeojson])
 
   useEffect(() => {
-    if (layerRef.current) return
-    const layer = L.geoJSON((zonasGeojson as any) ?? { type: 'FeatureCollection', features: [] }, { // eslint-disable-line @typescript-eslint/no-explicit-any
-      style: { color: '#16a34a', weight: 2, fillColor: '#22c55e', fillOpacity: 0.18 },
-      onEachFeature: (_f, l) => {
-        l.on('pm:edit pm:dragend pm:remove pm:cut', emitir)
-      },
-    }).addTo(map)
-    layerRef.current = layer
-    const onCreate = (e: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
-      const l = e.layer
-      layer.addLayer(l)
-      l.on('pm:edit pm:dragend pm:remove pm:cut', emitir)
-      emitir()
+    const { pm } = map
+    if (accion === 'dibujar') {
+      const zoomDobleClicActivo = map.doubleClickZoom.enabled()
+      // Leaflet también interpreta dos toques seguidos como un gesto de zoom.
+      map.doubleClickZoom.disable()
+      map.on('pm:drawend', onFinDibujo)
+      pm.enableDraw('Polygon', { allowSelfIntersection: false, snappable: false, pathOptions: estiloZona })
+      return () => {
+        // Una cancelación al cambiar de herramienta no debe volver a cambiar el modo.
+        map.off('pm:drawend', onFinDibujo)
+        pm.disableDraw()
+        if (zoomDobleClicActivo) map.doubleClickZoom.enable()
+      }
     }
-    const onRemove = () => emitir()
-    const onEdit = () => emitir()
-    map.on('pm:create', onCreate)
-    map.on('pm:remove', onRemove)
-    map.on('pm:globaleditmodetoggled pm:globaldragmodetoggled pm:globalremovalmodetoggled', onEdit)
-    return () => {
-      map.off('pm:create', onCreate)
-      map.off('pm:remove', onRemove)
-      map.off('pm:globaleditmodetoggled pm:globaldragmodetoggled pm:globalremovalmodetoggled', onEdit)
-      layer.remove()
-      layerRef.current = null
+    if (accion === 'editar') {
+      pm.enableGlobalEditMode({ allowSelfIntersection: false, snappable: false, removeLayerBelowMinVertexCount: false })
+      return () => pm.disableGlobalEditMode()
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map])
-
-  useEffect(() => {
-    const pm = (map as any).pm // eslint-disable-line @typescript-eslint/no-explicit-any
-    if (!pm) return
-    pm.addControls({
-      position: 'topright',
-      drawMarker: false, drawCircleMarker: false, drawPolyline: false, drawRectangle: false, drawCircle: false, drawText: false, cutPolygon: false, rotateMode: false,
-      drawPolygon: activo, editMode: activo, dragMode: activo, removalMode: activo,
-    })
-    if (!activo) {
-      pm.disableDraw(); pm.disableGlobalEditMode(); pm.disableGlobalDragMode(); pm.disableGlobalRemovalMode()
+    if (accion === 'mover') {
+      pm.enableGlobalDragMode()
+      return () => pm.disableGlobalDragMode()
     }
-    return () => { try { pm.removeControls() } catch {} }
-  }, [map, activo])
+    if (accion === 'eliminar') {
+      pm.enableGlobalRemovalMode()
+      return () => pm.disableGlobalRemovalMode()
+    }
+  }, [map, accion, onFinDibujo])
 
   return null
 }
 
-export default function MapaSelectorUbicacion({ pos, centroDefecto, onSeleccionar, radioKm, modoCobertura, zonasGeojson, onZonasChange, puntoPrueba, onPuntoPrueba, modoPrueba }: Props) {
+export default function MapaSelectorUbicacion({ pos, centroDefecto, onSeleccionar, radioKm, modoCobertura, zonasGeojson, onZonasChange, puntoPrueba, onPuntoPrueba, accion, onFinDibujo }: Props) {
   const centro = useMemo(() => pos ?? centroDefecto, [pos, centroDefecto])
   const mostrarRadio = modoCobertura === 'RADIO' && radioKm != null && pos != null
   const mostrarPoligonos = modoCobertura === 'POLIGONO'
@@ -172,15 +191,15 @@ export default function MapaSelectorUbicacion({ pos, centroDefecto, onSelecciona
     <div style={{ height: 360, borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)' }}>
       <MapContainer center={[centro.lat, centro.lng]} zoom={pos ? 15 : 12} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-        <CapturadorClick onSeleccionar={onSeleccionar} onPuntoPrueba={onPuntoPrueba} modoPrueba={modoPrueba} />
+        <CapturadorClick onSeleccionar={onSeleccionar} onPuntoPrueba={onPuntoPrueba} accion={accion} />
         <ControlCentrar pos={pos} centroDefecto={centroDefecto} />
         {pos && !mostrarRadio && <CentrarEn lat={pos.lat} lng={pos.lng} />}
         {mostrarRadio && <ZonaRadio lat={pos.lat} lng={pos.lng} radioKm={radioKm!} />}
-        {mostrarPoligonos && <EditorPoligonos zonasGeojson={zonasGeojson} onZonasChange={onZonasChange} activo={!modoPrueba} />}
+        {mostrarPoligonos && <EditorPoligonos zonasGeojson={zonasGeojson} onZonasChange={onZonasChange} accion={accion} onFinDibujo={onFinDibujo} />}
         {pos && (
-          <Marker position={[pos.lat, pos.lng]} icon={icono} draggable eventHandlers={{ dragend(e) { const m = e.target as L.Marker; const { lat, lng } = m.getLatLng(); onSeleccionar(lat, lng) } }} />
+          <Marker position={[pos.lat, pos.lng]} icon={icono} pmIgnore draggable={accion === 'ubicacion'} eventHandlers={{ dragend(e) { const m = e.target as L.Marker; const { lat, lng } = m.getLatLng(); onSeleccionar(lat, lng) } }} />
         )}
-        {puntoPrueba && <Marker position={[puntoPrueba.lat, puntoPrueba.lng]} icon={iconoPrueba} />}
+        {puntoPrueba && <Marker position={[puntoPrueba.lat, puntoPrueba.lng]} icon={iconoPrueba} pmIgnore />}
       </MapContainer>
     </div>
   )

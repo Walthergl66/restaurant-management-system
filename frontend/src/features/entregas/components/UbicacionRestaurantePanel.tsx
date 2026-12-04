@@ -1,18 +1,33 @@
 'use client'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Ban, Circle, MapPin, Pentagon, RotateCcw, Save, ShieldCheck, TestTube2, Trash2 } from 'lucide-react'
+import { Ban, Circle, MapPin, Move, Pencil, Pentagon, RotateCcw, Save, ShieldCheck, TestTube2, Trash2 } from 'lucide-react'
 import { useAuthStore, hasPermiso } from '@/features/auth'
 import { useActualizarDireccion, useConfigRestaurante, useConfigurarCobertura, useFijarCoordenadas } from '../hooks'
 import { etiquetaRadio, interpretarRadio } from '../cobertura'
 import type { FeatureCollection } from 'geojson'
 import type { ConfigRestauranteResumen, TipoCobertura } from '../types'
+import type { AccionMapa } from './MapaSelectorUbicacion'
 
 const CENTRO_DEFECTO = { lat: -0.95, lng: -80.58 }
 const MapaSelectorUbicacion = dynamic(() => import('./MapaSelectorUbicacion'), {
   ssr: false,
   loading: () => <div style={{ height: 360, borderRadius: 12, border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--dim)' }}>Cargando mapa…</div>,
 })
+
+const AYUDA_MAPA: Record<AccionMapa, string> = {
+  explorar: 'Puedes dibujar zonas separadas para cubrir distintos sectores.',
+  ubicacion: 'Haz clic en el mapa o arrastra el marcador para ubicar el restaurante.',
+  prueba: 'Haz clic en un punto del mapa para comprobar si queda dentro de la cobertura del borrador.',
+  dibujar: 'Marca al menos tres puntos siguiendo el límite de la zona y vuelve al primero para cerrarla.',
+  editar: 'Arrastra los vértices para ajustar el límite. Arrastra un punto intermedio para añadir un vértice.',
+  mover: 'Arrastra una zona para moverla completa.',
+  eliminar: 'Haz clic en la zona que quieras quitar del borrador.',
+}
+
+function accionInicial(tipo?: TipoCobertura): AccionMapa {
+  return tipo === 'POLIGONO' ? 'explorar' : 'ubicacion'
+}
 
 function puntoEnPoligono(lng: number, lat: number, anillo: number[][]) {
   const n = anillo.length - 1
@@ -74,31 +89,55 @@ function FormularioUbicacion({ config }: { config: ConfigRestauranteResumen }) {
   const coordsGuardadas = useMemo(() => config.lat != null && config.lng != null ? { lat: config.lat, lng: config.lng } : null, [config.lat, config.lng])
   const [direccion, setDireccion] = useState(config.direccion ?? '')
   const [marcador, setMarcador] = useState<{ lat: number; lng: number } | null>(coordsGuardadas)
-  const [tipo, setTipo] = useState<TipoCobertura>((config.tipoCobertura as TipoCobertura) ?? 'NO_CONFIGURADA')
+  const [tipo, setTipo] = useState<TipoCobertura>(config.tipoCobertura ?? 'NO_CONFIGURADA')
   const [radioTexto, setRadioTexto] = useState(config.radioMaxKm != null ? String(config.radioMaxKm) : '')
-  const [zonas, setZonas] = useState<FeatureCollection | null>((config.zonasGeojson as FeatureCollection | null) ?? null)
-  const [modoPrueba, setModoPrueba] = useState(false)
+  const [zonas, setZonas] = useState<FeatureCollection | null>(config.zonasGeojson ?? null)
+  const [accionMapa, setAccionMapa] = useState<AccionMapa>(() => accionInicial(config.tipoCobertura))
   const [puntoPrueba, setPuntoPrueba] = useState<{ lat: number; lng: number } | null>(null)
+  const finalizarDibujo = useCallback(() => setAccionMapa(actual => actual === 'dibujar' ? 'explorar' : actual), [])
+  const actualizarZonas = useCallback((borrador: FeatureCollection) => {
+    setZonas(borrador)
+    if (!borrador.features.length) setAccionMapa('explorar')
+  }, [])
 
   const radio = interpretarRadio(radioTexto)
-  const radioParaMapa = radio.ok ? radio.km : (config.radioMaxKm ?? null)
+  const radioKm = radio.ok ? radio.km : null
   const direccionCambiada = direccion.trim() !== (config.direccion ?? '').trim()
   const marcadorCambiado = marcador != null && (coordsGuardadas == null || marcador.lat !== coordsGuardadas.lat || marcador.lng !== coordsGuardadas.lng)
   const coberturaGuardada = {
-    tipo: (config.tipoCobertura as TipoCobertura) ?? 'NO_CONFIGURADA',
+    tipo: config.tipoCobertura ?? 'NO_CONFIGURADA',
     radioKm: config.radioMaxKm ?? null,
-    zonas: (config.zonasGeojson as FeatureCollection | null) ?? null,
+    zonas: config.zonasGeojson ?? null,
   }
-  const coberturaActual = { tipo, radioKm: radio.ok ? radio.km : null, zonas }
-  const coberturaCambiada = JSON.stringify(coberturaActual) !== JSON.stringify(coberturaGuardada)
+  const cantidadZonas = zonas?.features.length ?? 0
+  const ayudaMapa = tipo === 'POLIGONO' && accionMapa === 'explorar' && cantidadZonas === 0 && coberturaGuardada.zonas?.features.length
+    ? 'Para guardar, dibuja otra zona o selecciona Desactivadas.'
+    : AYUDA_MAPA[accionMapa]
+  const coberturaCambiada = tipo !== coberturaGuardada.tipo
+    || (tipo === 'RADIO' && (!radio.ok || radio.km !== coberturaGuardada.radioKm))
+    || (tipo === 'POLIGONO' && JSON.stringify(zonas?.features ?? []) !== JSON.stringify(coberturaGuardada.zonas?.features ?? []))
   const tieneCambios = direccionCambiada || marcadorCambiado || coberturaCambiada
+  const puedeGuardarCobertura = coberturaCambiada && !configurarCobertura.isPending && accionMapa !== 'dibujar'
+    && (tipo !== 'RADIO' || (radio.ok && radio.km != null && coordsGuardadas != null))
+    && (tipo !== 'POLIGONO' || cantidadZonas > 0)
 
-  const prueba = useMemo(() => puntoPrueba ? evaluarLocal(tipo, radioParaMapa, zonas, coordsGuardadas, puntoPrueba) : null, [puntoPrueba, tipo, radioParaMapa, zonas, coordsGuardadas])
+  const prueba = useMemo(() => puntoPrueba ? evaluarLocal(tipo, radioKm, zonas, marcador, puntoPrueba) : null, [puntoPrueba, tipo, radioKm, zonas, marcador])
+
+  const seleccionarTipo = (nuevo: TipoCobertura) => {
+    if (tipo === nuevo) return
+    setTipo(nuevo)
+    setAccionMapa(accionInicial(nuevo))
+    setPuntoPrueba(null)
+  }
+  const alternarHerramienta = (accion: AccionMapa) => {
+    setAccionMapa(actual => actual === accion ? accionInicial(tipo) : accion)
+    setPuntoPrueba(null)
+  }
 
   const guardarDireccion = () => { const d = direccion.trim(); if (!d || actualizarDireccion.isPending) return; actualizarDireccion.mutate(d) }
   const guardarUbicacion = () => { if (!marcador || fijarCoordenadas.isPending) return; fijarCoordenadas.mutate(marcador) }
   const guardarCobertura = () => {
-    if (configurarCobertura.isPending) return
+    if (!puedeGuardarCobertura) return
     if (tipo === 'RADIO') {
       if (!radio.ok || radio.km == null) return
       configurarCobertura.mutate({ tipoCobertura: 'RADIO', radioKm: radio.km })
@@ -106,6 +145,8 @@ function FormularioUbicacion({ config }: { config: ConfigRestauranteResumen }) {
     }
     if (tipo === 'POLIGONO') {
       if (!zonas || !zonas.features?.length) return
+      setAccionMapa('explorar')
+      setPuntoPrueba(null)
       configurarCobertura.mutate({ tipoCobertura: 'POLIGONO', zonasGeojson: zonas })
       return
     }
@@ -116,10 +157,16 @@ function FormularioUbicacion({ config }: { config: ConfigRestauranteResumen }) {
     setTipo(coberturaGuardada.tipo)
     setRadioTexto(coberturaGuardada.radioKm != null ? String(coberturaGuardada.radioKm) : '')
     setZonas(coberturaGuardada.zonas)
+    setAccionMapa(accionInicial(coberturaGuardada.tipo))
     setPuntoPrueba(null)
   }
   const cancelarCambios = () => { setDireccion(config.direccion ?? ''); setMarcador(coordsGuardadas); restaurarCobertura() }
-  const limpiarZonas = () => { if (window.confirm('¿Eliminar todas las zonas dibujadas? Esta acción se aplicará al guardar.')) setZonas({ type: 'FeatureCollection', features: [] }) }
+  const limpiarZonas = () => {
+    if (!window.confirm('¿Eliminar todas las zonas del borrador?')) return
+    setAccionMapa('explorar')
+    setPuntoPrueba(null)
+    setZonas(null)
+  }
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -149,27 +196,6 @@ function FormularioUbicacion({ config }: { config: ConfigRestauranteResumen }) {
           </div>
         )}
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <span style={{ fontSize: 12, color: 'var(--dim)' }}>Haz clic en el mapa para ubicar el restaurante. En modo polígono, usa los controles para dibujar/editar zonas. En modo prueba, el clic verifica un punto.</span>
-          <MapaSelectorUbicacion
-            pos={marcador}
-            centroDefecto={CENTRO_DEFECTO}
-            onSeleccionar={(lat, lng) => setMarcador({ lat, lng })}
-            radioKm={tipo === 'RADIO' ? radioParaMapa : null}
-            modoCobertura={tipo}
-            zonasGeojson={zonas}
-            onZonasChange={setZonas}
-            puntoPrueba={puntoPrueba}
-            onPuntoPrueba={(lat, lng) => setPuntoPrueba({ lat, lng })}
-            modoPrueba={modoPrueba}
-          />
-          <div className="inline-control" style={{ flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-            <button className="btn-fuchsia" onClick={guardarUbicacion} disabled={!marcadorCambiado || fijarCoordenadas.isPending} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><MapPin size={14} /> Guardar ubicación</button>
-            <button className="btn-ghost" type="button" onClick={() => setModoPrueba(v => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><TestTube2 size={14} /> {modoPrueba ? 'Salir de prueba' : 'Probar cobertura'}</button>
-            {puntoPrueba && prueba && <span role="status" style={{ fontSize: 12, color: prueba.ok ? 'var(--success, #16a34a)' : 'var(--error)' }}>{prueba.texto}</span>}
-          </div>
-        </div>
-
         <div style={{ borderTop: '1px solid var(--border)', paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
             <div>
@@ -185,7 +211,7 @@ function FormularioUbicacion({ config }: { config: ConfigRestauranteResumen }) {
               { id: 'RADIO', label: 'Radio', desc: 'Distancia máxima en km', Icon: Circle },
               { id: 'POLIGONO', label: 'Personalizada', desc: 'Dibuja polígonos en el mapa', Icon: Pentagon },
             ] as const).map(opt => (
-              <button key={opt.id} type="button" onClick={() => setTipo(opt.id)} className="card" style={{ textAlign: 'left', padding: 12, border: tipo === opt.id ? '2px solid var(--fuchsia, #c026d3)' : '1px solid var(--border)', background: tipo === opt.id ? 'color-mix(in srgb, var(--fuchsia, #c026d3) 8%, transparent)' : undefined }}>
+              <button key={opt.id} type="button" aria-pressed={tipo === opt.id} onClick={() => seleccionarTipo(opt.id)} disabled={configurarCobertura.isPending} className="card" style={{ textAlign: 'left', padding: 12, border: tipo === opt.id ? '2px solid var(--fuchsia, #c026d3)' : '1px solid var(--border)', background: tipo === opt.id ? 'color-mix(in srgb, var(--fuchsia, #c026d3) 8%, transparent)' : undefined }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}><opt.Icon size={16} /> {opt.label}</div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{opt.desc}</div>
               </button>
@@ -197,25 +223,59 @@ function FormularioUbicacion({ config }: { config: ConfigRestauranteResumen }) {
               <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>Radio máximo de entrega (km)</label>
               <div className="inline-control" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
                 <input className="input" style={{ maxWidth: 160 }} inputMode="decimal" value={radioTexto} onChange={e => setRadioTexto(e.target.value)} placeholder="Ej. 5" disabled={!coordsGuardadas} aria-invalid={!radio.ok} />
-                <span style={{ fontSize: 12, color: 'var(--muted)' }}>Zona actual: <strong style={{ color: 'var(--text)' }}>{etiquetaRadio(config.radioMaxKm ?? null)}</strong></span>
+                <span style={{ fontSize: 12, color: 'var(--muted)' }}>Radio guardado: <strong style={{ color: 'var(--text)' }}>{coberturaGuardada.tipo === 'RADIO' && coberturaGuardada.radioKm != null ? etiquetaRadio(coberturaGuardada.radioKm) : '—'}</strong></span>
               </div>
               {!radio.ok && <span role="alert" style={{ fontSize: 12, color: 'var(--error)' }}>{radio.error}</span>}
               <span style={{ fontSize: 12, color: 'var(--dim)' }}>{coordsGuardadas ? 'El círculo verde muestra la zona. Los clientes solo podrán pedir a domicilio dentro del radio.' : 'Primero guarda la ubicación del restaurante.'}</span>
             </div>
           )}
 
-          {tipo === 'POLIGONO' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontSize: 12, color: 'var(--dim)' }}>Usa los controles del mapa para dibujar polígonos, mover vértices, editar o eliminar zonas. Puedes crear varias zonas.</div>
-              <div className="inline-control" style={{ flexWrap: 'wrap', gap: 8 }}>
-                <button type="button" className="btn-ghost" onClick={limpiarZonas} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Trash2 size={14} /> Eliminar zonas dibujadas</button>
-                <span style={{ fontSize: 12, color: 'var(--muted)' }}>{zonas?.features?.length ?? 0} zona(s) en el borrador</span>
-              </div>
-            </div>
-          )}
-
           {tipo === 'DESACTIVADA' && <div style={{ fontSize: 13, color: 'var(--muted)' }}>Los clientes no podrán seleccionar entrega a domicilio mientras esta opción esté activa.</div>}
           {tipo === 'NO_CONFIGURADA' && <div style={{ fontSize: 13, color: 'var(--muted)' }}>No se permiten domicilios hasta que configures una zona válida.</div>}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {tipo === 'POLIGONO' && (
+              <div className="inline-control" style={{ flexWrap: 'wrap', gap: 8 }}>
+                {([
+                  { accion: 'dibujar', label: accionMapa === 'dibujar' ? 'Cancelar dibujo' : cantidadZonas ? 'Dibujar otra zona' : 'Dibujar zona', Icon: Pentagon },
+                  { accion: 'editar', label: 'Editar vértices', Icon: Pencil },
+                  { accion: 'mover', label: 'Mover zona', Icon: Move },
+                  { accion: 'eliminar', label: 'Eliminar zona', Icon: Trash2 },
+                ] as const).map(({ accion, label, Icon }) => (
+                  <button key={accion} type="button" aria-pressed={accionMapa === accion}
+                    className={accionMapa === accion || (accion === 'dibujar' && cantidadZonas === 0) ? 'btn-fuchsia' : 'btn-ghost'}
+                    disabled={configurarCobertura.isPending || (accion !== 'dibujar' && cantidadZonas === 0)}
+                    onClick={() => alternarHerramienta(accion)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Icon size={14} /> {label}</button>
+                ))}
+              </div>
+            )}
+            <div className="inline-control" style={{ flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+              {tipo === 'POLIGONO' && <button className="btn-ghost" type="button" aria-pressed={accionMapa === 'ubicacion'} onClick={() => alternarHerramienta('ubicacion')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><MapPin size={14} /> Marcar restaurante</button>}
+              <button className="btn-ghost" type="button" aria-pressed={accionMapa === 'prueba'} onClick={() => alternarHerramienta('prueba')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><TestTube2 size={14} /> {accionMapa === 'prueba' ? 'Salir de prueba' : 'Probar cobertura'}</button>
+            </div>
+            <span role="status" style={{ fontSize: 12, color: 'var(--dim)' }}>{ayudaMapa}</span>
+            <MapaSelectorUbicacion
+              pos={marcador}
+              centroDefecto={CENTRO_DEFECTO}
+              onSeleccionar={(lat, lng) => setMarcador({ lat, lng })}
+              radioKm={tipo === 'RADIO' ? radioKm : null}
+              modoCobertura={tipo}
+              zonasGeojson={zonas}
+              onZonasChange={actualizarZonas}
+              puntoPrueba={puntoPrueba}
+              onPuntoPrueba={(lat, lng) => setPuntoPrueba({ lat, lng })}
+              accion={accionMapa}
+              onFinDibujo={finalizarDibujo}
+            />
+            <div className="inline-control" style={{ flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+              <button className="btn-ghost" type="button" onClick={guardarUbicacion} disabled={!marcadorCambiado || fijarCoordenadas.isPending} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><MapPin size={14} /> Guardar ubicación</button>
+              {tipo === 'POLIGONO' && <>
+                <button className="btn-ghost" type="button" onClick={limpiarZonas} disabled={!cantidadZonas || configurarCobertura.isPending} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Trash2 size={14} /> Eliminar todas las zonas</button>
+                <span role="status" style={{ fontSize: 12, color: 'var(--muted)' }}>{cantidadZonas} {cantidadZonas === 1 ? 'zona en el borrador' : 'zonas en el borrador'}</span>
+              </>}
+              {prueba && <span role="status" style={{ fontSize: 12, color: prueba.ok ? 'var(--success, #16a34a)' : 'var(--error)' }}>{prueba.texto}</span>}
+            </div>
+          </div>
 
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', fontSize: 12, color: 'var(--muted)' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, height: 14, borderRadius: 3, background: 'rgba(34,197,94,.18)', border: '1px solid #16a34a' }} /> Zona permitida</span>
@@ -223,9 +283,9 @@ function FormularioUbicacion({ config }: { config: ConfigRestauranteResumen }) {
           </div>
 
           <div className="inline-control" style={{ flexWrap: 'wrap', gap: 8 }}>
-            <button className="btn-fuchsia" onClick={guardarCobertura} disabled={!coberturaCambiada || configurarCobertura.isPending || (tipo === 'RADIO' && (!radio.ok || radio.km == null || !coordsGuardadas)) || (tipo === 'POLIGONO' && !(zonas?.features?.length))} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Save size={14} /> Guardar cobertura</button>
-            <button type="button" className="btn-ghost" onClick={restaurarCobertura} disabled={!coberturaCambiada} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><RotateCcw size={14} /> Restaurar guardada</button>
-            <button type="button" className="btn-ghost" onClick={cancelarCambios} disabled={!tieneCambios} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><ShieldCheck size={14} /> Cancelar cambios</button>
+            <button className="btn-fuchsia" onClick={guardarCobertura} disabled={!puedeGuardarCobertura} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Save size={14} /> Guardar cobertura</button>
+            <button type="button" className="btn-ghost" onClick={restaurarCobertura} disabled={(!coberturaCambiada && accionMapa !== 'dibujar') || configurarCobertura.isPending} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><RotateCcw size={14} /> Restaurar guardada</button>
+            <button type="button" className="btn-ghost" onClick={cancelarCambios} disabled={(!tieneCambios && accionMapa !== 'dibujar') || configurarCobertura.isPending} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><ShieldCheck size={14} /> Cancelar cambios</button>
           </div>
         </div>
       </div>
