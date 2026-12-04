@@ -32,8 +32,9 @@ function RootNavigator() {
 
     const enAuth = RUTAS_AUTH.includes(segments[0] as string);
 
-    // Grupo de inicio que corresponde al usuario (se decide por permiso; el backend
-    // valida cada operación igualmente). Ver features/auth/rutaInicial.ts.
+    // Grupo de inicio que corresponde al usuario: DELIVERY entra por rol para
+    // ver su estado; los demás grupos se resuelven por permiso. El backend valida
+    // cada operación igualmente. Ver features/auth/rutaInicial.ts.
     const destino = grupoInicio(usuario);
     const grupoActual = GRUPOS.find(grupo => grupo === `/${segments[0]}`);
 
