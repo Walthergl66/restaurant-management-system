@@ -289,8 +289,7 @@ Si el restaurante no habilitó o no configuró domicilios, la opción queda visi
 Entra aquí quien tiene el rol `DELIVERY`, para mostrar también el estado cuando aún no está habilitado. Las
 operaciones requieren los permisos `delivery:mis-entregas` y `delivery:recorrido-operar`, y el backend valida
 además el estado operativo. Todo el código está en `src/features/delivery` y las rutas en `src/app/(delivery)`.
-Tiene dos pestañas, **Mis entregas** y **Disponibles**;
-el detalle, el recorrido y la multientrega ocultan la barra mientras se usan. La interfaz usa fondo gris oscuro, tarjetas crema, acciones naranjas y una cabecera con logo y perfil; el detalle presenta el mapa y los datos del pedido.
+Tiene dos pestañas, **Mis entregas** y **Disponibles**, dentro de un panel. El detalle, el recorrido y la multientrega se abren como pantallas del Stack, sin la barra inferior y con regreso a la pantalla anterior. La interfaz usa fondo gris oscuro, tarjetas crema, acciones naranjas y una cabecera con logo y perfil; el detalle presenta el mapa y los datos del pedido.
 
 | Pantalla | Qué hace |
 |---|---|

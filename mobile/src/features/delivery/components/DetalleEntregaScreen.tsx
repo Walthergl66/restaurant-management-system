@@ -41,6 +41,7 @@ export default function DetalleEntregaScreen() {
 
   const ubicacion = useUbicacion();
   const flujo = useEntregaIndividual(asignacionId, entrega, datos, ubicacion.ubicacion);
+  const [pinVisible, setPinVisible] = useState(false);
 
   const recorrido = datos?.recorridos.find((r) =>
     r.paradas.some((p) => p.asignacionId === asignacionId)
@@ -118,8 +119,6 @@ export default function DetalleEntregaScreen() {
     await flujo.iniciarReparto();
     await refrescar();
   };
-
-  const [pinVisible, setPinVisible] = useState(false);
 
   const abrirPin = () => {
     flujo.limpiarError();
