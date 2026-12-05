@@ -2,6 +2,24 @@
 
 Documento de operación de la impresión de comandas: instalación y operación del agente local (`print-agent/`), formato del ticket y qué hacer cuando una comanda no se imprime. La cola y los reintentos viven en el backend; el agente solo consulta, imprime y confirma. Instalación y solución de problemas del agente están al final de este documento ([ir a Agente de impresión](#agente-de-impresión)).
 
+## Frontera entre backend y agente local
+
+El backend de producción corre en Render y conserva la cola de impresión, pero
+Render no puede enviar trabajos a la impresora USB conectada al punto de venta.
+El `print-agent` debe ejecutarse en el PC Windows que tiene instalada la cola
+de impresión; no se despliega como otro servicio en Render.
+
+La clave del agente configurada como `AGENTE_IMPRESION_CLAVE` en el entorno
+Render debe coincidir con `AGENTE_CLAVE` del `print-agent/.env` local. Mantén
+ambos valores secretos y no los incluyas en el repositorio. En la configuración
+local, `BACKEND_URL` debe apuntar al backend Render y `IMPRESORA_POR_DEFECTO`
+debe usar el nombre exacto de la cola Windows.
+
+El backend está desplegado y la variable de clave está configurada en Render;
+el agente preparado en `print-agent/.env` aún no se ha iniciado en el PC del
+punto de venta. La operación física de impresión queda pendiente hasta iniciar
+el agente en ese equipo y comprobar la cola conectada.
+
 ## Cómo se ve el ticket
 
 Impresora térmica de 58 mm (modelo POS58C3 en la instalación actual; cola de Windows `Restonia-Termica.`, controlador Generic / Text Only): 32 columnas en tamaño normal (16 en doble tamaño), ESC/POS genérico, tabla de caracteres CP858 (`ESC t 19`). El ticket no lleva precios. El número de comanda va con ceros a 4 dígitos y la fecha como `dd/MM/yyyy HH:mm` en la zona horaria del equipo donde corre el agente. Un carácter que la tabla no puede representar se imprime como `?`.

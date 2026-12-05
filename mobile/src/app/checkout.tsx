@@ -67,6 +67,8 @@ export default function CheckoutScreen() {
   const [ubicacion, setUbicacion] = useState<Coordenada | null>(null);
   // Condiciones de entrega (recargo y zona) que define el backend; direcciones ya registradas del cliente.
   const [condiciones, setCondiciones] = useState<CondicionesEntrega | null>(null);
+  const [cargandoCondiciones, setCargandoCondiciones] = useState(true);
+  const [errorCondiciones, setErrorCondiciones] = useState(false);
   const [guardadas, setGuardadas] = useState<DireccionCliente[]>([]);
   const [guardadaId, setGuardadaId] = useState<number | null>(null);
   const [cobertura, setCobertura] = useState<CoberturaPunto | null>(null);
@@ -83,7 +85,10 @@ export default function CheckoutScreen() {
   const opcionesPago = opcionesDePago(condiciones?.metodosPagoHabilitados);
 
   useEffect(() => {
-    pedidosService.getCondicionesEntrega().then(setCondiciones).catch(() => setCondiciones(null));
+    pedidosService.getCondicionesEntrega()
+      .then(respuesta => { setCondiciones(respuesta); setErrorCondiciones(false); })
+      .catch(() => { setCondiciones(null); setErrorCondiciones(true); })
+      .finally(() => setCargandoCondiciones(false));
   }, []);
 
   useEffect(() => {
@@ -118,11 +123,7 @@ export default function CheckoutScreen() {
   }, [ubicacion, intentoCobertura]);
 
   const domicilioDisponible = cobertura?.available === true;
-  useEffect(() => {
-    if (metodoEntrega === 'DOMICILIO' && !cargandoCobertura && !domicilioDisponible) {
-      setMetodoEntrega('RETIRAR');
-    }
-  }, [metodoEntrega, cargandoCobertura, domicilioDisponible]);
+  const domicilioHabilitado = condiciones?.entregasHabilitadas === true;
 
   const elegirGuardada = (d: DireccionCliente) => {
     setGuardadaId(d.id);
@@ -228,6 +229,10 @@ export default function CheckoutScreen() {
       return;
     }
     if (paso === 2) {
+      if (esDomicilio && !domicilioHabilitado) {
+        setError('El servicio a domicilio no está habilitado en este momento. Puedes elegir recoger en el local.');
+        return;
+      }
       if (esDomicilio && !direccionValida) {
         setError(
           !direccion.etiqueta.trim() || !direccion.direccion.trim()
@@ -236,6 +241,14 @@ export default function CheckoutScreen() {
               ? 'Confirma en el mapa el punto donde recibirás tu pedido.'
               : 'Revisa el teléfono de contacto (7 a 15 dígitos).'
         );
+        return;
+      }
+      if (esDomicilio && !domicilioDisponible) {
+        setError(cargandoCobertura
+          ? 'Espera a que terminemos de verificar la cobertura.'
+          : errorCobertura
+            ? 'No pudimos verificar la cobertura. Reintenta la comprobación.'
+            : cobertura?.message || 'Selecciona un punto dentro de la zona de entrega.');
         return;
       }
       setPaso(3);
@@ -350,28 +363,46 @@ export default function CheckoutScreen() {
               <>
                 <View style={styles.section}>
                   <Text style={styles.sectionTitle}>¿Cómo prefieres recibirlo?</Text>
-                  <View style={styles.opcionesRow}>
+                  <View style={styles.opcionesGrid}>
                     <Opcion
                       label="Recoger en local"
                       icon="walk-outline"
                       seleccionado={metodoEntrega === 'RETIRAR'}
                       onPress={() => { setMetodoEntrega('RETIRAR'); setError(null); }}
+                      enCuadricula
                     />
-                    {domicilioDisponible && (
-                      <Opcion
-                        label="A domicilio"
-                        icon="bicycle-outline"
-                        seleccionado={metodoEntrega === 'DOMICILIO'}
-                        onPress={() => { setMetodoEntrega('DOMICILIO'); setError(null); }}
-                      />
-                    )}
+                    <Opcion
+                      label="A domicilio"
+                      icon="bicycle-outline"
+                      seleccionado={metodoEntrega === 'DOMICILIO'}
+                      deshabilitado={cargandoCondiciones || !domicilioHabilitado}
+                      nota={cargandoCondiciones
+                        ? 'Verificando'
+                        : errorCondiciones
+                          ? 'No disponible'
+                          : !domicilioHabilitado
+                            ? 'Temporalmente no disponible'
+                            : cargandoCobertura
+                              ? 'Verificando cobertura'
+                              : ubicacion && cobertura?.available
+                                ? `Entrega $${(condiciones?.recargoDomicilio ?? 0).toFixed(2)}`
+                                : 'Confirma tu ubicación'}
+                      onPress={() => { setMetodoEntrega('DOMICILIO'); setError(null); }}
+                      enCuadricula
+                    />
                   </View>
                   {!domicilioDisponible && (
                     <View style={styles.coverageNote}>
                       <Ionicons name="location-outline" size={16} color={colors.textMuted} />
                       <View style={{ flex: 1, gap: 6 }}>
                         <Text style={styles.coverageNoteText}>
-                          {cargandoCobertura
+                          {cargandoCondiciones
+                            ? 'Comprobando si hay servicio a domicilio…'
+                            : errorCondiciones
+                              ? 'No pudimos consultar las opciones de entrega. Comprueba tu conexión e inténtalo de nuevo.'
+                              : !domicilioHabilitado
+                                ? 'Las entregas a domicilio están desactivadas o no configuradas por el restaurante.'
+                                : cargandoCobertura
                             ? 'Verificando cobertura…'
                             : errorCobertura
                               ? 'No pudimos verificar la cobertura. Comprueba tu conexión e inténtalo de nuevo.'
@@ -392,9 +423,9 @@ export default function CheckoutScreen() {
                     </View>
                   )}
                 </View>
-                {(esDomicilio || (!domicilioDisponible && condiciones?.tipoCobertura !== 'DESACTIVADA')) ? (
+                {esDomicilio ? (
                   <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>{esDomicilio ? '¿A dónde lo llevamos?' : 'Comprueba tu dirección de entrega'}</Text>
+                    <Text style={styles.sectionTitle}>¿A dónde lo llevamos?</Text>
                     <Text style={styles.sectionHint}>Busca tu dirección, marca el punto y confirma la ubicación.</Text>
                     {guardadas.length > 0 && (
                       <View style={styles.guardadas}>

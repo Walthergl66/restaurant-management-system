@@ -89,6 +89,10 @@ Mesas (`/api/v1/mesas`):
 
 - `GET /api/v1/pedidos?mesaId=&estado=` (`pedidos:ver`): con `estado` devuelve solo los pedidos de ese
   estado (p. ej. `LISTO`); sin `estado` devuelve todos menos los anulados.
+- El dashboard web solicita también `GET /api/v1/pedidos?estado=ANULADO`, combina esa respuesta con
+  el listado general y muestra los **ocho pedidos más recientes** por `createdAt`, incluidos los
+  entregados y anulados. Esto no cambia el comportamiento del listado general: sigue omitiendo los
+  anulados cuando no se especifica `estado`.
 - `POST /api/v1/pedidos/{codigo}/entregar` (`pedidos:entregar`): el mesero marca **servido** un pedido que
   cocina dejó `LISTO`. Pasa a `ENTREGADO`; repetir la llamada responde 200 sin cambios; si el pedido no
   está `LISTO` responde **422**.
