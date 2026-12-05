@@ -1,6 +1,46 @@
 'use client'
 import api from '@/shared/api/client'
-import type { PedidoResponse } from './types'
+import type { EstadoPedidoMonitor, ExtraLinea, PedidoMonitor, PedidoResponse } from './types'
+
+const MONITOR_APP = '/clientes/operacion/monitor-pedidos'
+
+interface PedidoAppResponse {
+  codigo: string
+  estado: EstadoPedidoMonitor
+  metodoEntrega: NonNullable<PedidoMonitor['entrega']>
+  total: number
+  creadoAt: string
+  actualizadoAt: string
+  lineas: {
+    productoId: number
+    nombre: string
+    precio: number
+    cantidad: number
+    subtotal: number
+    extras: ExtraLinea[]
+  }[]
+}
+
+function comoPedidoMonitor(pedido: PedidoAppResponse): PedidoMonitor {
+  return {
+    codigo: pedido.codigo,
+    estado: pedido.estado,
+    entrega: pedido.metodoEntrega,
+    total: pedido.total,
+    createdAt: pedido.creadoAt,
+    updatedAt: pedido.actualizadoAt,
+    lineas: pedido.lineas.map((linea, id) => ({
+      id,
+      productoId: linea.productoId,
+      nombreProducto: linea.nombre,
+      precioUnitario: linea.precio,
+      cantidad: linea.cantidad,
+      subtotal: linea.subtotal,
+      extras: linea.extras,
+      ingredientesRemovidos: [],
+    })),
+  }
+}
 
 export async function listarPedidos(): Promise<PedidoResponse[]> {
   const [regulares, anulados] = await Promise.all([
@@ -17,6 +57,20 @@ export async function listarPedidos(): Promise<PedidoResponse[]> {
 export async function obtenerPedido(codigo: string): Promise<PedidoResponse> {
   const { data } = await api.get(`/pedidos/${codigo}`)
   return data
+}
+
+export async function listarPedidosMonitor(): Promise<PedidoMonitor[]> {
+  const [salon, { data: pedidosApp }] = await Promise.all([
+    listarPedidos(),
+    api.get<PedidoAppResponse[]>(MONITOR_APP),
+  ])
+  return [...salon, ...pedidosApp.map(comoPedidoMonitor)]
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+}
+
+export async function obtenerPedidoApp(codigo: string): Promise<PedidoMonitor> {
+  const { data } = await api.get<PedidoAppResponse>(`${MONITOR_APP}/${encodeURIComponent(codigo)}`)
+  return comoPedidoMonitor(data)
 }
 
 export async function crearPedido(payload: { codigo: string; mesaId: number; notas?: string }): Promise<PedidoResponse> {
