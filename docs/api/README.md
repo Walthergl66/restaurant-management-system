@@ -93,6 +93,9 @@ Mesas (`/api/v1/mesas`):
   el listado general y muestra los **ocho pedidos más recientes** por `createdAt`, incluidos los
   entregados y anulados. Esto no cambia el comportamiento del listado general: sigue omitiendo los
   anulados cuando no se especifica `estado`.
+- El monitor web `/pedidos` también combina el listado general con `estado=ANULADO` y ordena todos
+  los resultados por `createdAt` descendente, para que los filtros **Todos** y **Anulado** incluyan
+  esos pedidos. El endpoint general sigue omitiendo anulados si no se especifica el filtro.
 - `POST /api/v1/pedidos/{codigo}/entregar` (`pedidos:entregar`): el mesero marca **servido** un pedido que
   cocina dejó `LISTO`. Pasa a `ENTREGADO`; repetir la llamada responde 200 sin cambios; si el pedido no
   está `LISTO` responde **422**.
