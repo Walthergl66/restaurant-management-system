@@ -413,18 +413,20 @@ domicilio es fijo (`DELIVERY_RECARGO_DOMICILIO`). La cola de entregas sin conexi
 
 `POST /api/v1/productos/{id}/imagen` recibe `multipart/form-data` con el campo
 `archivo`. Requiere el permiso `catalogo:gestionar`; admite imágenes o videos de
-hasta 50 MB. El backend guarda el archivo en el servidor WebDAV configurado y
-persiste la URL pública en `producto.imagenUrl`. Los espacios y caracteres
+hasta 50 MB. El backend guarda el archivo en Cloudflare R2 y persiste la URL pública
+(`APP_MEDIA_PUBLIC_URL` + `/productos/<uuid>-<nombre>`) en `producto.imagenUrl`. Si el
+producto tenía una imagen en R2, esa imagen se elimina del bucket al confirmarse el
+reemplazo; las imágenes de la VM anterior se conservan. Sin R2 configurado responde
+422 «El almacenamiento de archivos no está configurado». Los espacios y caracteres
 especiales del nombre del archivo se codifican en la URL generada.
 
 Las URLs históricas `GET/HEAD /api/v1/archivos/{id}/contenido` se mantienen para
 archivos vinculados antes del cambio de almacenamiento y redirigen a la base
 pública indicada por `ARCHIVOS_LECTURA_URL`.
 
-Configura `APP_MEDIA_UPLOAD_URL`, `APP_MEDIA_PUBLIC_URL`, `APP_MEDIA_USUARIO` y
-`APP_MEDIA_CLAVE` únicamente en el entorno del backend. El navegador sube el
-archivo a la API; las credenciales del servidor de archivos nunca se envían al
-cliente.
+Configura `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y
+`APP_MEDIA_PUBLIC_URL` únicamente en el entorno del backend. El navegador sube el
+archivo a la API; las credenciales de R2 nunca se envían al cliente.
 
 ## Roles
 
