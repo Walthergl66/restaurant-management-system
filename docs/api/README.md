@@ -89,13 +89,8 @@ Mesas (`/api/v1/mesas`):
 
 - `GET /api/v1/pedidos?mesaId=&estado=` (`pedidos:ver`): con `estado` devuelve solo los pedidos de ese
   estado (p. ej. `LISTO`); sin `estado` devuelve todos menos los anulados.
-- El dashboard web solicita también `GET /api/v1/pedidos?estado=ANULADO`, combina esa respuesta con
-  el listado general y muestra los **ocho pedidos más recientes** por `createdAt`, incluidos los
-  entregados y anulados. Esto no cambia el comportamiento del listado general: sigue omitiendo los
-  anulados cuando no se especifica `estado`.
-- El monitor web `/pedidos` también combina el listado general con `estado=ANULADO` y ordena todos
-  los resultados por `createdAt` descendente, para que los filtros **Todos** y **Anulado** incluyan
-  esos pedidos. El endpoint general sigue omitiendo anulados si no se especifica el filtro.
+- El dashboard y el monitor web consultan también `GET /api/v1/pedidos?estado=ANULADO` para incluir
+  los anulados de salón en el [listado combinado](#monitor-administrativo-de-pedidos-de-la-app).
 - `POST /api/v1/pedidos/{codigo}/entregar` (`pedidos:entregar`): el mesero marca **servido** un pedido que
   cocina dejó `LISTO`. Pasa a `ENTREGADO`; repetir la llamada responde 200 sin cambios; si el pedido no
   está `LISTO` responde **422**.
@@ -172,6 +167,20 @@ Mesero o cocina entregan al cliente su pedido de retiro, **sin PIN** (el cliente
   entrega. Un estado o una forma de entrega no válidos responden **422**.
 - Los pedidos **a domicilio** los entrega el repartidor (ver [Delivery](#delivery-reparto-a-domicilio)); su efectivo se
   cobra contra entrega y se rinde al cajero (ver más arriba).
+
+### Monitor administrativo de pedidos de la app
+
+- `GET /api/v1/clientes/operacion/monitor-pedidos` lista pedidos de clientes para el monitor web y
+  `GET /api/v1/clientes/operacion/monitor-pedidos/{codigo}` obtiene su detalle. Ambos requieren rol
+  `ADMIN` o `CAJERO` y el permiso `pedidos:ver`; son consultas de solo lectura.
+- La lista se ordena por fecha de creación descendente e incluye todos los estados excepto `BORRADOR`,
+  incluidos `ENVIADO`, `ENTREGADO` y `ANULADO`. El detalle devuelve **404** para un pedido inexistente
+  o borrador.
+- Las respuestas usan `PedidoClienteSPI`: código, estado, método de pago y entrega, importes, líneas
+  con producto y extras, fechas de creación/actualización y versión. No incluyen `clienteId`,
+  `direccionId` ni PIN de entrega.
+- El monitor web combina este origen con los pedidos de salón. En `/pedidos` muestra ambos canales y
+  sus filtros; el dashboard usa el mismo listado combinado y muestra sus ocho primeros resultados.
 
 ### Métodos de pago habilitados
 
