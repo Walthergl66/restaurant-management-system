@@ -1,5 +1,57 @@
 # Configuración de producción
 
+## Despliegue actual: Render + Vercel
+
+El entorno activo usa estos servicios:
+
+| Componente | Servicio | Región / plan | URL |
+|---|---|---|---|
+| API Spring Boot | Render `restaurant-management-api` | Virginia / Free | https://restaurant-management-api-n0z4.onrender.com |
+| PostgreSQL 16 | Render `restaurant-management-system-db` | Virginia / Free | Conexión interna de Render |
+| Web Next.js | Vercel `restaurant-management-system` | Hobby | https://estacion-burger.food |
+
+Los servicios se enlazan desde la rama `main` del repositorio. Render construye
+el Dockerfile `backend/Dockerfile` con contexto `backend` y ejecuta el perfil
+`prod`; `PORT` y `SERVER_PORT` están configurados en `8080`. La API usa el
+hostname interno de Postgres, por lo que el backend debe permanecer en Virginia
+y en el mismo workspace. Las migraciones Flyway corren al iniciar el backend.
+El despliegue inicial aplicó hasta la migración v38.
+
+Vercel construye el frontend desde `frontend/`. La variable `BACKEND_URL` está
+definida para Production y Preview con el origen de la API Render; `next.config.ts`
+la usa para reescribir `/api/*` hacia el backend. En Render,
+`CORS_ALLOWED_ORIGINS` incluye los dominios configurados en Vercel,
+`https://estacion-burger.food`, `https://www.estacion-burger.food` y
+`http://localhost:3000` para desarrollo local. Al cambiar los dominios del
+frontend, actualiza este valor en el servicio Render y despliega de nuevo.
+
+### Dominio personalizado y DNS
+
+Vercel tiene agregados y verificados `estacion-burger.food` y
+`www.estacion-burger.food`; `www` redirige con HTTP 308 al dominio apex. El DNS
+continúa administrado por Cloudflare. Para que Vercel pueda validar y servir
+ambos dominios, queda pendiente cambiar allí sus registros:
+
+| Tipo | Nombre | Destino | Proxy Cloudflare |
+|---|---|---|---|
+| A | `@` | `216.198.79.1` | Desactivado (DNS only) |
+| A | `@` | `64.29.17.1` | Desactivado (DNS only) |
+| CNAME | `www` | `2537f969e42c8732.vercel-dns-017.com.` | Desactivado (DNS only) |
+
+Conserva los registros MX y TXT existentes. Hasta actualizar estos registros,
+la configuración DNS permanece pendiente aunque Vercel ya muestre los dominios
+verificados; el estado actual aparece como mal configurado porque Cloudflare
+responde con direcciones proxyadas (`172.67.183.130` y `104.21.64.112`).
+
+Los secretos de producción se administran en las variables de entorno de Render;
+no deben copiarse a este documento ni al repositorio. El proyecto Vercel publica
+la interfaz de inicio de sesión de la aplicación; la autenticación de negocio
+sigue a cargo del backend.
+
+La base está en el plan Free y Render indica vencimiento el 3 de enero de 2027.
+Este plan no ofrece respaldos automáticos; exporta la base antes de esa fecha y
+antes de cualquier operación que pueda perder datos.
+
 Este documento describe las variables de entorno que el backend exige en el
 perfil `prod` y cómo suministrar los secretos de forma segura. La aplicación
 se niega a arrancar si faltan las obligatorias (placeholders sin default en
