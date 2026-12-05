@@ -112,11 +112,12 @@ El dashboard combina los pedidos recientes con el estado y apertura inicial de l
 caja del turno, métricas de ventas y métodos de pago, una gráfica de ventas de los
 últimos siete días y los productos más vendidos. Los pedidos enlazan a su detalle;
 los accesos de operación llevan a pedidos y caja. Muestra los ocho pedidos más
-recientes por fecha de creación, ordenados de más nuevo a más antiguo e incluyendo
-todos los estados, también `ENTREGADO` y `ANULADO`. Para incluir anulados, combina la
-consulta general con otra filtrada por ese estado. Los datos se obtienen mediante
-hooks de reportes, pedidos y caja. Cada bloque maneja su propia carga, error y acción
-de reintento, así que un fallo en una consulta no oculta los datos de las demás. Los
+recientes por fecha de creación, ordenados de más nuevo a más antiguo. Combina pedidos
+de salón con pedidos de retiro y domicilio, e incluye estados como `ENTREGADO`,
+`ENVIADO` y `ANULADO`; en pedidos de la app no se muestran borradores. El origen se
+identifica como mesa, Retiro o Domicilio y el detalle abre la ruta correspondiente.
+Los datos se obtienen mediante hooks de reportes, pedidos y caja. Cada bloque maneja
+su propia carga, error y reintento, así que un fallo en una consulta no oculta los datos de las demás. Los
 estados vacíos se conservan y la autorización por permisos que envuelve la pantalla
 se mantiene.
 En anchos de hasta 1150 px, las tarjetas operativas y analíticas pasan a una columna
@@ -190,7 +191,7 @@ de contraseña y recuperación tienen áreas táctiles amplias.
 
 ### Pedidos y comandas en la web
 
-- **Pedidos** (`/pedidos`): monitor de solo lectura con filtros por estado y detalle con el código de mesa. Incluye pedidos anulados junto con el resto de estados, ordenados del más nuevo al más antiguo; para ello carga el listado general y consulta también `estado=ANULADO`. Los pedidos se toman desde la app del mesero.
+- **Pedidos** (`/pedidos`): monitor de solo lectura de salón y app, ordenado por fecha de creación. Admite filtros por estado y búsqueda por código, mesa u origen. Para salón consulta también el estado `ANULADO`. Para retiro y domicilio usa el [monitor de la API](../docs/api/README.md#monitor-administrativo-de-pedidos-de-la-app), que excluye borradores. Cada fila abre el detalle web correspondiente (`/pedidos/[codigo]` o `/pedidos/app/[codigo]`).
 - **Comandas** (`/comandas`): monitor administrativo con pendientes, en preparación y listas recientes (`GET /comandas?activas=true`), origen, cancelaciones y reimpresión con `comandas:reenviar`. Cada tarjeta muestra el estado de impresión (`impresion`): **"No se imprimió"** si falló y **"Imprimiendo…"** mientras está en cola; tras reimprimir, la lista se actualiza.
 - **Cocina** (`/cocina`): entorno operativo KDS independiente para roles autorizados (`COCINA`, `ADMIN`). Permite iniciar preparación, marcar lista, dar enterado en cancelaciones, filtrar por área y actualización casi en tiempo real por polling.
 - **Cuentas:** se consultan y se cobran en **efectivo o transferencia** (la pantalla de cobro ofrece solo los métodos
