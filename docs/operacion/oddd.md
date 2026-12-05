@@ -43,12 +43,21 @@ existentes: asígnale el siguiente número libre y conserva los nombres y el
 contenido de las migraciones ya publicadas.
 
 Para que el catálogo permita subir imágenes o videos, configura en
-`backend/.env` `APP_MEDIA_UPLOAD_URL`, `APP_MEDIA_PUBLIC_URL`,
-`APP_MEDIA_USUARIO` y `APP_MEDIA_CLAVE`. El backend realiza la carga WebDAV; las
-credenciales no se configuran en el frontend ni en la app móvil. Configura
-`ARCHIVOS_LECTURA_URL` para conservar la lectura de archivos vinculados en el
-almacenamiento SFTP anterior. El destino WebDAV debe ser alcanzable desde el
-contenedor backend; la URL pública también debe ser alcanzable por el navegador.
+`backend/.env` (o las variables del servicio en Render) `R2_ENDPOINT`, `R2_BUCKET`,
+`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y `APP_MEDIA_PUBLIC_URL`. El backend sube
+los archivos a Cloudflare R2; las credenciales no se configuran en el frontend ni en
+la app móvil. Configura `ARCHIVOS_LECTURA_URL` para conservar la lectura de los
+archivos que siguen en la VM anterior hasta migrarlos. El backend debe poder salir
+por HTTPS a `*.r2.cloudflarestorage.com`, y el dominio público del bucket
+(`https://imagenes.estacion-burger.food`) debe ser alcanzable por el navegador.
+
+**Despliegue en Render:** añade las cinco variables en *Environment* del servicio
+backend (marca `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY` como secretas) y redespliega.
+El token de R2 debe tener permiso de lectura y escritura solo sobre el bucket
+`estacion-burger-media`. Para comprobarlo, sube una imagen a un producto desde el
+catálogo: la URL guardada debe empezar por `APP_MEDIA_PUBLIC_URL` y abrirse en el
+navegador. Las imágenes antiguas de la VM siguen funcionando mientras la VM esté
+encendida y `ARCHIVOS_LECTURA_URL` apunte a ella; su migración a R2 está pendiente.
 
 Los **métodos de pago** que se aceptan se configuran con `PAGOS_METODOS_HABILITADOS` (por defecto
 `EFECTIVO,TRANSFERENCIA`); la tarjeta se añade ahí cuando exista la pasarela de pagos.

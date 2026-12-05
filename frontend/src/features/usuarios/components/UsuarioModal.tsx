@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react'
 import { X, Check, Eye, EyeOff } from 'lucide-react'
 import { useCrearUsuario, useActualizarUsuario, usePermisos, useTaxonomiaRoles } from '../hooks'
+import { useHabilitarRepartidor, useRepartidores, useSuspenderRepartidor } from '@/features/entregas/hooks'
 import type { RolDto, UsuarioAdminResponse } from '../types'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
 import { descripcionRol, etiquetaRol, esRolTecnico } from '@/shared/lib/rbac'
@@ -41,6 +42,13 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
   const [permisos, setPermisos] = useState<string[]>(
     editing?.permisos?.length ? editing.permisos : defaultsDeRol(editing?.rol ?? rolCodigo),
   )
+
+  const tienePermisoReparto = esRepartidor || (editing?.permisos ?? []).includes('delivery:mis-entregas') || permisos.includes('delivery:mis-entregas')
+  const mostrarConfigRepartidor = !!editing && (tienePermisoReparto || rolCodigo === 'DELIVERY')
+  const repartidoresQuery = useRepartidores()
+  const habilitarRepartidor = useHabilitarRepartidor()
+  const suspenderRepartidor = useSuspenderRepartidor()
+  const repartidor = repartidoresQuery.data?.find(r => r.usuarioId === editing?.id)
 
   const cambiarRol = (nuevoRol: string) => {
     const actuales = new Set(permisos)
@@ -193,6 +201,35 @@ export default function UsuarioModal({ editing, roles, onClose }: { editing: Usu
               <input type="checkbox" checked={activo} onChange={e => setActivo(e.target.checked)} />
               Activo
             </label>
+          )}
+
+          {mostrarConfigRepartidor && (
+            <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <div>
+                  <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)', letterSpacing: 1, textTransform: 'uppercase' }}>CONFIGURACIÓN DE REPARTIDOR</p>
+                  <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
+                    Estado: <strong style={{ color: 'var(--text)' }}>{repartidor?.estado ?? 'PENDIENTE / sin perfil'}</strong>
+                    {repartidor?.habilitadoAt ? ` · Habilitado: ${new Date(repartidor.habilitadoAt).toLocaleString()}` : ''}
+                  </p>
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {repartidor?.estado !== 'HABILITADO' && (
+                    <button type="button" className="btn-ghost" disabled={habilitarRepartidor.isPending || !editing} onClick={() => editing && habilitarRepartidor.mutate(editing.id)}>
+                      Habilitar para realizar entregas
+                    </button>
+                  )}
+                  {repartidor?.estado === 'HABILITADO' && (
+                    <button type="button" className="btn-ghost" disabled={suspenderRepartidor.isPending || !editing} onClick={() => editing && suspenderRepartidor.mutate(editing.id)} style={{ color: 'var(--error)' }}>
+                      Deshabilitar repartidor
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p style={{ fontSize: 11, color: 'var(--muted)' }}>
+                La habilitación es operativa y distinta de la cobertura delivery del restaurante. Si no hay perfil, se creará al habilitar.
+              </p>
+            </div>
           )}
 
           {muestraChecklist && (

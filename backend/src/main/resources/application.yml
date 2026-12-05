@@ -140,14 +140,17 @@ app:
     # coordenadas configuradas, los endpoints que calculan ruta responden 503
     # (fail-closed, no se inventa un origen).
   media:
-    # Servidor de archivos propio (VM Ubuntu con nginx + WebDAV).
-    # Sin configurar nada, el campo de imagen en el frontend solo acepta
-    # URLs de texto (modo legacy).
-    upload-url: ${APP_MEDIA_UPLOAD_URL:}
+    # Imágenes y videos del catálogo en Cloudflare R2 (API compatible con S3).
+    # Sin configurar R2 el backend arranca, pero subir archivos responde un error de
+    # negocio; el campo de imagen solo acepta URLs de texto (modo legacy).
+    # public-url: dominio público del bucket; es la base de las URLs guardadas.
     public-url: ${APP_MEDIA_PUBLIC_URL:}
-    usuario: ${APP_MEDIA_USUARIO:}
-    clave: ${APP_MEDIA_CLAVE:}
+    r2:
+      endpoint: ${R2_ENDPOINT:}
+      bucket: ${R2_BUCKET:}
+      access-key-id: ${R2_ACCESS_KEY_ID:}
+      secret-access-key: ${R2_SECRET_ACCESS_KEY:}
   archivos:
     # Lectura pública de archivos históricos que siguen referenciados desde
-    # catalogo.productos.imagen_url. Las cargas nuevas usan app.media (WebDAV).
+    # catalogo.productos.imagen_url. Las cargas nuevas usan app.media (R2).
     lectura-url: ${ARCHIVOS_LECTURA_URL:http://192.168.100.77/media/}

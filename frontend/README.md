@@ -310,8 +310,8 @@ El frontend utiliza la directiva `rewrites` en `next.config.ts`:
 
 En el catálogo, la imagen o video seleccionado se envía como `multipart/form-data`
 a `POST /api/v1/productos/{id}/imagen` después de guardar el producto. El
-servidor WebDAV y sus credenciales se configuran únicamente en `backend/.env`;
-las imágenes SFTP existentes se resuelven mediante su ruta histórica de lectura.
+almacenamiento (Cloudflare R2) y sus credenciales se configuran únicamente en el
+backend; las imágenes antiguas de la VM se resuelven mediante su ruta histórica de lectura.
 Consulta el contrato en [`docs/api/README.md`](../docs/api/README.md).
 
 ## Repartidores desde Usuarios y Roles
