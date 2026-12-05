@@ -26,6 +26,12 @@ public interface Usuarios {
     /** Usuarios con ese rol, ordenados por id (p. ej. los repartidores para el panel de delivery). */
     java.util.List<UsuarioResumen> listarPorRol(String rolCodigo);
 
+    /** Verifica si el usuario tiene un permiso efectivo (rol + overrides explícitos). */
+    boolean tienePermiso(Long usuarioId, String permisoCodigo);
+
+    /** Usuarios activos que tienen el permiso efectivo indicado. */
+    java.util.List<UsuarioResumen> listarConPermiso(String permisoCodigo);
+
     record UsuarioResumen(Long id, String username, String nombre, String celular, String rolCodigo, boolean activo) {
     }
 }
