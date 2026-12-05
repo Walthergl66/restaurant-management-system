@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { BarChart, Bar, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { fmt, ESTADO_PEDIDO } from '@/shared/lib/utils'
-import { etiquetaMesa } from '@/shared/lib/mesaCode'
+import { origenPedido, rutaPedido } from '@/features/pedidos'
 import { useMesas } from '@/features/mesas'
 import { useReporte, useReporteSemana, usePedidos, useCaja } from '../hooks'
 import QueryBoundary from '@/shared/ui/QueryBoundary'
@@ -69,13 +69,13 @@ export default function VentasDashboard() {
                     {pedidos.map(p => (
                       <Link
                         className={styles.ticket}
-                        href={`/pedidos/${encodeURIComponent(p.codigo)}`}
-                        key={p.codigo}
+                        href={rutaPedido(p)}
+                        key={rutaPedido(p)}
                       >
                         <strong>#{p.codigo}</strong>
                         <span>{ESTADO_PEDIDO[p.estado]?.label ?? p.estado}</span>
                         <span>
-                          {p.mesaId != null ? etiquetaMesa(p.mesaId, mesas) : 'Sin mesa'} ·{' '}
+                          {origenPedido(p, mesas)} ·{' '}
                           {p.lineas?.slice(0, 2).map(l => `${l.cantidad} × ${l.nombreProducto}`).join(' · ') || 'Sin productos'}
                         </span>
                         <b>{fmt(p.total)}</b>
