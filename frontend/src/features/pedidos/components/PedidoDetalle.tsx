@@ -2,20 +2,22 @@
 import { useParams, useRouter } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { fmt, ESTADO_PEDIDO } from '@/shared/lib/utils'
-import { usePedido } from '../hooks'
+import { usePedido, usePedidoApp } from '../hooks'
+import { origenPedido } from '../presentacion'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import axios from 'axios'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
 import { useMesas } from '@/features/mesas'
-import { etiquetaMesa } from '@/shared/lib/mesaCode'
 import { codigoCorto } from '@/shared/lib/codigoPedido'
 
-export default function PedidoDetalle() {
+export default function PedidoDetalle({ deApp = false }: { deApp?: boolean }) {
   const { codigo } = useParams<{ codigo: string }>()
   const router = useRouter()
 
-  const pedidoQuery = usePedido(codigo)
+  const pedidoSalon = usePedido(deApp ? undefined : codigo)
+  const pedidoApp = usePedidoApp(deApp ? codigo : undefined)
+  const pedidoQuery = deApp ? pedidoApp : pedidoSalon
   const { data: mesas = [] } = useMesas()
   const { data: pedido } = pedidoQuery
 
@@ -38,7 +40,7 @@ export default function PedidoDetalle() {
             <p style={{ fontSize:11, color:'var(--muted)', textTransform:'uppercase', letterSpacing:1 }}>Código</p>
             <h1 style={{ fontSize:26, fontWeight:900, color:'var(--fuchsia)', marginTop:2 }}>#{codigoCorto(pedido.codigo)}</h1>
             <p style={{ fontSize:13, color:'var(--muted)', marginTop:4 }}>
-              Mesa: <span style={{ color:'var(--text)', fontWeight:600 }}>{pedido.mesaId != null ? etiquetaMesa(pedido.mesaId, mesas) : 'Sin mesa'}</span>
+              Origen: <span style={{ color:'var(--text)', fontWeight:600 }}>{origenPedido(pedido, mesas)}</span>
               {pedido.notas && <> · <span style={{ color:'var(--text)', fontWeight:600 }}>{pedido.notas}</span></>}
             </p>
             {pedido.createdAt && (
