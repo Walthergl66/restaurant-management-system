@@ -22,6 +22,8 @@ import com.restaurante.shared.domain.exception.ConflictException;
 import com.restaurante.shared.domain.exception.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.HashSet;
 import java.util.List;
@@ -94,14 +96,37 @@ public class ProductoService implements Catalogo {
     }
 
     /**
-     * Sube la imagen o video de un producto al servidor de archivos y guarda
+     * Sube la imagen o video de un producto a R2 y guarda
      * la URL pública en {@code producto.imagenUrl}.
      */
     public ProductoResponse subirImagen(Long id, org.springframework.web.multipart.MultipartFile archivo) {
         Producto producto = cargar(id);
+        String anterior = producto.getImagenUrl();
         String url = almacenadorArchivos.guardar(archivo, "productos");
         producto.cambiarImagenUrl(url);
-        return ProductoResponse.from(productoRepository.save(producto));
+        ProductoResponse respuesta = ProductoResponse.from(productoRepository.save(producto));
+        eliminarTrasConfirmar(anterior);
+        return respuesta;
+    }
+
+    /**
+     * Borra el archivo reemplazado de R2 solo cuando la transacción se confirma, para no perder la imagen
+     * anterior si el guardado falla. Las URLs de la VM anterior no se tocan ({@link AlmacenadorArchivos#eliminar}).
+     */
+    private void eliminarTrasConfirmar(String url) {
+        if (url == null) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    almacenadorArchivos.eliminar(url);
+                }
+            });
+        } else {
+            almacenadorArchivos.eliminar(url);
+        }
     }
 
     private void validarNombreDisponible(String nombre, Long id) {

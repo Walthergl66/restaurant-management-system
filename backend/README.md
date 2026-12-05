@@ -134,24 +134,36 @@ base de datos.
 
 `POST /api/v1/productos/{id}/imagen` recibe `multipart/form-data` en el campo
 `archivo` y admite imágenes o videos de hasta 50 MB. Requiere el permiso
-`catalogo:gestionar`. El backend carga el archivo al servidor WebDAV y guarda la
-URL pública en `producto.imagenUrl`. Los espacios y caracteres especiales del
-nombre original se codifican en las rutas de carga y lectura; las separaciones
-de ruta del nombre enviado por el cliente no crean subdirectorios.
+`catalogo:gestionar`. El backend sube el archivo a Cloudflare R2 (AWS SDK for Java v2, API
+compatible con S3) con la clave `productos/<uuid>-<nombre>` y guarda la URL
+pública en `producto.imagenUrl`. Los espacios y caracteres especiales del
+nombre original se codifican en la URL pública; las separaciones de ruta del
+nombre enviado por el cliente no crean subdirectorios. Al reemplazar la imagen
+de un producto, el archivo anterior se elimina de R2 una vez confirmado el
+guardado, pero solo si pertenece al dominio público de R2: las imágenes de la
+VM anterior no se tocan. Desactivar un producto no borra su archivo.
 
 Configura estas variables solo en `backend/.env`:
 
 | Variable | Uso |
 | --- | --- |
-| `APP_MEDIA_UPLOAD_URL` | URL WebDAV de escritura |
-| `APP_MEDIA_PUBLIC_URL` | Base de la URL pública del archivo |
-| `APP_MEDIA_USUARIO` | Usuario Basic Auth del servidor WebDAV |
-| `APP_MEDIA_CLAVE` | Clave Basic Auth del servidor WebDAV |
-| `ARCHIVOS_LECTURA_URL` | Base pública de lectura para imágenes guardadas por el SFTP anterior |
+| `R2_ENDPOINT` | Endpoint S3 de la cuenta: `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` (sin el nombre del bucket) |
+| `R2_BUCKET` | Nombre del bucket (`estacion-burger-media`) |
+| `R2_ACCESS_KEY_ID` | Clave de acceso del token de API de R2 |
+| `R2_SECRET_ACCESS_KEY` | Secreto del token de API de R2 |
+| `APP_MEDIA_PUBLIC_URL` | Dominio público del bucket (`https://imagenes.estacion-burger.food`); es la base de las URLs guardadas |
+| `ARCHIVOS_LECTURA_URL` | Base pública de lectura para las imágenes que siguen en la VM anterior |
+
+El cliente usa región `auto`, `pathStyleAccessEnabled(true)` y
+`chunkedEncodingEnabled(false)`, como indica la documentación de R2, y calcula
+sumas de verificación solo cuando son obligatorias. Sin las variables de R2 el
+backend arranca igual, pero subir un archivo responde 422 «El almacenamiento de
+archivos no está configurado». Las variables antiguas `APP_MEDIA_UPLOAD_URL`,
+`APP_MEDIA_USUARIO` y `APP_MEDIA_CLAVE` ya no se usan.
 
 El endpoint histórico `GET/HEAD /api/v1/archivos/{id}/contenido` sigue
-resolviendo imágenes vinculadas antes del cambio a WebDAV. El backend redirige
-solo archivos con estado `VINCULADO` al servidor público anterior. La carga
+resolviendo imágenes vinculadas antes del cambio a R2. El backend redirige
+solo archivos con estado `VINCULADO` al servidor público anterior (la VM). La carga
 nueva acepta hasta 50 MB por archivo.
 
 ### Correo transaccional (Brevo)

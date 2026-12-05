@@ -25,7 +25,7 @@ El backend es un monolito modular Spring Modulith bajo `com.restaurante`.
 | `finanzas` | Consultas financieras asociadas a la operación y sus cobros (cuentas de mesa y pedidos de la app ya cobrados). |
 | `auditoria` | Registrar y consultar eventos auditables con contexto de la petición. |
 | `delivery` | Reparto a domicilio: habilitación y suspensión de repartidores (el listado incluye las cuentas DELIVERY aún sin habilitar y se rechaza suspender con entregas activas), asignación/toma de pedidos, recorridos, incidencias y doble confirmación con PIN. Ubicación del restaurante como origen y **cobertura de entrega configurable** (`DESACTIVADA`, `RADIO`, `POLIGONO`, `NO_CONFIGURADA`) persistida en BD; validación geográfica centralizada en backend (Haversine/punto en polígono) aplicada al crear y confirmar domicilios. ORS se conserva para búsqueda de direcciones y rutas/vista previa, no para decidir cobertura. |
-| `archivos` | Lectura de los archivos multimedia ya vinculados a productos (redirige a la base pública de lectura); las cargas nuevas se hacen por el servidor de archivos WebDAV desde el catálogo. |
+| `archivos` | Lectura de los archivos multimedia ya vinculados a productos (redirige a la base pública de lectura); las cargas nuevas las hace el catálogo en Cloudflare R2 (`AlmacenadorArchivos`, AWS SDK v2), que también elimina el archivo reemplazado si estaba en R2. |
 
 ## Aplicaciones cliente
 
