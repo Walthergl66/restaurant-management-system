@@ -25,6 +25,14 @@ la usa para reescribir `/api/*` hacia el backend. En Render,
 `http://localhost:3000` para desarrollo local. Al cambiar los dominios del
 frontend, actualiza este valor en el servicio Render y despliega de nuevo.
 
+El backend desplegado en Render no puede acceder a la impresora USB conectada
+al punto de venta. `print-agent` debe ejecutarse como proceso local en el PC
+Windows que tiene instalada la cola de impresora. La clave configurada en
+`AGENTE_IMPRESION_CLAVE` en Render debe coincidir con `AGENTE_CLAVE` del
+`.env` local del agente; no se deben guardar ni publicar sus valores en el repo.
+La conexión del backend ya está configurada, pero el arranque del agente en el
+PC del punto de venta sigue pendiente.
+
 ### Dominio personalizado y DNS
 
 Vercel tiene agregados y verificados `estacion-burger.food` y
