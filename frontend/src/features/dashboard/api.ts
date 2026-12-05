@@ -40,6 +40,14 @@ export async function obtenerReporteSemana(): Promise<ReporteVentas> {
 }
 
 export async function listarPedidosRecientes(): Promise<PedidoResponse[]> {
-  const { data } = await api.get('/pedidos')
-  return (Array.isArray(data) ? data : (data.content ?? [])).slice(0, 8)
+  const [regulares, anulados] = await Promise.all([
+    api.get<PedidoResponse[] | { content?: PedidoResponse[] }>('/pedidos'),
+    api.get<PedidoResponse[]>('/pedidos', { params: { estado: 'ANULADO' } }),
+  ])
+  const pedidosRegulares = Array.isArray(regulares.data) ? regulares.data : regulares.data.content ?? []
+  const listaAnulados = Array.isArray(anulados.data) ? anulados.data : []
+
+  return [...pedidosRegulares, ...listaAnulados]
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, 8)
 }
