@@ -14,3 +14,10 @@ export interface PedidoResponse {
   codigo: string; mesaId?: number | null; estado: EstadoPedido; notas?: string | null
   total: number; lineas: LineaPedido[]; createdAt: string; updatedAt: string
 }
+
+export type EstadoPedidoMonitor = EstadoPedido | 'ENVIADO'
+
+export interface PedidoMonitor extends Omit<PedidoResponse, 'estado'> {
+  estado: EstadoPedidoMonitor
+  entrega?: 'RETIRAR' | 'DOMICILIO'
+}
