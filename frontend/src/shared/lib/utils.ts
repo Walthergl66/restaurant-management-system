@@ -64,6 +64,7 @@ export const ESTADO_PEDIDO: Record<string, { label: string; badge: string }> = {
   CONFIRMADO:      { label: 'Confirmado', badge: 'badge-confirmado' },
   EN_PREPARACION:  { label: 'Preparando', badge: 'badge-preparacion' },
   LISTO:           { label: 'Listo',      badge: 'badge-listo' },
+  ENVIADO:         { label: 'Enviado',    badge: 'badge-confirmado' },
   ENTREGADO:       { label: 'Entregado',  badge: 'badge-entregado' },
   ANULADO:         { label: 'Anulado',    badge: 'badge-cancelado' },
 }

@@ -25,6 +25,13 @@ la usa para reescribir `/api/*` hacia el backend. En Render,
 `http://localhost:3000` para desarrollo local. Al cambiar los dominios del
 frontend, actualiza este valor en el servicio Render y despliega de nuevo.
 
+Cuando una versión web nueva consuma el monitor administrativo de pedidos de la
+app (`/api/v1/clientes/operacion/monitor-pedidos`), despliega primero el backend
+en Render y espera a que la API esté disponible; después despliega el frontend
+en Vercel. El monitor `/pedidos` y el dashboard consultan ese endpoint, por lo
+que publicar primero la web contra una API anterior dejaría esas consultas sin
+la ruta requerida.
+
 El backend desplegado en Render no puede acceder a la impresora USB conectada
 al punto de venta. `print-agent` debe ejecutarse como proceso local en el PC
 Windows que tiene instalada la cola de impresora. La clave configurada en

@@ -325,6 +325,20 @@ public class ClientesService implements Clientes {
         return toSPI(pedido);
     }
 
+    @Transactional(readOnly = true)
+    public List<PedidoClienteSPI> listarPedidosMonitor() {
+        return pedidoRepository.findByEstadoNotOrderByCreadoAtDescIdDesc(EstadoPedidoCliente.BORRADOR)
+                .stream().map(this::toSPI).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PedidoClienteSPI obtenerPedidoMonitor(String codigo) {
+        return pedidoRepository.findByCodigoWithLineas(codigo)
+                .filter(pedido -> pedido.getEstado() != EstadoPedidoCliente.BORRADOR)
+                .map(this::toSPI)
+                .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + codigo));
+    }
+
     @Override
     public PedidoClienteSPI marcarEnPreparacion(String codigo) {
         PedidoCliente pedido = pedidoRepository.findByCodigoWithLineas(codigo)

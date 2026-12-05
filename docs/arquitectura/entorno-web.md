@@ -128,9 +128,10 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 
 | Ruta | Pantalla | Qué ofrece | Control de acceso visible |
 |---|---|---|---|
-| `/dashboard` | `DashboardScreen` | Resumen operativo, ventas, caja, pedidos recientes. | Roles `ADMIN`,`CAJERO`. |
-| `/pedidos` | `PedidosScreen` | Monitor de pedidos, filtros, tabla. | `pedidos:ver`, roles admin/cajero. |
-| `/pedidos/[codigo]` | `PedidoDetalle` | Detalle de pedido. | `pedidos:ver`, roles admin/cajero. |
+| `/dashboard` | `DashboardScreen` | Resumen operativo, ventas, caja y hasta ocho pedidos recientes de salón y de la app. | Roles `ADMIN`,`CAJERO`. |
+| `/pedidos` | `PedidosScreen` | Monitor de salón y app, con filtros por estado y búsqueda por código, mesa u origen. | `pedidos:ver`, roles admin/cajero. |
+| `/pedidos/[codigo]` | `PedidoDetalle` | Detalle de un pedido de salón. | `pedidos:ver`, roles admin/cajero. |
+| `/pedidos/app/[codigo]` | `PedidoDetalle` | Detalle web de un pedido de retiro o domicilio de la app. | `pedidos:ver`, roles admin/cajero. |
 | `/comandas` | `ComandasScreen` | Monitor administrativo de comandas, reimpresión. | `comandas:ver`; reimprimir `comandas:reenviar`. |
 | `/mesas` | `MesasScreen` | Gestión de mesas y zonas. | `mesas:gestionar`. |
 | `/cuentas` | `CuentasScreen` | Cuentas abiertas/cerradas, cobro/cierre. | `cuentas:ver`. |

@@ -3,23 +3,23 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search, RefreshCw } from 'lucide-react'
 import { fmt, ESTADO_PEDIDO } from '@/shared/lib/utils'
-import { usePedidos } from '../hooks'
-import type { EstadoPedido } from '../types'
+import { usePedidosMonitor } from '../hooks'
+import { origenPedido, rutaPedido } from '../presentacion'
+import type { EstadoPedidoMonitor } from '../types'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
 import { useMesas } from '@/features/mesas'
-import { etiquetaMesa } from '@/shared/lib/mesaCode'
 import { codigoCorto } from '@/shared/lib/codigoPedido'
 
-const ESTADOS: (EstadoPedido | 'TODOS')[] = ['TODOS','BORRADOR','CONFIRMADO','EN_PREPARACION','LISTO','ENTREGADO','ANULADO']
+const ESTADOS: (EstadoPedidoMonitor | 'TODOS')[] = ['TODOS','BORRADOR','CONFIRMADO','EN_PREPARACION','LISTO','ENVIADO','ENTREGADO','ANULADO']
 
 export default function PedidosScreen() {
   const router = useRouter()
   const [search, setSearch]   = useState('')
-  const [filtro, setFiltro]   = useState<EstadoPedido | 'TODOS'>('TODOS')
+  const [filtro, setFiltro]   = useState<EstadoPedidoMonitor | 'TODOS'>('TODOS')
 
-  const pedidosQuery = usePedidos()
+  const pedidosQuery = usePedidosMonitor()
   const { data: mesas = [] } = useMesas()
   const { data: pedidos = [], isLoading, refetch } = pedidosQuery
 
@@ -29,7 +29,7 @@ export default function PedidosScreen() {
     const okEstado = filtro === 'TODOS' || p.estado === filtro
     const okSearch = !search
       || p.codigo.toLowerCase().includes(search.toLowerCase())
-      || (p.mesaId != null && etiquetaMesa(p.mesaId, mesas).toLowerCase().includes(search.toLowerCase()))
+      || origenPedido(p, mesas).toLowerCase().includes(search.toLowerCase())
     return okEstado && okSearch
   })
 
@@ -50,7 +50,7 @@ export default function PedidosScreen() {
           <input
             className="input"
             style={{ border:'none', background:'none', padding:0, flex:1 }}
-            placeholder="Buscar código, mesa…"
+            placeholder="Buscar código, mesa u origen…"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -83,14 +83,14 @@ export default function PedidosScreen() {
               <div className="table-scroll"><table className="tbl">
                 <thead>
                   <tr>
-                    {['Código','Mesa','Ítems','Total','Estado','Creado'].map(h => <th key={h}>{h}</th>)}
+                    {['Código','Origen','Ítems','Total','Estado','Creado'].map(h => <th key={h}>{h}</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.map(p => (
-                    <tr key={p.codigo} style={{ cursor:'pointer' }} onClick={() => router.push(`/pedidos/${p.codigo}`)}>
+                    <tr key={rutaPedido(p)} style={{ cursor:'pointer' }} onClick={() => router.push(rutaPedido(p))}>
                       <td style={{ fontWeight:700, color:'var(--fuchsia)' }}>#{codigoCorto(p.codigo)}</td>
-                      <td style={{ color:'var(--muted)' }}>{p.mesaId != null ? etiquetaMesa(p.mesaId, mesas) : '—'}</td>
+                      <td style={{ color:'var(--muted)' }}>{origenPedido(p, mesas)}</td>
                       <td style={{ color:'var(--muted)' }}>{p.lineas?.length ?? 0}</td>
                       <td style={{ fontWeight:700, color:'var(--yellow)' }}>{fmt(p.total)}</td>
                       <td><span className={`badge ${ESTADO_PEDIDO[p.estado]?.badge ?? ''}`}>{ESTADO_PEDIDO[p.estado]?.label ?? p.estado}</span></td>

@@ -26,6 +26,9 @@ public interface PedidoClienteRepository extends JpaRepository<PedidoCliente, Lo
     @Query("SELECT p FROM PedidoCliente p WHERE p.codigo = :codigo")
     Optional<PedidoCliente> findByCodigoWithLineas(@Param("codigo") String codigo);
 
+    @EntityGraph(attributePaths = {"lineas", "lineas.extras"})
+    List<PedidoCliente> findByEstadoNotOrderByCreadoAtDescIdDesc(EstadoPedidoCliente estado);
+
     boolean existsByCodigo(String codigo);
 
     Optional<PedidoCliente> findByClienteIdAndIdempotencyKey(Long clienteId, String idempotencyKey);
