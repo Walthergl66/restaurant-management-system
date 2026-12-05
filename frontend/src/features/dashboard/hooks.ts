@@ -1,7 +1,7 @@
 'use client'
 import { useQuery } from '@tanstack/react-query'
 import type { ReporteVentas } from '@/features/reportes'
-import type { PedidoResponse } from '@/features/pedidos'
+import type { PedidoMonitor } from '@/features/pedidos'
 import type { CajaResponse } from '@/features/caja'
 import {
   obtenerReporteHoy,
@@ -36,7 +36,7 @@ export function useReporteSemana() {
 }
 
 export function usePedidos() {
-  return useQuery<PedidoResponse[]>({
+  return useQuery<PedidoMonitor[]>({
     queryKey: ['pedidos', 'recientes'],
     queryFn: listarPedidosRecientes,
     refetchInterval: 15_000,
