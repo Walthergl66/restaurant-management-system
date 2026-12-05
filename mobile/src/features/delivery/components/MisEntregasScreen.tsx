@@ -181,7 +181,7 @@ export default function MisEntregasScreen() {
             {asignaciones.length === 0 ? (
               <View style={styles.stateBox}>
                 <Ionicons name="cube-outline" size={30} color={colors.textMuted} />
-                <Text style={styles.stateTitle}>Sin entregas asignadas</Text>
+                <Text style={styles.stateTitle}>No tienes entregas asignadas</Text>
                 <Text style={styles.stateText}>
                   Toma un pedido desde la pestaña Disponibles o espera a que un administrador te asigne uno.
                 </Text>

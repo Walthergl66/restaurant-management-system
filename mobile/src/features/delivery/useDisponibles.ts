@@ -10,7 +10,7 @@ import { useCallback, useState } from 'react';
 import { ApiError } from '@/shared/api/apiError';
 import { useSondeo } from '@/shared/hooks/useSondeo';
 import { deliveryService } from './api';
-import { esRepartidorNoHabilitado, esRepartidorSuspendido } from './acceso';
+import { avisoAccesoRepartidor, esRepartidorNoHabilitado, esRepartidorSuspendido } from './acceso';
 import type { PedidoDisponible } from './types';
 
 const INTERVALO_SONDEO_MS = 15_000;
@@ -21,6 +21,7 @@ export interface EstadoDisponibles {
   error: string | null;
   noHabilitado: boolean;
   suspendido: boolean;
+  avisoAcceso: { titulo: string; texto: string; puedeReintentar: boolean } | null;
   /** Id del pedido que se está tomando (para deshabilitar su botón). */
   tomando: number | null;
   mensaje: string | null;
@@ -34,6 +35,7 @@ export function useDisponibles(): EstadoDisponibles {
   const [error, setError] = useState<string | null>(null);
   const [noHabilitado, setNoHabilitado] = useState(false);
   const [suspendido, setSuspendido] = useState(false);
+  const [avisoAcceso, setAvisoAcceso] = useState<{ titulo: string; texto: string; puedeReintentar: boolean } | null>(null);
   const [tomando, setTomando] = useState<number | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
 
@@ -84,5 +86,5 @@ export function useDisponibles(): EstadoDisponibles {
     [tomando, cargar]
   );
 
-  return { pedidos, loading, error, noHabilitado, suspendido, tomando, mensaje, refrescar: cargar, tomar };
+  return { pedidos, loading, error, noHabilitado, suspendido, avisoAcceso, tomando, mensaje, refrescar: cargar, tomar };
 }

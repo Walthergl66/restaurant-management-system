@@ -169,6 +169,7 @@ public class UsuarioService implements Usuarios {
             usuario.asignarCelular(request.celular());
         }
         boolean credencialesCambiadas = false;
+        boolean pasoADelivery = false;
         if (request.rolCodigo() != null && !usuario.getRol().getCodigo().equals(request.rolCodigo())) {
             Rol rol = rolRepository.findByCodigo(request.rolCodigo())
                     .orElseThrow(() -> new NotFoundException("Rol no encontrado: " + request.rolCodigo()));
@@ -181,6 +182,11 @@ public class UsuarioService implements Usuarios {
             // rol se limpia para que rijan los defaults del nuevo rol.
             usuario.asignarPermisosExplicitos(Set.of());
             credencialesCambiadas = true;
+            pasoADelivery = RolCodigo.DELIVERY.equals(rol.getCodigo());
+        }
+        boolean esDelivery = RolCodigo.DELIVERY.equals(usuario.getRol().getCodigo());
+        if (esDelivery && (usuario.getCelular() == null || usuario.getCelular().isBlank())) {
+            throw new BusinessRuleException("El celular es obligatorio para una cuenta de repartidor");
         }
         if (request.permisos() != null) {
             if (!usuario.getRol().isConfigurable()) {
@@ -200,6 +206,9 @@ public class UsuarioService implements Usuarios {
                 usuario.desactivar();
             }
             credencialesCambiadas = true;
+        }
+        if (pasoADelivery) {
+            eventPublisher.publishEvent(new RepartidorCreadoPorAdministrador(usuario.getId(), usuarioActual()));
         }
         if (credencialesCambiadas) {
             invalidarSesiones(usuario);
@@ -395,6 +404,30 @@ public class UsuarioService implements Usuarios {
             }
             usuario.cambiarCorreo(limpio);
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean tienePermiso(Long usuarioId, String permisoCodigo) {
+        return usuarioRepository.findByIdWithRol(usuarioId)
+                .map(u -> tienePermisoEfectivo(u, permisoCodigo))
+                .orElse(false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<UsuarioResumen> listarConPermiso(String permisoCodigo) {
+        return usuarioRepository.findAll().stream()
+                .filter(u -> u.isActivo() && tienePermisoEfectivo(u, permisoCodigo))
+                .map(this::resumo)
+                .toList();
+    }
+
+    private boolean tienePermisoEfectivo(Usuario u, String permisoCodigo) {
+        if (u == null || !u.isActivo() || permisoCodigo == null) {
+            return false;
+        }
+        return u.getPermisoCodigos().contains(permisoCodigo);
     }
 
     private UsuarioResumen resumo(Usuario u) {

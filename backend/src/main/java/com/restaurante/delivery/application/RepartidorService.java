@@ -8,6 +8,7 @@ import com.restaurante.delivery.infrastructure.AsignacionRepository;
 import com.restaurante.delivery.infrastructure.RepartidorRepository;
 import com.restaurante.shared.domain.exception.BusinessRuleException;
 import com.restaurante.usuarios.RepartidorCreadoPorAdministrador;
+import com.restaurante.usuarios.RepartidorAutoRegistrado;
 import com.restaurante.usuarios.Usuarios;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -38,7 +39,7 @@ public class RepartidorService {
     private static final String ROL_DELIVERY = "DELIVERY";
     private static final String CATEGORIA_AUDITORIA = "DELIVERY";
 
-    /** Estados de una asignación que dejan al repartidor con una entrega en curso. */
+    /** Estados de una asignaci?n que dejan al repartidor con una entrega en curso. */
     private static final List<EstadoAsignacion> ESTADOS_EN_CURSO =
             List.of(EstadoAsignacion.ASIGNADA, EstadoAsignacion.EN_RUTA);
 
@@ -92,6 +93,17 @@ public class RepartidorService {
     }
 
     /**
+     * Auto-registro desde la app: crea perfil pendiente (sin habilitaci?n operativa).
+     */
+    @EventListener
+    public void alAutoRegistrarRepartidor(RepartidorAutoRegistrado evento) {
+        if (repartidores.findByUsuarioId(evento.usuarioId()).isPresent()) {
+            return;
+        }
+        repartidores.save(new Repartidor(evento.usuarioId()));
+    }
+
+    /**
      * Suspende a un repartidor HABILITADO, dejándolo fuera de ruta sin
      * borrarlo.
      */
@@ -113,19 +125,33 @@ public class RepartidorService {
     }
 
     /**
-     * Todas las cuentas DELIVERY: las que ya tienen registro operativo con su estado y las que nunca fueron
-     * habilitadas (cuentas antiguas auto-registradas) como PENDIENTE, para que el administrador las vea.
+     * Cuentas DELIVERY y cualquier usuario con perfil de repartidor existente o permisos efectivos de reparto:
+     * los que ya tienen registro operativo con su estado y los elegibles sin perfil como PENDIENTE.
      */
     @Transactional(readOnly = true)
     public List<RepartidorResumen> listarRepartidores() {
-        Map<Long, Repartidor> porUsuario = new java.util.HashMap<>();
+        Map<Long, Repartidor> porUsuario = new java.util.LinkedHashMap<>();
         repartidores.findAllByOrderByIdAsc().forEach(r -> porUsuario.put(r.getUsuarioId(), r));
-        return usuarios.listarPorRol(ROL_DELIVERY).stream()
-                .map(u -> {
-                    Repartidor r = porUsuario.get(u.id());
-                    return r == null ? RepartidorResumen.pendiente(u) : RepartidorResumen.de(r, u);
-                })
-                .toList();
+        java.util.List<RepartidorResumen> resultado = new java.util.ArrayList<>();
+        java.util.Set<Long> vistos = new java.util.HashSet<>();
+        for (Usuarios.UsuarioResumen u : usuarios.listarPorRol(ROL_DELIVERY)) {
+            Repartidor r = porUsuario.get(u.id());
+            resultado.add(r == null ? RepartidorResumen.pendiente(u) : RepartidorResumen.de(r, u));
+            vistos.add(u.id());
+        }
+        for (Usuarios.UsuarioResumen u : usuarios.listarConPermiso("delivery:mis-entregas")) {
+            if (vistos.contains(u.id())) continue;
+            String rol = u.rolCodigo();
+            if ("CLIENTE".equals(rol) || "ADMIN".equals(rol) || "IMPRESION".equals(rol)) continue;
+            Repartidor r = porUsuario.get(u.id());
+            resultado.add(r == null ? RepartidorResumen.pendiente(u) : RepartidorResumen.de(r, u));
+            vistos.add(u.id());
+        }
+        for (Repartidor r : repartidores.findAllByOrderByIdAsc()) {
+            if (vistos.contains(r.getUsuarioId())) continue;
+            resultado.add(RepartidorResumen.de(r, usuarios.porId(r.getUsuarioId()).orElse(null)));
+        }
+        return resultado;
     }
 
     @Transactional(readOnly = true)
@@ -141,21 +167,27 @@ public class RepartidorService {
 
     /**
      * Guard operativo reutilizable por las fases siguientes: devuelve el
-     * repartidor del usuario autenticado y falla si no existe (403) o no está
-     * HABILITADO (422). Un repartidor PENDIENTE o SUSPENDIDO no opera aunque
-     * tenga el permiso: el estado operativo es independiente del permiso.
+     * repartidor del usuario autenticado y falla con estados de negocio distinguibles.
      */
     @Transactional(readOnly = true)
     public Repartidor repartidorHabilitadoDelUsuarioActual() {
         Long usuarioId = usuarioActualId();
+        Usuarios.UsuarioResumen usuario = usuarios.porId(usuarioId)
+                .orElseThrow(() -> new AccessDeniedException("Usuario autenticado desconocido"));
+        if (!usuario.activo()) {
+            throw new BusinessRuleException("Tu cuenta de usuario est? inactiva");
+        }
+        if (!usuarios.tienePermiso(usuarioId, "delivery:mis-entregas")) {
+            throw new BusinessRuleException("No tienes permisos de reparto");
+        }
         Repartidor repartidor = repartidores.findByUsuarioId(usuarioId)
-                .orElseThrow(() -> new AccessDeniedException(
-                        "El usuario actual no es un repartidor"));
+                .orElseThrow(() -> new BusinessRuleException(
+                        "Tu perfil de repartidor a?n no est? configurado"));
         if (!repartidor.estaHabilitado()) {
-            // El móvil distingue "suspendido" por esta palabra para mostrar el aviso correcto.
+            // El m?vil distingue "suspendido" por esta palabra para mostrar el aviso correcto.
             throw new BusinessRuleException(repartidor.getEstado() == EstadoRepartidor.SUSPENDIDO
-                    ? "El repartidor no está habilitado para operar: su cuenta está suspendida"
-                    : "El repartidor no está habilitado para operar");
+                    ? "El repartidor no est? habilitado para operar: su cuenta est? suspendida"
+                    : "El repartidor no est? habilitado para operar");
         }
         return repartidor;
     }
@@ -164,9 +196,17 @@ public class RepartidorService {
         Usuarios.UsuarioResumen usuario = usuarios.porId(usuarioId)
                 .orElseThrow(() -> new BusinessRuleException(
                         "El usuario no existe"));
-        if (!ROL_DELIVERY.equals(usuario.rolCodigo())) {
+        if (!usuario.activo()) {
+            throw new BusinessRuleException("El usuario está inactivo y no puede habilitarse como repartidor");
+        }
+        String rol = usuario.rolCodigo();
+        if ("CLIENTE".equals(rol) || "ADMIN".equals(rol) || "IMPRESION".equals(rol)) {
             throw new BusinessRuleException(
-                    "Solo un usuario con rol DELIVERY puede habilitarse como repartidor");
+                    "Solo usuarios con funciones de reparto pueden habilitarse como repartidor");
+        }
+        if (!usuarios.tienePermiso(usuarioId, "delivery:mis-entregas")) {
+            throw new BusinessRuleException(
+                    "El usuario no tiene permisos efectivos de reparto");
         }
     }
 

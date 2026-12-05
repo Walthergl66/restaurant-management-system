@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/shared/api/apiError';
 import { deliveryService } from './api';
-import { esRepartidorNoHabilitado, esRepartidorSuspendido } from './acceso';
+import { avisoAccesoRepartidor, esRepartidorNoHabilitado, esRepartidorSuspendido } from './acceso';
 import type { MisEntregas } from './types';
 
 export interface EstadoMisEntregas {
@@ -20,6 +20,7 @@ export interface EstadoMisEntregas {
   noHabilitado: boolean;
   /** La cuenta está suspendida (no solo pendiente de habilitar). */
   suspendido: boolean;
+  avisoAcceso: { titulo: string; texto: string; puedeReintentar: boolean } | null;
   refrescar: () => Promise<void>;
 }
 
@@ -30,6 +31,7 @@ export function useMisEntregas(): EstadoMisEntregas {
   const [error, setError] = useState<string | null>(null);
   const [noHabilitado, setNoHabilitado] = useState(false);
   const [suspendido, setSuspendido] = useState(false);
+  const [avisoAcceso, setAvisoAcceso] = useState<{ titulo: string; texto: string; puedeReintentar: boolean } | null>(null);
 
   const mountedRef = useRef(true);
   useEffect(() => () => {
@@ -75,5 +77,5 @@ export function useMisEntregas(): EstadoMisEntregas {
 
   const refrescar = useCallback(() => cargar(true), [cargar]);
 
-  return { datos, loading, refreshing, error, noHabilitado, suspendido, refrescar };
+  return { datos, loading, refreshing, error, noHabilitado, suspendido, avisoAcceso, refrescar };
 }

@@ -17,7 +17,7 @@ import { codigoCorto } from '@/shared/codigoPedido';
  */
 export default function DisponiblesScreen() {
   const insets = useSafeAreaInsets();
-  const { pedidos, loading, error, noHabilitado, suspendido, tomando, mensaje, refrescar, tomar } = useDisponibles();
+  const { pedidos, loading, error, noHabilitado, suspendido, avisoAcceso, tomando, mensaje, refrescar, tomar } = useDisponibles();
 
   return (
     <View style={styles.screen}>
@@ -35,8 +35,13 @@ export default function DisponiblesScreen() {
           {noHabilitado && (
             <View style={styles.stateBox}>
               <Ionicons name="lock-closed-outline" size={30} color={colors.warning} />
-              <Text style={styles.stateTitle}>{avisoNoHabilitado(suspendido).titulo}</Text>
-              <Text style={styles.stateText}>{avisoNoHabilitado(suspendido).texto}</Text>
+              <Text style={styles.stateTitle}>{(avisoAcceso ?? avisoNoHabilitado(suspendido)).titulo}</Text>
+              <Text style={styles.stateText}>{(avisoAcceso ?? avisoNoHabilitado(suspendido)).texto}</Text>
+              {(avisoAcceso?.puedeReintentar ?? true) && (
+                <TouchableOpacity onPress={() => void refrescar()} style={styles.retry}>
+                  <Text style={styles.retryText}>Reintentar</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
 
@@ -60,7 +65,7 @@ export default function DisponiblesScreen() {
               <View style={styles.emptyIcon}>
                 <Ionicons name="bicycle-outline" size={25} color={colors.neonOrange} />
               </View>
-              <Text style={styles.stateTitle}>No hay pedidos disponibles</Text>
+              <Text style={styles.stateTitle}>No hay pedidos disponibles por el momento</Text>
               <Text style={styles.stateText}>Cuando cocina envíe un pedido a domicilio, aparecerá aquí.</Text>
             </View>
           )}
