@@ -111,9 +111,14 @@ Los endpoints están en la [API](../docs/api/README.md).
 El dashboard combina los pedidos recientes con el estado y apertura inicial de la
 caja del turno, métricas de ventas y métodos de pago, una gráfica de ventas de los
 últimos siete días y los productos más vendidos. Los pedidos enlazan a su detalle;
-los accesos de operación llevan a pedidos y caja. Los datos se obtienen mediante
-hooks de reportes, pedidos y caja y muestran estados de carga y vacío. La autorización
-por permisos que envuelve la pantalla se conserva.
+los accesos de operación llevan a pedidos y caja. Muestra los ocho pedidos más
+recientes por fecha de creación, ordenados de más nuevo a más antiguo e incluyendo
+todos los estados, también `ENTREGADO` y `ANULADO`. Para incluir anulados, combina la
+consulta general con otra filtrada por ese estado. Los datos se obtienen mediante
+hooks de reportes, pedidos y caja. Cada bloque maneja su propia carga, error y acción
+de reintento, así que un fallo en una consulta no oculta los datos de las demás. Los
+estados vacíos se conservan y la autorización por permisos que envuelve la pantalla
+se mantiene.
 En anchos de hasta 1150 px, las tarjetas operativas y analíticas pasan a una columna
 y las métricas se organizan en dos columnas para mantener espacio legible junto a la
 navegación lateral.
