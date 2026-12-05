@@ -253,12 +253,19 @@ inferior, y la confirmación conserva la misma clave de idempotencia durante el 
 
 Al elegir *Domicilio*, el cliente marca **dónde vive** como en las apps de reparto:
 
+La opción **A domicilio** aparece junto a **Recoger en local** cuando el backend informa que el servicio está
+habilitado; se puede elegir antes de fijar el punto y entonces se muestran la dirección y el mapa. La app mantiene
+la modalidad seleccionada mientras verifica cobertura y bloquea el avance si no puede entregar en ese punto.
+Si el restaurante no habilitó o no configuró domicilios, la opción queda visible pero deshabilitada con el motivo.
+
 1. **Mis direcciones:** si ya tiene direcciones registradas, las ve como fichas; al tocar una se rellena todo
    (etiqueta, descripción, referencia, teléfono y punto del mapa). Si no la modifica, el pedido **reutiliza esa
    dirección** en lugar de crear una nueva por pedido; si cambia algo, se registra una dirección nueva.
 2. **Mapa (`SelectorUbicacion`):** busca una dirección (al elegir un resultado se coloca el **marcador** en ese punto),
    usa *Mi ubicación actual* o marca un punto tocando el mapa. La vista es **2D**, con fondo oscuro, ruta naranja,
-   control para centrar y fuentes alternativas de teselas si un proveedor no responde.
+   control para centrar y fuentes alternativas de teselas si un proveedor no responde. Si no cargan ni las fuentes
+   alternativas, la pantalla explica el problema y permite reintentar el mapa; la búsqueda y el marcador manual siguen
+   disponibles.
    La app comprueba el permiso y el servicio GPS, usa una ubicación reciente si está disponible y limita la espera
    por una lectura nueva; si no puede obtenerla, explica qué revisar y deja ajustar el marcador manualmente.
    El punto es obligatorio para el domicilio y solo se fija al pulsar *Confirmar ubicación*.

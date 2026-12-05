@@ -77,21 +77,28 @@ export function crearMapaHtml({ token, initial, zona, tieneValor }: CrearMapaHtm
         }), capaCarto, capaRespaldo] : [capaCarto, capaRespaldo];
         let capaActiva = 0;
         let capa = capasBase[capaActiva].addTo(map);
-        capasBase.forEach((capaBase, indice) => capaBase.on('tileerror', () => {
-          if (indice !== capaActiva) return;
-          erroresTesela += 1;
-          if (erroresTesela >= 3) {
+        capasBase.forEach((capaBase, indice) => {
+          capaBase.on('tileload', () => {
+            if (indice !== capaActiva) return;
             erroresTesela = 0;
-            map.removeLayer(capa);
-            capaActiva += 1;
-            if (capaActiva < capasBase.length) {
-              if (capaActiva === capasBase.length - 1) map.getContainer().classList.add('map-respaldo');
-              capa = capasBase[capaActiva].addTo(map);
-            } else {
-              notify({ type: 'tiles-unavailable' });
+            notify({ type: 'tiles-loaded' });
+          });
+          capaBase.on('tileerror', () => {
+            if (indice !== capaActiva) return;
+            erroresTesela += 1;
+            if (erroresTesela >= 3) {
+              erroresTesela = 0;
+              map.removeLayer(capa);
+              capaActiva += 1;
+              if (capaActiva < capasBase.length) {
+                if (capaActiva === capasBase.length - 1) map.getContainer().classList.add('map-respaldo');
+                capa = capasBase[capaActiva].addTo(map);
+              } else {
+                notify({ type: 'tiles-unavailable' });
+              }
             }
-          }
-        }));
+          });
+        });
 
         const pinDestino = L.divIcon({ className: '', html: '<div class="destination-pin"></div>', iconSize: [30, 30], iconAnchor: [15, 28] });
         const pinRestaurante = L.divIcon({ className: '', html: '<div class="restaurant-pin">🍔</div>', iconSize: [38, 38], iconAnchor: [19, 19] });

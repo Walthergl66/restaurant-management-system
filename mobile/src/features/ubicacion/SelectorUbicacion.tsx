@@ -42,6 +42,8 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
   const [candidatos, setCandidatos] = useState<CandidatoDireccion[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [errorBusqueda, setErrorBusqueda] = useState<string | null>(null);
+  const [errorMapa, setErrorMapa] = useState<string | null>(null);
+  const [versionMapa, setVersionMapa] = useState(0);
   const [pendiente, setPendiente] = useState<Coordenada | null>(valor);
   const [cargado, setCargado] = useState(false);
   const [cobertura, setCobertura] = useState<CoberturaPunto | null>(null);
@@ -212,9 +214,11 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
         setCargado(true);
       } else if (data.type === 'map-error') {
         setCargado(true);
-        setErrorBusqueda('No se pudo abrir el mapa base. Aún puedes buscar una dirección o usar tu ubicación.');
+        setErrorMapa('No se pudo iniciar el mapa. Puedes buscar una dirección o usar tu ubicación actual.');
       } else if (data.type === 'tiles-unavailable') {
-        setErrorBusqueda('No hay conexión con el mapa base. Puedes seguir con la dirección o usar tu ubicación.');
+        setErrorMapa('No se pudieron cargar las calles del mapa. Revisa tu conexión; también puedes buscar la dirección o marcar el punto manualmente.');
+      } else if (data.type === 'tiles-loaded') {
+        setErrorMapa(null);
       }
     } catch {
       // Ignorar mensajes malformados.
@@ -272,6 +276,7 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
 
       <View style={styles.mapaContenedor}>
         <WebView<{}>
+          key={versionMapa}
           ref={webViewRef}
           source={{ html }}
           style={styles.mapa}
@@ -285,8 +290,9 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
           onMessage={onMessage}
           onError={() => {
             setCargado(true);
-            setErrorBusqueda('No se pudo abrir el mapa base. Aún puedes buscar una dirección o usar tu ubicación.');
+            setErrorMapa('No se pudo abrir el mapa. Comprueba tu conexión e inténtalo nuevamente.');
           }}
+          onHttpError={() => setErrorMapa('El proveedor del mapa rechazó la solicitud. Reintenta o busca la dirección manualmente.')}
         />
         {!cargado && (
           <View pointerEvents="none" style={styles.mapaCargando}>
@@ -316,6 +322,19 @@ export function SelectorUbicacion({ valor, onCambio, onDescripcion, zona = null 
           </View>
         )}
       </View>
+
+      {errorMapa && (
+        <View style={styles.mapaError}>
+          <Text style={styles.aviso}>{errorMapa}</Text>
+          <TouchableOpacity
+            onPress={() => { setErrorMapa(null); setCargado(false); setVersionMapa(v => v + 1); }}
+            accessibilityRole="button"
+            accessibilityLabel="Reintentar cargar el mapa"
+          >
+            <Text style={styles.mapaReintentar}>Reintentar mapa</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <TouchableOpacity
         style={[styles.rutaBtn, (!pendiente || !puedeConfirmar || calculandoRuta) && styles.rutaBtnDisabled]}
@@ -471,6 +490,8 @@ const styles = StyleSheet.create({
   },
   gpsText: { color: colors.neonOrange, fontSize: 14, fontWeight: '700' },
   aviso: { color: colors.textSecondary, fontSize: 12, marginTop: 8 },
+  mapaError: { marginTop: -2, marginBottom: 10, gap: 4 },
+  mapaReintentar: { color: colors.neonOrange, fontSize: 12, fontWeight: '700' },
   coords: { color: colors.textMuted, fontSize: 12, marginTop: 8 },
   cobertura: { color: colors.success, fontSize: 13, fontWeight: '700', marginTop: 8 },
   coberturaFuera: { color: colors.error },
