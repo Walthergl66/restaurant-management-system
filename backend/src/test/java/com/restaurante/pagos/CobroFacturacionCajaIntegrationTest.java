@@ -215,7 +215,7 @@ class CobroFacturacionCajaIntegrationTest extends AbstractIntegracionApi {
         mockMvc.perform(post("/api/v1/cajas/apertura")
                         .header("Authorization", "Bearer " + gestorToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"montoInicial\":5.00}"))
+                        .content("{\"montoInicial\":5.00,\"ajusteMotivo\":\"Fondo inicial de prueba\"}"))
                 .andExpect(status().isUnprocessableEntity());
     }
 
@@ -257,7 +257,7 @@ class CobroFacturacionCajaIntegrationTest extends AbstractIntegracionApi {
         mockMvc.perform(post("/api/v1/cajas/apertura")
                         .header("Authorization", "Bearer " + gestorToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"montoInicial\":" + monto + "}"))
+                        .content("{\"montoInicial\":" + monto + ",\"ajusteMotivo\":\"Fondo inicial de prueba\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.estado").value("ABIERTA"));
     }
