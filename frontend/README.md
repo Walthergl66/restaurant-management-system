@@ -144,6 +144,10 @@ disponible para permanecer reconocible.
 El menú de cuenta ofrece perfil, configuración informativa y cierre de sesión. El
 encabezado y los controles de cuenta están disponibles en todas las rutas autenticadas;
 Escape cierra el menú y devuelve el foco al control que lo abre.
+Al desplazarse hacia abajo dentro del contenido, el encabezado se oculta; vuelve al
+desplazarse hacia arriba o al acercarse al inicio. Si se abre la navegación móvil, el
+encabezado permanece visible. Mientras está oculto no acepta interacción, y su
+transición se desactiva cuando el sistema solicita movimiento reducido.
 
 La navegación lateral adapta su presentación al ancho disponible. Por encima de
 900 px inicia plegada como una columna de iconos de 76 px. Al acercar el cursor o
