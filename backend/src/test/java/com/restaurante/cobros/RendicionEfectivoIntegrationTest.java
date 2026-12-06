@@ -337,7 +337,7 @@ class RendicionEfectivoIntegrationTest extends AbstractIntegracionApi {
         long semilla = System.nanoTime();
         String correo = "repartidor_rend_" + Math.abs(semilla) + "@test.com";
         String password = "Clave#123";
-        crearRepartidorSinHabilitar(correo, "Repartidor Rend", SoporteRegistro.celular(semilla), "%s");
+        crearRepartidorSinHabilitar(correo, "Repartidor Rend", SoporteRegistro.celular(semilla), password);
         Usuario usuario = usuarioRepository.findByUsername(correo).orElseThrow();
         usuario.marcarEmailVerificado();
         usuarioRepository.save(usuario);
