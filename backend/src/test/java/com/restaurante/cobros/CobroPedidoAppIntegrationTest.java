@@ -271,7 +271,7 @@ class CobroPedidoAppIntegrationTest extends AbstractIntegracionApi {
         mockMvc.perform(post("/api/v1/cajas/apertura")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"montoInicial\":0}"))
+                        .content("{\"montoInicial\":0,\"ajusteMotivo\":\"Fondo inicial de prueba\"}"))
                 .andExpect(status().isCreated());
     }
 
@@ -336,7 +336,7 @@ class CobroPedidoAppIntegrationTest extends AbstractIntegracionApi {
                         .header("Authorization", "Bearer " + clienteToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"etiqueta":"Casa-%d","direccion":"Av. Siempre Viva 742","telefono":"0999999999"}
+                                {"etiqueta":"Casa-%d","direccion":"Av. Siempre Viva 742","telefono":"0999999999","lat":-0.160653,"lng":-78.467834}
                                 """.formatted(System.nanoTime())))
                 .andExpect(status().isOk())
                 .andReturn();
