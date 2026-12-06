@@ -45,7 +45,11 @@ class DeliveryCoberturaIntegrationTest extends AbstractIntegracionApi {
 
     @AfterEach
     void limpiar() {
-        configRestaurante.configurarCobertura(com.restaurante.delivery.domain.TipoCobertura.NO_CONFIGURADA, null, null, "test");
+        // Cada test de esta clase prepara su modalidad explícitamente. Deja una
+        // cobertura amplia para que no contamine los flujos de domicilio de
+        // otras clases que comparten la base de datos de Testcontainers.
+        configRestaurante.configurarCobertura(com.restaurante.delivery.domain.TipoCobertura.RADIO,
+                new BigDecimal("500"), null, "test");
     }
 
     @Test
