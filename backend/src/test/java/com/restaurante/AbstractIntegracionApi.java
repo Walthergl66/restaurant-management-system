@@ -13,12 +13,15 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -45,6 +48,32 @@ public abstract class AbstractIntegracionApi extends AbstractIntegrationTest {
 
     @Autowired(required = false)
     protected ConfigRestauranteService configRestauranteService;
+
+    /** La base compartida debe iniciar cada prueba con cobertura utilizable. */
+    @BeforeEach
+    protected void prepararEstadoGlobalCompartido() {
+        habilitarCoberturaDomicilioParaPruebas();
+    }
+
+    /** La caja es única para todo el restaurante; no debe quedar abierta para otra prueba. */
+    @AfterEach
+    protected void cerrarCajaAbiertaAlFinalizarPrueba() {
+        try {
+            MvcResult abierta = mockMvc.perform(get("/api/v1/cajas/abierta")
+                            .header("Authorization", "Bearer " + tokenAdmin()))
+                    .andReturn();
+            if (abierta.getResponse().getStatus() != 200) return;
+
+            long cajaId = objectMapper.readTree(abierta.getResponse().getContentAsString())
+                    .path("id").asLong();
+            mockMvc.perform(post("/api/v1/cajas/" + cajaId + "/cierre")
+                            .header("Authorization", "Bearer " + tokenAdmin())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"montoReal\":0}"));
+        } catch (Exception ignorada) {
+            // No enmascarar el resultado de la prueba por una limpieza secundaria.
+        }
+    }
 
     /**
      * Crea un cliente como fixture de la prueba y devuelve su token.
