@@ -276,7 +276,7 @@ class DeliveryDobleConfirmacionIntegrationTest extends AbstractIntegracionApi {
         String correo = "repartidor_f2_" + Math.abs(semilla) + "@test.com";
         String celular = SoporteRegistro.celular(semilla);
         String password = "Clave#123";
-        crearRepartidorSinHabilitar(correo, "Repartidor F2", celular, "%s");
+        crearRepartidorSinHabilitar(correo, "Repartidor F2", celular, password);
         long usuarioId = usuarioRepository.findByUsername(correo).orElseThrow().getId();
         Usuario usuario = usuarioRepository.findByUsername(correo).orElseThrow();
         usuario.marcarEmailVerificado();
