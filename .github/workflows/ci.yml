@@ -22,6 +22,19 @@ jobs:
           java-version: '25'
           cache: maven
 
+      - name: Preparar Maven Wrapper (reintentar descarga)
+        run: |
+          for attempt in 1 2 3; do
+            if ./mvnw --no-transfer-progress -B --version; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "No se pudo descargar Maven después de 3 intentos." >&2
+              exit 1
+            fi
+            sleep $((attempt * 5))
+          done
+
       - name: Compilar
         run: ./mvnw --no-transfer-progress -B clean package -DskipTests
 
