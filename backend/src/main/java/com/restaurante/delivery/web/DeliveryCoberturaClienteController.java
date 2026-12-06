@@ -91,10 +91,10 @@ public class DeliveryCoberturaClienteController {
 
     /** Acepta lat/lng o latitude/longitude. */
     public record CoberturaRequest(
-            @DecimalMin("-90") @DecimalMax("90") BigDecimal lat,
-            @DecimalMin("-180") @DecimalMax("180") BigDecimal lng,
-            @DecimalMin("-90") @DecimalMax("90") BigDecimal latitude,
-            @DecimalMin("-180") @DecimalMax("180") BigDecimal longitude) {
+            BigDecimal lat,
+            BigDecimal lng,
+            BigDecimal latitude,
+            BigDecimal longitude) {
     }
 
     public record RutaEntregaRequest(
