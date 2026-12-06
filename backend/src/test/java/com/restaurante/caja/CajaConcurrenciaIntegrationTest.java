@@ -122,7 +122,7 @@ class CajaConcurrenciaIntegrationTest extends AbstractIntegracionApi {
         mockMvc.perform(post("/api/v1/cajas/apertura")
                         .header("Authorization", "Bearer " + gestorToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"montoInicial\":0}"))
+                        .content("{\"montoInicial\":0,\"ajusteMotivo\":\"Fondo inicial de prueba\"}"))
                 .andExpect(status().isCreated());
     }
 
