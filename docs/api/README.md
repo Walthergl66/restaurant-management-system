@@ -408,6 +408,7 @@ Reglas:
 - `RADIO` exige la ubicación del restaurante ya marcada y un radio positivo y finito. `POLIGONO` exige al menos una zona cerrada con 3 o más vértices distintos, coordenadas válidas y sin cruces en su propio contorno. Las zonas se normalizan a una `FeatureCollection` con un `Polygon` por contorno exterior. Cada cambio de cobertura queda auditado.
 - La validación geográfica es centralizada en backend (Haversine para radio, point-in-polygon para polígonos; puntos sobre el borde cuentan como dentro). No se usa ORS para decidir cobertura.
 - `condiciones` informa recargo y modalidad; `zonasGeojson`/radio/origen solo cuando hay cobertura activa. `POST/GET .../cobertura` devuelve `available`, `reason`, `message` y mantiene `dentro` por compatibilidad.
+- En `POST .../cobertura`, si falta una coordenada, y en `GET/POST .../cobertura`, si latitud está fuera de `[-90, 90]` o longitud fuera de `[-180, 180]`, la evaluación responde `available: false` con `reason: INVALID_LOCATION` y el mensaje de ubicación inválida.
 - La zona se aplica **al crear y al confirmar** un pedido a domicilio (incluido flujo tablet). Si la cobertura rechaza el punto, responde **422** con `code` (`OUTSIDE_COVERAGE`, `DELIVERY_DISABLED`, `COVERAGE_NOT_CONFIGURED`, `INVALID_LOCATION`). El retiro no depende de la zona.
 - Si cambia la dirección del restaurante, sus coordenadas se invalidan y debe volver a marcarse la ubicación antes de usar cobertura dependiente del origen.
 
