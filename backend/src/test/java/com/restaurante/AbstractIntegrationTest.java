@@ -1,5 +1,6 @@
 package com.restaurante;
 
+import org.junit.jupiter.api.Tag;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -12,6 +13,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * contenedor ya detenido entre clases de test.
  */
 @SpringBootTest(properties = "spring.profiles.active=test")
+@Tag("integration")
 public abstract class AbstractIntegrationTest {
 
     private static final PostgreSQLContainer<?> POSTGRES =
