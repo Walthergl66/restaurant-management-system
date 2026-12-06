@@ -47,6 +47,7 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 - Envuelve con `Providers` + `AuthGuard`.
 - Renderiza `Sidebar`, `TopBar` y contenido principal.
 - Sidebar colapsable/responsive; TopBar con marca, subtítulo por ruta, menú de cuenta y logout.
+- La TopBar sigue la dirección de desplazamiento del contenido principal: se oculta al bajar y reaparece al subir o cerca del inicio. Al abrir la navegación móvil permanece visible; cuando está oculta queda inerte. El panel lateral y su fondo se ajustan al espacio disponible y las transiciones respetan `prefers-reduced-motion`.
 
 **Navegación administrativa** (`Sidebar.tsx`):
 - Operación: Resumen, Pedidos, Comandas, Mesas, Entregas.
