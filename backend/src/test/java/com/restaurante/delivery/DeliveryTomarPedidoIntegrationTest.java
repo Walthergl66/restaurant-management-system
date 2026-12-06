@@ -428,7 +428,7 @@ class DeliveryTomarPedidoIntegrationTest extends AbstractIntegracionApi {
         String correo = "repartidor_t3_" + Math.abs(semilla) + "@test.com";
         String celular = SoporteRegistro.celular(semilla);
         String password = "Clave#123";
-        crearRepartidorSinHabilitar(correo, "Repartidor T3", celular, "%s");
+        crearRepartidorSinHabilitar(correo, "Repartidor T3", celular, password);
         Usuario usuario = usuarioRepository.findByUsername(correo).orElseThrow();
         usuario.marcarEmailVerificado();
         usuarioRepository.save(usuario);
