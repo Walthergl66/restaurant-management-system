@@ -210,7 +210,7 @@ class ClientesIntegrationTest extends AbstractIntegracionApi {
                         .header("Authorization", "Bearer " + clienteToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"etiqueta":"%s","direccion":"Calle 123","telefono":"0999999999","observaciones":"casa azul"}
+                                {"etiqueta":"%s","direccion":"Calle 123","telefono":"0999999999","observaciones":"casa azul","lat":-0.160653,"lng":-78.467834}
                                 """.formatted(etiqueta)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.etiqueta").value(etiqueta))

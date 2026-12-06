@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AuthGuard } from '@/features/auth'
 import Providers from './Providers'
@@ -10,6 +10,9 @@ import TopBar from './TopBar'
 export default function DashboardShell({ children }: { children: ReactNode }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [headerHidden, setHeaderHidden] = useState(false)
+  const mainRef = useRef<HTMLElement>(null)
+  const lastScrollTop = useRef(0)
 
   const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), [])
   const expandSidebar = useCallback(() => setSidebarCollapsed(false), [])
@@ -26,21 +29,51 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [closeMobileMenu, mobileMenuOpen])
 
+  useEffect(() => {
+    const main = mainRef.current
+    if (!main) return
+    const scrollContainer = main
+
+    lastScrollTop.current = scrollContainer.scrollTop
+
+    function handleScroll() {
+      const scrollTop = scrollContainer.scrollTop
+      const distance = scrollTop - lastScrollTop.current
+
+      if (mobileMenuOpen || scrollTop < 24) {
+        setHeaderHidden(false)
+      } else if (distance > 8) {
+        setHeaderHidden(true)
+      } else if (distance < -8) {
+        setHeaderHidden(false)
+      }
+
+      lastScrollTop.current = scrollTop
+    }
+
+    scrollContainer.addEventListener('scroll', handleScroll, { passive: true })
+    return () => scrollContainer.removeEventListener('scroll', handleScroll)
+  }, [mobileMenuOpen])
+
   return (
     <Providers>
       <AuthGuard>
-        <div className={`dashboard-app-shell${sidebarCollapsed ? ' sidebar-collapsed' : ''}${mobileMenuOpen ? ' sidebar-open' : ''}`}>
+        <div className={`dashboard-app-shell${sidebarCollapsed ? ' sidebar-collapsed' : ''}${mobileMenuOpen ? ' sidebar-open' : ''}${headerHidden ? ' header-hidden' : ''}`}>
           <TopBar
+            headerHidden={headerHidden}
             sidebarCollapsed={sidebarCollapsed}
             mobileMenuOpen={mobileMenuOpen}
             onToggleSidebar={() => setSidebarCollapsed(value => !value)}
-            onToggleMobileMenu={() => setMobileMenuOpen(value => !value)}
+            onToggleMobileMenu={() => {
+              setHeaderHidden(false)
+              setMobileMenuOpen(value => !value)
+            }}
           />
           {mobileMenuOpen && <button className="sidebar-backdrop" type="button" aria-label="Cerrar menú de navegación" onClick={closeMobileMenu} />}
           <div className="dashboard-workspace">
             <Sidebar onNavigate={closeMobileMenu} onExpand={expandSidebar} onCollapse={collapseSidebar} />
             <div className="dashboard-page-column">
-              <main className="dashboard-main">{children}</main>
+              <main className="dashboard-main" ref={mainRef}>{children}</main>
             </div>
           </div>
         </div>

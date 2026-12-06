@@ -71,7 +71,7 @@ class MesaOcupacionIntegrationTest extends AbstractIntegracionApi {
                         .header("Authorization", "Bearer " + admin))
                 .andReturn().getResponse().getContentAsString()).path("total").asDouble();
         mockMvc.perform(post("/api/v1/cajas/apertura").header("Authorization", "Bearer " + admin)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"montoInicial\":10.00}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"montoInicial\":10.00,\"ajusteMotivo\":\"Fondo inicial de prueba\"}"))
                 .andExpect(status().isCreated());
         assertEquals("OCUPADA", estadoDe(mesa));
 

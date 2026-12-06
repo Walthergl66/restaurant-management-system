@@ -23,13 +23,14 @@ const HEADER_SUBTITLES: Record<string, string> = {
 }
 
 type TopBarProps = {
+  headerHidden: boolean
   sidebarCollapsed: boolean
   mobileMenuOpen: boolean
   onToggleSidebar: () => void
   onToggleMobileMenu: () => void
 }
 
-export default function TopBar({ sidebarCollapsed, mobileMenuOpen, onToggleSidebar, onToggleMobileMenu }: TopBarProps) {
+export default function TopBar({ headerHidden, sidebarCollapsed, mobileMenuOpen, onToggleSidebar, onToggleMobileMenu }: TopBarProps) {
   const { user, logout } = useAuthStore()
   const router = useRouter()
   const pathname = usePathname()
@@ -45,7 +46,7 @@ export default function TopBar({ sidebarCollapsed, mobileMenuOpen, onToggleSideb
   }
 
   return (
-    <header className="topbar">
+    <header className="topbar" inert={headerHidden || undefined}>
       <div className="topbar-brand" aria-label="Estación Burger">
         <Image src="/login-logo-propuesta.png" alt="Estación Burger" width={270} height={220} priority />
       </div>

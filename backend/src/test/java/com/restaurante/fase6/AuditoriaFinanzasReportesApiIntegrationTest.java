@@ -218,7 +218,7 @@ class AuditoriaFinanzasReportesApiIntegrationTest extends AbstractIntegracionApi
         mockMvc.perform(post("/api/v1/cajas/apertura")
                         .header("Authorization", "Bearer " + gestorToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"montoInicial\":" + monto + "}"))
+                        .content("{\"montoInicial\":" + monto + ",\"ajusteMotivo\":\"Fondo inicial de prueba\"}"))
                 .andExpect(status().isCreated());
     }
 

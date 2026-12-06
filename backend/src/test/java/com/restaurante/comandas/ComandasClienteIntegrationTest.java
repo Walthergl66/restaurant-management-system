@@ -273,7 +273,7 @@ class ComandasClienteIntegrationTest extends AbstractIntegracionApi {
         // El retiro se paga primero en caja; entonces el mostrador lo entrega.
         String admin = tokenAdmin();
         mockMvc.perform(post("/api/v1/cajas/apertura").header("Authorization", "Bearer " + admin)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"montoInicial\":0}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"montoInicial\":0,\"ajusteMotivo\":\"Fondo inicial de prueba\"}"))
                 .andExpect(status().isCreated());
         try {
             mockMvc.perform(post("/api/v1/cobros/pedidos-app/" + codigo + "/cobrar").header("Authorization", "Bearer " + admin)
@@ -435,7 +435,7 @@ class ComandasClienteIntegrationTest extends AbstractIntegracionApi {
                         .header("Authorization", "Bearer " + clienteToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"etiqueta":"Casa-%d","direccion":"Calle 123","telefono":"0999999999","observaciones":"azul"}
+                                {"etiqueta":"Casa-%d","direccion":"Calle 123","telefono":"0999999999","observaciones":"azul","lat":-0.160653,"lng":-78.467834}
                                 """.formatted(System.nanoTime())))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();

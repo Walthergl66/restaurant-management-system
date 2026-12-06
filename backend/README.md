@@ -202,6 +202,16 @@ cd backend
 ./mvnw test -Dtest=ComandaTest   # un test concreto (unit, sin Docker)
 ```
 
+Las pruebas de API que heredan de `AbstractIntegracionApi` comparten la base de
+Testcontainers: cada prueba prepara ubicación del restaurante y cobertura
+domiciliaria amplia (`RADIO`, 500 km), y al terminar intenta cerrar la caja que
+haya quedado abierta. `DeliveryCoberturaIntegrationTest` deja también esa
+cobertura amplia al finalizar para no afectar otros flujos de domicilio.
+Los fixtures que creen pedidos `DOMICILIO` deben enviar coordenadas válidas
+dentro de esa cobertura. Si una prueba abre la caja con un `montoInicial`
+distinto del fondo sugerido, debe incluir `ajusteMotivo` en la petición de
+apertura, como exige la API.
+
 ## API
 
 - Base URL: `/api/v1`
@@ -264,5 +274,14 @@ Ver `docs/operacion/pruebas-carga.md` y `docs/api/README.md`. Rate limit de logi
 
 ## CI
 
-GitHub Actions (`../.github/workflows/ci.yml`) compila y ejecuta toda la
-suite (build → test con Testcontainers) desde esta carpeta.
+GitHub Actions (`../.github/workflows/ci.yml`) ejecuta en paralelo dos trabajos
+del backend y otro del frontend. `clean package -Pfast-tests` compila y corre
+las pruebas rápidas; `test -Pintegration-tests` corre las pruebas marcadas
+`integration`, que usan PostgreSQL con Testcontainers. Las clases que heredan
+de `AbstractIntegrationTest` reciben esa etiqueta. En local, `./mvnw test`
+continúa ejecutando ambas suites juntas.
+
+Antes de compilar, cada trabajo del backend prepara Maven Wrapper con hasta tres
+intentos para tolerar fallos transitorios al descargar Maven desde Maven
+Central; espera 5 y 10 segundos entre intentos. Una vez instalado, cada trabajo
+reutiliza la distribución en su runner.
