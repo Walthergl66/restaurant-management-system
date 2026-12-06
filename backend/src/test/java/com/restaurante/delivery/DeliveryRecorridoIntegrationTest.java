@@ -405,7 +405,7 @@ class DeliveryRecorridoIntegrationTest extends AbstractIntegracionApi {
         String correo = "repartidor_fase5_" + Math.abs(semilla) + "@test.com";
         String celular = SoporteRegistro.celular(semilla);
         String password = "Clave#123";
-        crearRepartidorSinHabilitar(correo, "Repartidor Fase5", celular, "%s");
+        crearRepartidorSinHabilitar(correo, "Repartidor Fase5", celular, password);
         long usuarioId = usuarioRepository.findByUsername(correo).orElseThrow().getId();
         // Verifica el correo directo (el flujo de verificación por email no es lo
         // que prueba esta clase) para poder iniciar sesión.
