@@ -497,7 +497,7 @@ class DeliveryTomarPedidoIntegrationTest extends AbstractIntegracionApi {
                         .header("Authorization", "Bearer " + clienteToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"etiqueta":"Casa-%d","direccion":"Av. Siempre Viva 742","telefono":"0999999999","observaciones":"azul"}
+                                {"etiqueta":"Casa-%d","direccion":"Av. Siempre Viva 742","telefono":"0999999999","observaciones":"azul","lat":-0.160653,"lng":-78.467834}
                                 """.formatted(System.nanoTime())))
                 .andExpect(status().isOk())
                 .andReturn();
