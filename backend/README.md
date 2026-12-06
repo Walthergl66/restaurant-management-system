@@ -207,6 +207,10 @@ Testcontainers: cada prueba prepara ubicación del restaurante y cobertura
 domiciliaria amplia (`RADIO`, 500 km), y al terminar intenta cerrar la caja que
 haya quedado abierta. `DeliveryCoberturaIntegrationTest` deja también esa
 cobertura amplia al finalizar para no afectar otros flujos de domicilio.
+Los fixtures que creen pedidos `DOMICILIO` deben enviar coordenadas válidas
+dentro de esa cobertura. Si una prueba abre la caja con un `montoInicial`
+distinto del fondo sugerido, debe incluir `ajusteMotivo` en la petición de
+apertura, como exige la API.
 
 ## API
 
