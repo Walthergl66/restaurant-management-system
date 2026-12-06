@@ -265,4 +265,7 @@ Ver `docs/operacion/pruebas-carga.md` y `docs/api/README.md`. Rate limit de logi
 ## CI
 
 GitHub Actions (`../.github/workflows/ci.yml`) compila y ejecuta toda la
-suite (build → test con Testcontainers) desde esta carpeta.
+suite (build → test con Testcontainers) desde esta carpeta. Antes de compilar,
+prepara Maven Wrapper con hasta tres intentos para tolerar fallos transitorios
+al descargar Maven desde Maven Central; espera 5 y 10 segundos entre intentos.
+Una vez instalado, build y pruebas reutilizan la distribución en el runner.
