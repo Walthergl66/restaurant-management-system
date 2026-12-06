@@ -202,6 +202,12 @@ cd backend
 ./mvnw test -Dtest=ComandaTest   # un test concreto (unit, sin Docker)
 ```
 
+Las pruebas de API que heredan de `AbstractIntegracionApi` comparten la base de
+Testcontainers: cada prueba prepara ubicación del restaurante y cobertura
+domiciliaria amplia (`RADIO`, 500 km), y al terminar intenta cerrar la caja que
+haya quedado abierta. `DeliveryCoberturaIntegrationTest` deja también esa
+cobertura amplia al finalizar para no afectar otros flujos de domicilio.
+
 ## API
 
 - Base URL: `/api/v1`
