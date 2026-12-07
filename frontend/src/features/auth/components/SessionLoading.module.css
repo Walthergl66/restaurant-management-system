@@ -1,0 +1,193 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 24px;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 50% 46%, rgba(245, 166, 35, 0.14), transparent 34rem),
+    #0a0a0a;
+}
+
+.content {
+  display: flex;
+  width: min(100%, 320px);
+  flex-direction: column;
+  align-items: center;
+  gap: 17px;
+}
+
+.burger {
+  position: relative;
+  width: 116px;
+  height: 100px;
+  margin-top: 7px;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.42));
+}
+
+.layer {
+  position: absolute;
+  display: block;
+  opacity: 0;
+  animation: assemble 2.25s cubic-bezier(0.2, 0.75, 0.25, 1) infinite;
+}
+
+.topBun {
+  top: 20px;
+  left: 17px;
+  width: 82px;
+  height: 32px;
+  border: 2px solid #ffd36f;
+  border-radius: 48px 48px 13px 13px;
+  background: linear-gradient(180deg, #ffc654 0%, #f5a623 78%);
+  box-shadow: inset 0 -4px 0 rgba(194, 111, 10, 0.23);
+  animation-delay: 0.12s;
+}
+
+.topBun i {
+  position: absolute;
+  width: 4px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff0bd;
+  transform: rotate(36deg);
+}
+
+.sesameOne { top: 9px; left: 27px; }
+.sesameTwo { top: 6px; left: 44px; }
+.sesameThree { top: 12px; left: 59px; }
+
+.lettuce {
+  top: 51px;
+  left: 14px;
+  width: 88px;
+  height: 11px;
+  border-radius: 50%;
+  background: #78ae3d;
+  clip-path: polygon(0 43%, 10% 10%, 21% 44%, 32% 6%, 44% 44%, 56% 5%, 68% 43%, 81% 9%, 92% 43%, 100% 21%, 98% 76%, 85% 100%, 73% 70%, 60% 100%, 47% 70%, 34% 100%, 21% 68%, 8% 100%);
+  animation-delay: 0.35s;
+}
+
+.cheese {
+  top: 59px;
+  left: 24px;
+  width: 68px;
+  height: 9px;
+  border-radius: 3px;
+  background: #f7c83e;
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 85% 100%, 70% 72%, 53% 100%, 35% 72%, 18% 100%, 0 72%);
+  animation-delay: 0.58s;
+}
+
+.patty {
+  top: 65px;
+  left: 18px;
+  width: 82px;
+  height: 15px;
+  border: 1px solid #92512a;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #8b4a2b, #5c3022);
+  box-shadow: inset 0 3px 0 rgba(255, 189, 106, 0.12);
+  animation-delay: 0.81s;
+}
+
+.bottomBun {
+  top: 78px;
+  left: 21px;
+  width: 76px;
+  height: 15px;
+  border: 2px solid #e99b2d;
+  border-radius: 5px 5px 18px 18px;
+  background: linear-gradient(180deg, #f6b94c, #e89425);
+  animation-delay: 1.04s;
+}
+
+.steam {
+  position: absolute;
+  top: 4px;
+  width: 3px;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 244, 214, 0.8));
+  animation: steam 1.35s ease-in-out infinite;
+}
+
+.steamOne { left: 44px; }
+.steamTwo { top: 0; left: 57px; animation-delay: 0.2s; }
+.steamThree { left: 70px; animation-delay: 0.4s; }
+
+.message {
+  margin: 0;
+  color: #f7ead8;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.ellipsis {
+  display: inline-block;
+  width: 1.1em;
+  overflow: hidden;
+  vertical-align: bottom;
+  animation: dots 1.2s steps(4, end) infinite;
+}
+
+.track {
+  width: 128px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.track span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f5a623, #ffd36f);
+  animation: progress 1.5s ease-in-out infinite;
+}
+
+@keyframes assemble {
+  0%, 5% { opacity: 0; transform: translateY(-13px) scale(0.88); }
+  18%, 82% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0.35; transform: translateY(4px) scale(0.98); }
+}
+
+@keyframes steam {
+  0%, 100% { opacity: 0; transform: translateY(5px) scaleY(0.7); }
+  45% { opacity: 0.8; }
+  65% { opacity: 0; transform: translateY(-11px) scaleY(1.15); }
+}
+
+@keyframes dots {
+  to { width: 0; }
+}
+
+@keyframes progress {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(250%); }
+}
+
+@media (max-width: 520px) {
+  .content { gap: 14px; }
+  .message { font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer,
+  .steam,
+  .ellipsis,
+  .track span {
+    animation: none;
+  }
+
+  .layer { opacity: 1; transform: none; }
+  .steam { display: none; }
+  .ellipsis { width: 1.1em; }
+  .track span { width: 100%; transform: none; }
+}
