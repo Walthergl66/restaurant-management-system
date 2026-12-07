@@ -1,22 +1,23 @@
-﻿# DocumentaciÃ³n del proyecto
+﻿# Documentación del proyecto
 
-DocumentaciÃ³n basada en la implementaciÃ³n del monorepo de gestiÃ³n de restaurante. Los requisitos de negocio que no estÃ¡n expresados en cÃ³digo se marcan como pendientes de validaciÃ³n.
+Documentación basada en la implementación del monorepo de gestión de restaurante. Los requisitos de negocio que no están expresados en código se marcan como pendientes de validación.
 
 ## Documentos del sistema
 
 - [PRD: producto y capacidades](producto/prd.md)
 - [Canales y roles: quién hace qué y en qué interfaz](producto/canales-y-roles.md)
-- [ODDD: operaciÃ³n y despliegue](operacion/oddd.md)
-- [SDD: diseÃ±o del sistema](arquitectura/sdd.md)
-- [Arquitectura tÃ©cnica](arquitectura/arquitectura.md)
-- [TRD: tecnologÃ­as y requisitos tÃ©cnicos](arquitectura/trd.md)
-- [MÃ³dulos y responsabilidades](modulos/README.md)
-- [Funciones por mÃ³dulo](arquitectura/modulos-y-funciones.md)
+- [ODDD: operación y despliegue](operacion/oddd.md)
+- [SDD: diseño del sistema](arquitectura/sdd.md)
+- [Arquitectura técnica](arquitectura/arquitectura.md)
+- [TRD: tecnologías y requisitos técnicos](arquitectura/trd.md)
+- [Módulos y responsabilidades](modulos/README.md)
+- [Funciones por módulo](arquitectura/modulos-y-funciones.md)
 - [Entorno web: diseño, flujo, roles y páginas](arquitectura/entorno-web.md)
 - [API](api/README.md)
 - [Patrón de traducción de pedidos](api/patrones-traduccion-pedidos.md)
 - [Despliegue](operacion/despliegue.md)
 - [Gateway de API con failover](operacion/gateway-ha.md)
+- [Manual de incidentes: caída de una instancia del backend](operacion/manual-incidentes.md)
 - [Pruebas de carga](operacion/pruebas-carga.md)
 - [Impresión de comandas: agente, instalación y formato del ticket](operacion/impresion.md)
 - [Decisiones de escalado](arquitectura/decisiones/escalado.md)
@@ -25,7 +26,7 @@ DocumentaciÃ³n basada en la implementaciÃ³n del monorepo de gestiÃ³n de re
 
 - [Backend](../backend/README.md)
 - [Web](../frontend/README.md)
-- [AplicaciÃ³n mÃ³vil](../mobile/README.md)
+- [Aplicación móvil](../mobile/README.md)
 - [Gateway de API](../gateway/README.md)
 
 
