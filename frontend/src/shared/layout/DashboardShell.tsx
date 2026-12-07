@@ -13,6 +13,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const [headerHidden, setHeaderHidden] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
   const lastScrollTop = useRef(0)
+  const lastViewportHeight = useRef(0)
 
   const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), [])
   const expandSidebar = useCallback(() => setSidebarCollapsed(false), [])
@@ -35,20 +36,33 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     const scrollContainer = main
 
     lastScrollTop.current = scrollContainer.scrollTop
+    lastViewportHeight.current = scrollContainer.clientHeight
 
     function handleScroll() {
       const scrollTop = scrollContainer.scrollTop
+      const viewportHeight = scrollContainer.clientHeight
+      const viewportChanged = viewportHeight !== lastViewportHeight.current
+      lastViewportHeight.current = viewportHeight
+
+      // The header transition resizes the scroll viewport. Ignore the resulting
+      // scroll correction so it cannot immediately reverse the header state.
+      if (viewportChanged) {
+        lastScrollTop.current = scrollTop
+        return
+      }
+
       const distance = scrollTop - lastScrollTop.current
 
       if (mobileMenuOpen || scrollTop < 24) {
         setHeaderHidden(false)
-      } else if (distance > 8) {
+        lastScrollTop.current = scrollTop
+      } else if (distance > 12) {
         setHeaderHidden(true)
-      } else if (distance < -8) {
+        lastScrollTop.current = scrollTop
+      } else if (distance < -12) {
         setHeaderHidden(false)
+        lastScrollTop.current = scrollTop
       }
-
-      lastScrollTop.current = scrollTop
     }
 
     scrollContainer.addEventListener('scroll', handleScroll, { passive: true })
