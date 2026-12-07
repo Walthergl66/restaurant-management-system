@@ -6,9 +6,12 @@ import { AuthGuard } from '@/features/auth'
 import Providers from './Providers'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
+import { useSidebarMode } from './useSidebarMode'
 
 export default function DashboardShell({ children }: { children: ReactNode }) {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
+  const [sidebarMode, setSidebarMode] = useSidebarMode()
+  // En modo automático la barra se despliega sobre el contenido mientras tiene el cursor o el foco.
+  const [sidebarPeek, setSidebarPeek] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [headerHidden, setHeaderHidden] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
@@ -16,8 +19,9 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const lastScrollTop = useRef(0)
 
   const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), [])
-  const expandSidebar = useCallback(() => setSidebarCollapsed(false), [])
-  const collapseSidebar = useCallback(() => setSidebarCollapsed(true), [])
+  const expandSidebar = useCallback(() => setSidebarPeek(true), [])
+  const collapseSidebar = useCallback(() => setSidebarPeek(false), [])
+  const pinned = sidebarMode === 'fijada'
 
   useEffect(() => {
     if (!mobileMenuOpen) return
@@ -64,13 +68,13 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   return (
     <Providers>
       <AuthGuard>
-        <div className={`dashboard-app-shell${sidebarCollapsed ? ' sidebar-collapsed' : ''}${mobileMenuOpen ? ' sidebar-open' : ''}${headerHidden ? ' header-hidden' : ''}`}>
+        <div className={`dashboard-app-shell${pinned ? ' sidebar-pinned' : ' sidebar-auto'}${!pinned && sidebarPeek ? ' sidebar-peek' : ''}${mobileMenuOpen ? ' sidebar-open' : ''}${headerHidden ? ' header-hidden' : ''}`}>
           <TopBar
             headerHidden={headerHidden}
-            sidebarCollapsed={sidebarCollapsed}
+            sidebarMode={sidebarMode}
             mobileMenuOpen={mobileMenuOpen}
             topbarRef={topbarRef}
-            onToggleSidebar={() => setSidebarCollapsed(value => !value)}
+            onSidebarModeChange={setSidebarMode}
             onToggleMobileMenu={() => {
               setHeaderHidden(false)
               setMobileMenuOpen(value => !value)
@@ -78,7 +82,18 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           />
           {mobileMenuOpen && <button className="sidebar-backdrop" type="button" aria-label="Cerrar menú de navegación" onClick={closeMobileMenu} />}
           <div className="dashboard-workspace">
-            <Sidebar onNavigate={closeMobileMenu} onExpand={expandSidebar} onCollapse={collapseSidebar} />
+            <div className="sidebar-slot">
+              <Sidebar
+                pinned={pinned}
+                onNavigate={closeMobileMenu}
+                onExpand={expandSidebar}
+                onCollapse={collapseSidebar}
+                onTogglePinned={() => {
+                  setSidebarPeek(false)
+                  setSidebarMode(pinned ? 'automatica' : 'fijada')
+                }}
+              />
+            </div>
             <div className="dashboard-page-column">
               <main className="dashboard-main" ref={mainRef} onScroll={handleScroll}>{children}</main>
             </div>

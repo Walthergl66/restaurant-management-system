@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, ShoppingBag, Package, Table2, DollarSign,
-  Users, XCircle, ClipboardList, BarChart3, ChefHat, Receipt, Truck, HandCoins,
+  Users, XCircle, ClipboardList, BarChart3, ChefHat, Receipt, Truck, HandCoins, Pin, PinOff,
 } from 'lucide-react'
 import { useAuthStore } from '@/features/auth'
 import { hasPermiso } from '@/shared/lib/permissions'
@@ -27,12 +27,16 @@ const NAV: { href: string; label: string; icon: typeof LayoutDashboard; group: N
 ]
 
 type SidebarProps = {
+  pinned: boolean
+  onTogglePinned: () => void
   onNavigate?: () => void
   onExpand?: () => void
   onCollapse?: () => void
 }
 
-export default function Sidebar({ onNavigate, onExpand, onCollapse }: SidebarProps) {
+const DESKTOP = '(min-width: 901px)'
+
+export default function Sidebar({ pinned, onTogglePinned, onNavigate, onExpand, onCollapse }: SidebarProps) {
   const pathname = usePathname()
   const { user } = useAuthStore()
 
@@ -44,16 +48,16 @@ export default function Sidebar({ onNavigate, onExpand, onCollapse }: SidebarPro
       id="primary-sidebar"
       aria-label="Navegación principal"
       onPointerEnter={event => {
-        if (event.pointerType === 'mouse' && window.matchMedia('(min-width: 901px)').matches) onExpand?.()
+        if (!pinned && event.pointerType === 'mouse' && window.matchMedia(DESKTOP).matches) onExpand?.()
       }}
       onPointerLeave={event => {
-        if (event.pointerType === 'mouse' && window.matchMedia('(min-width: 901px)').matches) onCollapse?.()
+        if (event.pointerType === 'mouse') onCollapse?.()
       }}
       onFocusCapture={() => {
-        if (window.matchMedia('(min-width: 901px)').matches) onExpand?.()
+        if (!pinned && window.matchMedia(DESKTOP).matches) onExpand?.()
       }}
       onBlurCapture={event => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null) && window.matchMedia('(min-width: 901px)').matches) onCollapse?.()
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onCollapse?.()
       }}
     >
       <nav className="sidebar-nav" aria-label="Navegación principal">
@@ -73,6 +77,19 @@ export default function Sidebar({ onNavigate, onExpand, onCollapse }: SidebarPro
         })}
       </nav>
 
+      <div className="sidebar-footer">
+        <button
+          type="button"
+          className="sidebar-pin"
+          aria-pressed={pinned}
+          aria-label="Fijar barra lateral"
+          title={pinned ? 'Cambiar a automática: se abre al pasar el cursor' : 'Fijar la barra abierta'}
+          onClick={onTogglePinned}
+        >
+          {pinned ? <PinOff size={18} strokeWidth={1.8} aria-hidden="true" /> : <Pin size={18} strokeWidth={1.8} aria-hidden="true" />}
+          <span className="sidebar-item-label">{pinned ? 'Soltar barra' : 'Fijar barra'}</span>
+        </button>
+      </div>
     </aside>
   )
 }

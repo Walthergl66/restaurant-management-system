@@ -1,10 +1,11 @@
 'use client'
 import type { Ref } from 'react'
-import { ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Settings, UserRound, X } from 'lucide-react'
+import { ChevronDown, LogOut, Menu, Settings, UserRound, X } from 'lucide-react'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuthStore } from '@/features/auth'
 import toast from 'react-hot-toast'
+import type { SidebarMode } from './useSidebarMode'
 
 const HEADER_SUBTITLES: Record<string, string> = {
   '/dashboard': 'Resumen operativo',
@@ -25,14 +26,14 @@ const HEADER_SUBTITLES: Record<string, string> = {
 
 type TopBarProps = {
   headerHidden: boolean
-  sidebarCollapsed: boolean
+  sidebarMode: SidebarMode
   mobileMenuOpen: boolean
   topbarRef?: Ref<HTMLElement>
-  onToggleSidebar: () => void
+  onSidebarModeChange: (mode: SidebarMode) => void
   onToggleMobileMenu: () => void
 }
 
-export default function TopBar({ headerHidden, sidebarCollapsed, mobileMenuOpen, topbarRef, onToggleSidebar, onToggleMobileMenu }: TopBarProps) {
+export default function TopBar({ headerHidden, sidebarMode, mobileMenuOpen, topbarRef, onSidebarModeChange, onToggleMobileMenu }: TopBarProps) {
   const { user, logout } = useAuthStore()
   const router = useRouter()
   const pathname = usePathname()
@@ -52,16 +53,6 @@ export default function TopBar({ headerHidden, sidebarCollapsed, mobileMenuOpen,
       <div className="topbar-brand" aria-label="Estación Burger">
         <Image src="/estacion-burger-identidad.png" alt="Estación Burger" width={512} height={512} priority />
       </div>
-      <button
-        className="sidebar-toggle sidebar-toggle-desktop"
-        type="button"
-        aria-label={sidebarCollapsed ? 'Expandir barra lateral' : 'Contraer barra lateral'}
-        aria-controls="primary-sidebar"
-        aria-expanded={!sidebarCollapsed}
-        onClick={onToggleSidebar}
-      >
-        {sidebarCollapsed ? <PanelLeftOpen size={19} aria-hidden="true" /> : <PanelLeftClose size={19} aria-hidden="true" />}
-      </button>
       <button
         className="sidebar-toggle sidebar-toggle-mobile"
         type="button"
@@ -94,7 +85,17 @@ export default function TopBar({ headerHidden, sidebarCollapsed, mobileMenuOpen,
           </details>
           <details className="account-section">
             <summary><Settings size={17} aria-hidden="true" /> Configuración</summary>
-            <div className="account-section-content">Las opciones de configuración estarán disponibles próximamente.</div>
+            <fieldset className="account-section-content account-preference">
+              <legend>Barra lateral (escritorio)</legend>
+              <label>
+                <input type="radio" name="sidebar-mode" value="fijada" checked={sidebarMode === 'fijada'} onChange={() => onSidebarModeChange('fijada')} />
+                <span><strong>Fijada</strong><small>Siempre abierta junto al contenido.</small></span>
+              </label>
+              <label>
+                <input type="radio" name="sidebar-mode" value="automatica" checked={sidebarMode === 'automatica'} onChange={() => onSidebarModeChange('automatica')} />
+                <span><strong>Automática</strong><small>Solo iconos; se abre al pasar el cursor.</small></span>
+              </label>
+            </fieldset>
           </details>
           <button className="account-logout" onClick={handleLogout}><LogOut size={17} aria-hidden="true" /> Cerrar sesión</button>
         </div>
