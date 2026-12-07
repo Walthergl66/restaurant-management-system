@@ -48,7 +48,7 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 - Renderiza `Sidebar`, `TopBar` y contenido principal.
 - Sidebar colapsable/responsive; TopBar con marca, subtítulo por ruta, menú de cuenta y logout.
 - El TopBar y los shells comparten el arte cuadrado aprobado `frontend/public/estacion-burger-identidad.png`.
-- La TopBar sigue la dirección de desplazamiento del contenido principal: se oculta al bajar y reaparece al subir o cerca del inicio. Al abrir la navegación móvil permanece visible; cuando está oculta queda inerte. El panel lateral y su fondo se ajustan al espacio disponible y las transiciones respetan `prefers-reduced-motion`.
+- La TopBar sigue la dirección de desplazamiento del contenido principal: se oculta al acumular 12 px de desplazamiento hacia abajo y reaparece al acumular 12 px hacia arriba o cerca del inicio. Al ocultarla, reajusta la referencia tras cambios de altura del viewport para evitar que la expansión del área de scroll revierta el estado y cause parpadeo. Al abrir la navegación móvil permanece visible; cuando está oculta queda inerte. El panel lateral y su fondo se ajustan al espacio disponible y las transiciones respetan `prefers-reduced-motion`.
 
 **Navegación administrativa** (`Sidebar.tsx`):
 - Operación: Resumen, Pedidos, Comandas, Mesas, Entregas.
