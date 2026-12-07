@@ -86,7 +86,7 @@ export default function LoginForm() {
       <div
         className="login-brand-panel"
         style={{
-          background: '#171412',
+          background: 'linear-gradient(180deg, rgba(10,10,10,.1), rgba(10,10,10,.24)), url("/login-counter.png") center / cover',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
