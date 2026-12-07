@@ -346,6 +346,14 @@ conserva `node_modules` y `.next` en volúmenes Docker. Los cambios de código s
 reflejan con la recarga de Next.js; al cambiar dependencias, ejecuta
 `docker compose exec frontend npm ci` y reinicia el servicio frontend.
 
+La etapa `runtime` del mismo Dockerfile genera la imagen de producción
+(`output: 'standalone'`). El destino del rewrite `/api/*` se fija al construirla
+con el argumento `BACKEND_URL`, no al arrancarla. La imagen define
+`HOSTNAME=0.0.0.0` para que `server.js` escuche también en `localhost`; sin esa
+variable, Docker la rellena con el id del contenedor, el servidor solo atiende
+en la IP de la red y un healthcheck contra `http://localhost:3000` falla aunque
+la web funcione.
+
 Para conectar este frontend a dos backends mediante el gateway, sigue la
 [guía de gateway HA](../docs/operacion/gateway-ha.md). `FRONTEND_BACKEND_URL`
 debe ser alcanzable desde el contenedor frontend y contiene solo el origen, sin
