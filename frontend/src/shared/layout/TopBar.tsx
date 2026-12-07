@@ -2,27 +2,10 @@
 import type { Ref } from 'react'
 import { ChevronDown, LogOut, Menu, Settings, UserRound, X } from 'lucide-react'
 import Image from 'next/image'
-import { usePathname, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/features/auth'
 import toast from 'react-hot-toast'
 import type { SidebarMode } from './useSidebarMode'
-
-const HEADER_SUBTITLES: Record<string, string> = {
-  '/dashboard': 'Resumen operativo',
-  '/pedidos': 'Pedidos',
-  '/comandas': 'Monitor de comandas',
-  '/mesas': 'Mesas y zonas',
-  '/cuentas': 'Cuentas',
-  '/cobros': 'Cobros de la app',
-  '/caja': 'Caja del turno',
-  '/entregas': 'Entregas',
-  '/productos': 'Productos y catálogo',
-  '/usuarios': 'Usuarios y roles',
-  '/reportes': 'Reportes',
-  '/anulaciones': 'Anulaciones',
-  '/auditoria': 'Auditoría',
-  '/cocina': 'Entorno de cocina',
-}
 
 type TopBarProps = {
   headerHidden: boolean
@@ -36,10 +19,6 @@ type TopBarProps = {
 export default function TopBar({ headerHidden, sidebarMode, mobileMenuOpen, topbarRef, onSidebarModeChange, onToggleMobileMenu }: TopBarProps) {
   const { user, logout } = useAuthStore()
   const router = useRouter()
-  const pathname = usePathname()
-  const headerSubtitle = pathname.startsWith('/pedidos/')
-    ? 'Detalle del pedido'
-    : HEADER_SUBTITLES[pathname] ?? 'Administración'
   const name = user?.nombre || user?.username || 'Equipo'
 
   async function handleLogout() {
@@ -65,7 +44,7 @@ export default function TopBar({ headerHidden, sidebarMode, mobileMenuOpen, topb
           {mobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
         </button>
         <div className="topbar-greeting">
-          <div className="topbar-dashboard-title"><h1>Estación Burger</h1><span>{headerSubtitle}</span></div>
+          <div className="topbar-dashboard-title"><h1>Estación Burger</h1></div>
         </div>
         <details className="account-menu" onKeyDown={(event) => {
           if (event.key === 'Escape') {
