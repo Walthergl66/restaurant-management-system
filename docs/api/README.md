@@ -274,7 +274,9 @@ pedidos `LISTO` o `ENVIADO`). El repartidor agrupa sus pedidos en un **recorrido
 entregas), lo inicia, entrega con el **PIN** que le dice el cliente y finaliza. Después el **cliente confirma la
 recepción** (doble confirmación). El estado de reparto es **logístico** y distinto del estado del pedido. Las rutas las calcula el backend con OpenRouteService (ORS):
 si el proveedor no está disponible, no hay clave o el restaurante no tiene origen configurado, responde
-**503** (`rutas-no-disponibles`) en lugar de inventar un resultado.
+**503** (`rutas-no-disponibles`) en lugar de inventar un resultado. El destino de cada parada son las
+coordenadas que el cliente marcó y quedaron guardadas en la dirección del pedido; solo si el pedido no las
+tiene se geocodifica el texto de la dirección con ORS.
 
 **Repartidores** (`/api/v1/delivery/repartidores`, permiso `delivery:repartidores-gestionar`)
 
