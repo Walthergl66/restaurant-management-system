@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import logo from '../../assets/login-logo-web.png';
+import logo from '../../assets/estacion-burger-identidad.png';
 
 export function ClientHeader({ title, showLogo = false, back = false }: { title?: string; showLogo?: boolean; back?: boolean }) {
   const router = useRouter();

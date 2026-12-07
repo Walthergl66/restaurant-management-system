@@ -101,8 +101,22 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         }
         set({ user, isAuthenticated: true, status: 'authenticated', sessionError: null })
       } catch (error) {
-        if (readSession()?.id !== session.id) return
+        const currentSession = readSession()
+        if (currentSession?.id !== session.id) {
+          if (!currentSession?.accessToken && !currentSession?.refreshToken) {
+            clearPrivateData()
+            set({ user: null, isAuthenticated: false, status: 'anonymous', sessionId: currentSession?.id ?? null, sessionError: null })
+          }
+          return
+        }
         const status = axios.isAxiosError(error) ? error.response?.status : undefined
+        if (status === 401) {
+          endSession(session.id)
+          const endedSession = readSession()
+          clearPrivateData()
+          set({ user: null, isAuthenticated: false, status: 'anonymous', sessionId: endedSession?.id ?? null, sessionError: null })
+          return
+        }
         const message = error instanceof SessionUnavailableError ? error.message
           : status === 429 ? 'Se alcanzó el límite de intentos. Espera un momento antes de reintentar.'
             : status === 403 ? 'No se pudo verificar el acceso de tu usuario.'

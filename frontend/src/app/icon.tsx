@@ -6,11 +6,9 @@ export const size = { width: 128, height: 128 }
 export const contentType = 'image/png'
 
 export default async function Icon() {
-  const logo = await readFile(join(process.cwd(), 'public/Estacion-Burger-Logo.png'))
-  // El archivo mide 1678 × 937, con márgenes transparentes a los lados.
-  // Encuadramos la marca en un lienzo cuadrado de 1200 × 1200 unidades,
-  // manteniendo su escala uniforme y dejando aire alrededor del dibujo.
-  const scale = size.width / 1200
+  const logo = await readFile(join(process.cwd(), 'public/estacion-burger-identidad.png'))
+  // La imagen aprobada es cuadrada y ya incluye el fondo oscuro de la marca.
+  const imageSize = size.width
 
   return new ImageResponse(
     <div
@@ -24,12 +22,11 @@ export default async function Icon() {
         background: 'transparent',
       }}
     >
-      {/* El encuadre recorta únicamente márgenes vacíos; no estira la marca. */}
       {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renderiza HTML, no componentes next/image */}
       <img
         src={`data:image/png;base64,${logo.toString('base64')}`}
-        width={1678 * scale}
-        height={937 * scale}
+        width={imageSize}
+        height={imageSize}
         alt=""
         style={{ flexShrink: 0 }}
       />

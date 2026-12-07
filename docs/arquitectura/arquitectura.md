@@ -26,6 +26,8 @@ El backend implementa un monolito modular con Spring Modulith. Los mÃ³dulos de
 
 La web utiliza Next.js App Router, mÃ³dulos por feature y un cliente HTTP comÃºn; el rewrite de Next evita que el navegador necesite conocer el host interno del backend. La app mÃ³vil organiza rutas Expo y mÃ³dulos compartidos/funcionales; su direcciÃ³n API se resuelve segÃºn la configuraciÃ³n del cliente.
 
+Web y Expo usan el mismo arte cuadrado aprobado de Estación Burger, empaquetado en cada cliente como `frontend/public/estacion-burger-identidad.png` y `mobile/assets/estacion-burger-identidad.png`. En web identifica el acceso y los shells autenticados; en móvil aparece en los formularios de acceso y en encabezados operativos. La configuración Expo reutiliza el archivo móvil para el icono, el icono adaptativo Android, el favicon y la pantalla de inicio.
+
 Para despliegues con dos instancias API, el gateway opcional Caddy ofrece un
 origen estable y conmuta entre ellas mediante health checks HTTP. Se ejecuta
 independientemente de los backends; véase la [guía operativa del gateway](../operacion/gateway-ha.md).

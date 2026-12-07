@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useAuth, PasswordStrength, esCedulaValida, esCelularValido, esCorreoValido, evaluarPassword } from '@/features/auth';
 import { ApiError, firstFieldErrorMessage } from '@/shared/api/apiError';
-import logo from '../../assets/login-logo-web.png';
+import logo from '../../assets/estacion-burger-identidad.png';
 
 export default function RegistroScreen() {
   const router = useRouter();

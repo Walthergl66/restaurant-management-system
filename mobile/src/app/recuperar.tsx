@@ -26,7 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { authService } from '@/features/auth';
-import logo from '../../assets/login-logo-web.png';
+import logo from '../../assets/estacion-burger-identidad.png';
 
 type Paso = 'solicitar' | 'restablecer';
 

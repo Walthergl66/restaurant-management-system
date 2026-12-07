@@ -5,10 +5,26 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { useAuthStore } from '../store'
 import { SoloMovilError } from '../acceso'
-import { resolverRutaInicial } from '@/shared/lib/rbac'
+import { puedeAccederRuta, resolverRutaInicial } from '@/shared/lib/rbac'
 import { errMsg } from '@/shared/lib/utils'
 import toast from 'react-hot-toast'
 import { Eye, EyeOff, UserRound, LockKeyhole } from 'lucide-react'
+import type { UserInfo } from '../types'
+import SessionLoading from './SessionLoading'
+
+function destinoTrasLogin(user: UserInfo | null) {
+  const destinoInicial = resolverRutaInicial(user)
+  if (typeof window === 'undefined') return destinoInicial
+
+  const solicitado = new URLSearchParams(window.location.search).get('next')
+  if (!solicitado || !solicitado.startsWith('/') || solicitado.startsWith('//') || solicitado.includes('\\')) {
+    return destinoInicial
+  }
+
+  const destino = new URL(solicitado, window.location.origin)
+  if (destino.origin !== window.location.origin || !puedeAccederRuta(user, destino.pathname)) return destinoInicial
+  return `${destino.pathname}${destino.search}${destino.hash}`
+}
 
 export default function LoginForm() {
   const router = useRouter()
@@ -23,7 +39,7 @@ export default function LoginForm() {
 
   useEffect(() => {
     if (status === 'authenticated' && user) {
-      router.replace(resolverRutaInicial(user))
+      router.replace(destinoTrasLogin(user))
     }
   }, [status, user, router])
 
@@ -35,7 +51,7 @@ export default function LoginForm() {
     try {
       await login(username, password)
       toast.success('Bienvenido')
-      router.push(resolverRutaInicial(useAuthStore.getState().user))
+      router.replace(destinoTrasLogin(useAuthStore.getState().user))
     } catch (err: unknown) {
       if (err instanceof SoloMovilError) {
         setError(err.message)
@@ -49,7 +65,7 @@ export default function LoginForm() {
   }
 
   if (status === 'unknown' || status === 'checking' || (status === 'authenticated' && user)) {
-    return <div role="status" style={{ padding: 32, color: 'var(--muted)' }}>Comprobando sesión…</div>
+    return <SessionLoading />
   }
 
   return (
@@ -70,7 +86,7 @@ export default function LoginForm() {
       <div
         className="login-brand-panel"
         style={{
-          background: 'linear-gradient(180deg, rgba(10,10,10,.1), rgba(10,10,10,.24)), url("/login-counter.png") center / cover',
+          background: '#171412',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -82,10 +98,10 @@ export default function LoginForm() {
       >
         <div className="login-brand-lockup" style={{ width:400, maxWidth:'100%', position:'relative' }}>
           <Image
-            src="/login-logo-propuesta.png"
+            src="/estacion-burger-identidad.png"
             alt="Estación Burger"
-            width={1678}
-            height={937}
+            width={512}
+            height={512}
             className="login-logo"
             style={{ width:'100%', height:'auto', display:'block' }}
             priority
@@ -117,10 +133,10 @@ export default function LoginForm() {
         <div style={{ display:'flex', justifyContent:'center', margin:'0 0 12px' }} className="login-mobile-logo">
           <div style={{ width:320, maxWidth:'100%' }}>
             <Image
-              src="/Estacion-Burger-Logo.png"
+              src="/estacion-burger-identidad.png"
               alt="Estación Burger"
-              width={1678}
-              height={937}
+              width={512}
+              height={512}
               style={{ width:'100%', height:'auto', display:'block' }}
               priority
             />

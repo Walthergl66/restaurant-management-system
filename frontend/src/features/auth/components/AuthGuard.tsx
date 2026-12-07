@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 import { useAuthStore } from '../store'
 import { subscribeSession } from '@/shared/api/session'
 import { MENSAJE_SOLO_MOVIL, puedeAccederRuta, puedeUsarWeb, resolverRutaInicial } from '@/shared/lib/rbac'
+import SessionLoading from './SessionLoading'
 
 const emptySubscribe = () => () => {}
 
@@ -23,7 +24,8 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!mounted) return
     if (status === 'anonymous') {
-      router.replace('/login')
+      const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`
+      router.replace(`/login?next=${encodeURIComponent(returnTo)}`)
       return
     }
     if (status === 'authenticated' && user) {
@@ -40,7 +42,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   }, [mounted, status, user, pathname, router, logout])
 
   if (!mounted || status === 'unknown' || status === 'checking') {
-    return <div role="status" style={{ padding: 32, color: 'var(--muted)' }}>Comprobando sesión…</div>
+    return <SessionLoading />
   }
   if (status === 'error') {
     return <div style={{ padding: 32, maxWidth: 520, margin: 'auto' }}>

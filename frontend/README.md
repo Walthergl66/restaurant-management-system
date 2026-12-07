@@ -126,6 +126,11 @@ navegación lateral.
 
 El encabezado del área autenticada abarca el ancho de la ventana e integra el logo,
 la marca tipográfica “Kitchen pass”, el contexto de la ruta activa y el menú de cuenta.
+El arte cuadrado aprobado de `public/estacion-burger-identidad.png` es el logo común
+del encabezado, el acceso, los shells de caja y cocina y la animación de comprobación
+de sesión; también genera el favicon. La app Expo incluye la misma imagen aprobada
+en `mobile/assets/estacion-burger-identidad.png` para sus accesos, encabezados e
+iconografía de aplicación.
 El subtítulo muestra “Resumen operativo” en `/dashboard`, “Detalle del pedido” en
 `/pedidos/[codigo]` y el nombre de la sección en las demás rutas autenticadas. Debajo,
 la navegación lateral
@@ -183,15 +188,26 @@ horizontal dentro de su contenedor cuando el ancho disponible no basta.
 ### Acceso web
 
 La pantalla de acceso acepta correo o nombre de usuario y contraseña. En escritorio
-presenta una composición dividida: un fondo fotográfico del pase (`public/login-brand-background.png`)
-con el logo superpuesto como elemento independiente, junto a un formulario en tono crema con título manuscrito, campos claros y acción ámbar. En pantallas de hasta 680 px oculta la
-fotografía y muestra el formulario compacto con el logo; hasta 380 px reduce los
-márgenes. El acceso incluye control para mostrar u ocultar la contraseña, recuperación
+presenta una composición dividida: el arte cuadrado de Estación Burger sobre un panel
+carbón, junto a un formulario en tono crema con título manuscrito, campos claros y
+acción ámbar. Se retiró el fondo fotográfico anterior para mantener una sola identidad.
+En pantallas de hasta 680 px muestra el formulario compacto con el mismo arte; hasta
+380 px reduce los márgenes. El acceso incluye control para mostrar u ocultar la contraseña, recuperación
 que indica contactar a un administrador y mensajes en línea para campos incompletos
 o errores de autenticación. Los campos y botones muestran foco de teclado; los controles
 de contraseña y recuperación tienen áreas táctiles amplias.
+Mientras se comprueba la sesión, tanto en rutas protegidas como al abrir el login con
+una sesión activa, aparece una pantalla centrada con el logo Estación Burger, capas de
+hamburguesa que se ensamblan y el texto “Preparando tu espacio…”. Cuando el sistema
+solicita movimiento reducido, la animación se presenta de forma estática.
 
 **Quién puede entrar.** La web permite `ADMIN`, `CAJERO` y `COCINA`. `ADMIN` y `CAJERO` usan el panel administrativo; `COCINA` entra a `/cocina` (KDS). Una cuenta de mesero, repartidor o cliente que inicia sesión recibe el aviso "Esta cuenta usa la aplicación móvil. Ingresa desde la app." y su sesión se revoca; si ya tenía una sesión abierta, se cierra al cargar la web y se avisa en el login. Es un candado de interfaz con política centralizada en `shared/lib/rbac.ts` y `features/auth/acceso.ts`; la API sigue validando los permisos de cada operación *(pendiente: bloqueo por canal también en backend)*.
+
+Si la sesión caduca o el servidor la rechaza con 401, la web limpia la sesión local y
+redirige al login guardando la ruta solicitada. Después de autenticarse, vuelve a esa
+ruta solo si es local y el rol tiene permiso; en caso contrario abre la ruta inicial
+del rol. Si la validación falla por un problema temporal de conexión o límite de
+consultas, permite reintentar sin descartar la sesión.
 
 ### Pedidos y comandas en la web
 

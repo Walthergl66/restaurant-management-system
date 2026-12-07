@@ -48,7 +48,7 @@ export default function TopBar({ headerHidden, sidebarCollapsed, mobileMenuOpen,
   return (
     <header className="topbar" inert={headerHidden || undefined}>
       <div className="topbar-brand" aria-label="Estación Burger">
-        <Image src="/login-logo-propuesta.png" alt="Estación Burger" width={270} height={220} priority />
+        <Image src="/estacion-burger-identidad.png" alt="Estación Burger" width={512} height={512} priority />
       </div>
       <button
         className="sidebar-toggle sidebar-toggle-desktop"

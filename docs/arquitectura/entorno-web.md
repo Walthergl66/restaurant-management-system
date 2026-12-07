@@ -47,6 +47,7 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 - Envuelve con `Providers` + `AuthGuard`.
 - Renderiza `Sidebar`, `TopBar` y contenido principal.
 - Sidebar colapsable/responsive; TopBar con marca, subtítulo por ruta, menú de cuenta y logout.
+- El TopBar y los shells comparten el arte cuadrado aprobado `frontend/public/estacion-burger-identidad.png`.
 - La TopBar sigue la dirección de desplazamiento del contenido principal: se oculta al bajar y reaparece al subir o cerca del inicio. Al abrir la navegación móvil permanece visible; cuando está oculta queda inerte. El panel lateral y su fondo se ajustan al espacio disponible y las transiciones respetan `prefers-reduced-motion`.
 
 **Navegación administrativa** (`Sidebar.tsx`):
@@ -62,15 +63,16 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 
 - Usa `Providers` + `AuthGuard`.
 - El shell de cocina es `frontend/src/features/cocina/components/KitchenShell.tsx`.
-- **Sidebar**: fondo carbón, logo `Estacion-Burger-Logo.png`, marca **Kitchen Pass**, navegación solo con **Resumen** (`/cocina`) y **Comandas** (`/cocina/comandas`), estado activo en ámbar, iconografía gastronómica, opción de contraer/expandir y adaptación para tablet.
+- **Sidebar**: fondo carbón, logo `estacion-burger-identidad.png`, marca **Kitchen Pass**, navegación solo con **Resumen** (`/cocina`) y **Comandas** (`/cocina/comandas`), estado activo en ámbar, iconografía gastronómica, opción de contraer/expandir y adaptación para tablet.
 - **Header**: fondo crema, marca Kitchen Pass con tipografía manuscrita, separador, icono de chef, título “Cocina”, indicador de conexión, reloj en tiempo real, última actualización, perfil de usuario, pantalla completa y cierre de sesión.
 - No muestra sidebar administrativo, ventas, caja, reportes financieros, usuarios, inventario, reservas ni configuración administrativa.
 
 ### 3.4 Identidad visual
 
+- El arte cuadrado aprobado `frontend/public/estacion-burger-identidad.png` unifica el acceso web, el TopBar administrativo, los shells de caja y cocina, el `Logo` compartido de carga de sesión y el favicon.
 - Panel administrativo: shell oscuro/carbón, acentos ámbar/magenta, superficies de trabajo crema.
 - Cocina KDS: estética gastronómica cálida (crema/papel + carbón), acentos ámbar y detalles magenta discretos, tarjetas tipo ticket/comanda, pizarra operativa, tipografía manuscrita solo en encabezados, cantidades/tiempos/observaciones en tipografía legible. No usa apariencia de dashboard financiero ni gráficas comerciales.
-- Login: composición propia con fondo de marca y formulario crema.
+- Login: escritorio con panel carbón y el mismo arte aprobado junto a formulario crema; móvil usa el arte en una composición compacta. Se retiró el fondo fotográfico anterior del panel para mantener una sola identidad.
 
 ## 4. Autenticación, sesión y control de acceso
 
@@ -81,12 +83,16 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
   - `ADMIN` → `/dashboard` (o ruta autorizada disponible).
   - `CAJERO` → `/caja` (o ruta operativa autorizada).
   - `COCINA` → `/cocina`.
+- Si la URL de login incluye `next`, lo usa solo si es una ruta local y `puedeAccederRuta` autoriza ese destino para el usuario; si no, usa la ruta inicial por rol.
 - Roles no web (`MESERO`, `DELIVERY`, `CLIENTE`) reciben mensaje de canal móvil y la sesión se revoca.
-- Si ya hay sesión autenticada en `/login`, se redirige a la ruta inicial.
+- Si ya hay sesión autenticada en `/login`, se redirige a `next` si es local y está autorizada, o a la ruta inicial.
 
 ### 4.2 Sesión y guardas
 
-- `AuthGuard` inicializa/sincroniza sesión, redirige anónimos a `/login`, muestra estados de comprobación/error, y bloquea rutas no autorizadas por canal/rol/permiso usando `puedeAccederRuta`.
+- `AuthGuard` inicializa/sincroniza sesión, redirige anónimos a `/login?next=<ruta actual>`, muestra estados de comprobación/error y bloquea rutas no autorizadas por canal/rol/permiso usando `puedeAccederRuta`.
+- Si `/auth/me` o la renovación de sesión responde **401**, el estado local y los datos privados en caché se limpian. Tras volver a iniciar sesión, se restaura la ruta solicitada solo si es local y sigue autorizada; en otro caso se usa la ruta inicial del rol.
+- Los errores temporales de red o límite de consultas conservan el estado de reintento, con acciones para volver a comprobar la sesión o iniciar sesión manualmente.
+- Durante la comprobación de sesión en `AuthGuard` o al resolver una sesión ya activa en el login, `SessionLoading` muestra un overlay centrado con el logo, una hamburguesa que se ensambla por capas y el mensaje “Preparando tu espacio…”. Con `prefers-reduced-motion` la composición queda estática.
 - `session.ts` maneja sesión en navegador, refresh, coordinación entre pestañas y revocación.
 - `client.ts` agrega bearer token, reintenta 401 con refresh una vez y cancela respuestas obsoletas.
 - Cambios de rol/permisos/estado desde administración invalidan sesiones anteriores (versión de sesión en JWT + revocación de refresh tokens). El usuario debe iniciar sesión nuevamente; el acceso se recalcula por rol vigente y permisos efectivos, no por canal de registro.
@@ -157,9 +163,10 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 ### 7.1 Acceso
 
 1. Usuario entra a `/login`.
-2. Credenciales válidas + rol web habilitado → redirección a ruta inicial por rol.
+2. Credenciales válidas + rol web habilitado → ruta `next` local y autorizada, si existe; de lo contrario, ruta inicial por rol.
 3. Rol no web → mensaje y revocación de sesión.
-4. Sesión activa en `/login` → redirección a ruta inicial.
+4. Sesión activa en `/login` → ruta `next` autorizada, si existe, o ruta inicial por rol.
+5. Sesión caducada o revocada → se limpia localmente y se vuelve a `/login?next=<ruta actual>`; tras autenticar, solo se recupera el destino si es local y el usuario tiene permiso.
 
 ### 7.2 Cocina
 

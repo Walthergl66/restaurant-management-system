@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import logo from '../../../public/Estacion-Burger-Logo.png'
+import logo from '../../../public/estacion-burger-identidad.png'
 
 export default function Logo({ size = 70 }: { size?: number }) {
   return (

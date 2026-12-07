@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/features/auth';
 import { ApiError } from '@/shared/api/apiError';
-import logo from '../../assets/login-logo-web.png';
+import logo from '../../assets/estacion-burger-identidad.png';
 
 export default function LoginScreen() {
   const router = useRouter();

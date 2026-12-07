@@ -12,7 +12,7 @@ export default function EncabezadoRepartidor({ titulo, subtitulo }: { titulo: st
     <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
       <View style={styles.top}>
         <Image
-          source={require('../../../../assets/login-logo-web.png')}
+          source={require('../../../../assets/estacion-burger-identidad.png')}
           style={styles.logo}
           resizeMode="contain"
           accessibilityLabel="Estación Burger"
