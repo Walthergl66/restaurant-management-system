@@ -70,7 +70,7 @@ export default function SeleccionMesaScreen() {
       <View style={styles.header}>
         <View style={styles.logoViewport}>
           <Image
-            source={require('../../../../assets/brand-logo-mesero.png')}
+            source={require('../../../../assets/estacion-burger-identidad.png')}
             style={styles.logo}
             resizeMode="stretch"
             accessibilityLabel="Estación Burger"
