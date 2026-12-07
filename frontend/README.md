@@ -127,7 +127,8 @@ navegación lateral.
 El encabezado del área autenticada son dos tarjetas flotantes separadas del borde y
 entre sí: una contiene solo la hamburguesa del logo (`public/estacion-burger-icono.png`,
 recortada del logo aprobado) y la otra el nombre “Estación Burger” en la marca
-tipográfica, el contexto de la ruta activa y el menú de cuenta. En escritorio, la tarjeta
+tipográfica y el menú de cuenta. No repite el nombre de la pantalla, porque cada pantalla
+ya muestra su propio título. En escritorio, la tarjeta
 del logo mide lo mismo que la barra lateral en el flujo: el riel de 76 px en modo
 automática (también mientras la barra se despliega con el cursor, para que el encabezado
 no se mueva) y el ancho completo al fijarla.
@@ -136,14 +137,12 @@ del acceso, los shells de caja y cocina y la animación de comprobación
 de sesión; también genera el favicon. La app Expo incluye la misma imagen aprobada
 en `mobile/assets/estacion-burger-identidad.png` para sus accesos, encabezados e
 iconografía de aplicación.
-El subtítulo muestra “Resumen operativo” en `/dashboard`, “Detalle del pedido” en
-`/pedidos/[codigo]` y el nombre de la sección en las demás rutas autenticadas. Debajo,
-la navegación lateral
+Debajo, la navegación lateral
 agrupa accesos por Operación, Administración y Control con iconos y etiquetas; no
 repite el logo y conserva el filtrado por permisos. El espacio de trabajo compacta
 su composición en pantallas pequeñas. En escritorio amplio, el encabezado limita el
 espacio de sus zonas y trunca texto largo para ayudar a evitar solapamientos entre el
-título y el menú de cuenta. En el dashboard, los
+nombre y el menú de cuenta. En el dashboard, los
 pedidos recientes se presentan como tickets visuales y los bloques de operación y
 estadísticas usan iconografía para facilitar su lectura rápida.
 La altura del encabezado usa límites fluidos: en escritorio amplio varía entre 104 y
@@ -188,6 +187,12 @@ magenta. Las superficies de trabajo, tarjetas, formularios y tablas usan una pal
 crema con texto oscuro; los títulos principales llevan tipografía manuscrita y
 subrayado ámbar. Los estados mantienen colores semánticos con tonos legibles sobre
 crema, y los avisos y estados vacíos siguen el mismo tratamiento de superficie.
+Todo texto cumple contraste WCAG AA (4.5:1, o 3:1 en texto grande) contra su fondo real.
+Los títulos y descripciones de sección que van directo sobre el fondo carbón, fuera de una
+tarjeta, usan las clases `section-title`, `section-hint` y `section-accent`, que en el shell
+toman tonos claros; no deben usar `var(--text)` ni `var(--muted)`, que son oscuros para
+las superficies crema. Sobre crema o blanco, rojos, fucsias, naranjas y morados usan sus
+variantes oscuras (por ejemplo `#b42318`, `#b8004f`, `#8a5300`, `#6b3fc9`).
 El monitor de comandas conserva su distinción entre pendientes, en preparación y listos mediante
 acentos por estado dentro de paneles crema. El login mantiene su composición propia.
 
