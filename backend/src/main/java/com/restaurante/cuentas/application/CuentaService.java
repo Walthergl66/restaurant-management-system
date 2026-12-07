@@ -131,6 +131,8 @@ public class CuentaService implements Cuentas {
     @Override
     public void cerrarParaCobro(Long cuentaId) {
         cerrarValidando(cuentaId);
+        // Solo el cobro marca los pedidos como cobrados; cerrar() a secas no lo hace.
+        pedidos.marcarCobradosDeCuenta(cuentaId);
     }
 
     private Cuenta cerrarValidando(Long id) {

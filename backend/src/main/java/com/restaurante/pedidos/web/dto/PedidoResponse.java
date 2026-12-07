@@ -18,7 +18,8 @@ public record PedidoResponse(
         BigDecimal total,
         List<LineaResponse> lineas,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        Instant completadoAt) {
 
     public static PedidoResponse from(Pedido pedido) {
         List<LineaResponse> lineas = pedido.getLineas().stream().map(LineaResponse::from).toList();
@@ -30,6 +31,7 @@ public record PedidoResponse(
                 pedido.totalLineas().getAmount(),
                 lineas,
                 pedido.getCreatedAt(),
-                pedido.getUpdatedAt());
+                pedido.getUpdatedAt(),
+                pedido.getCompletadoAt());
     }
 }

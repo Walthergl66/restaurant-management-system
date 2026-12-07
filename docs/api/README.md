@@ -96,6 +96,9 @@ Mesas (`/api/v1/mesas`):
 - `POST /api/v1/pedidos/{codigo}/entregar` (`pedidos:entregar`): el mesero marca **servido** un pedido que
   cocina dejó `LISTO`. Pasa a `ENTREGADO`; repetir la llamada responde 200 sin cambios; si el pedido no
   está `LISTO` responde **422**.
+- La respuesta de pedido incluye `completadoAt` (instante en que el pedido quedó entregado **y** cobrado; `null`
+  mientras falte alguna de las dos cosas). Al cobrar la cuenta, los pedidos `LISTO` pasan a `ENTREGADO` y se
+  completan en ese instante; los que siguen en cocina se completan al entregarse.
 
 ### Comandas para la cocina
 

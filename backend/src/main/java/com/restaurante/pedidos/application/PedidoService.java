@@ -12,6 +12,7 @@ import com.restaurante.pedidos.domain.PedidoLinea;
 import com.restaurante.pedidos.infrastructure.PedidoRepository;
 import com.restaurante.pedidos.PedidoCancelado;
 import com.restaurante.pedidos.PedidoConfirmado;
+import com.restaurante.pedidos.PedidoCompletado;
 import com.restaurante.pedidos.PedidoCreado;
 import com.restaurante.pedidos.PedidoResumen;
 import com.restaurante.pedidos.Pedidos;
@@ -257,6 +258,25 @@ public class PedidoService implements Pedidos {
     }
 
     @Override
+    public void marcarCobradosDeCuenta(Long cuentaId) {
+        Instant ahora = Instant.now();
+        for (Pedido pedido : pedidoRepository.findByCuentaIdAndEstadoNot(cuentaId, EstadoPedido.ANULADO)) {
+            if (pedido.getEstado() == EstadoPedido.BORRADOR) {
+                continue;
+            }
+            if (pedido.marcarCobrado(ahora)) {
+                eventPublisher.publishEvent(new PedidoCompletado(pedido.getCodigo(), pedido.getCompletadoAt()));
+            }
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean estaCobrado(String pedidoCodigo) {
+        return pedidoRepository.findByCodigo(pedidoCodigo).map(Pedido::isCobrado).orElse(false);
+    }
+
+    @Override
     public boolean hayOtroPedidoEnMesa(Long mesaId, String pedidoCodigo) {
         return pedidoRepository.existeOtroPedidoEnMesa(mesaId, pedidoCodigo);
     }
@@ -328,7 +348,10 @@ public class PedidoService implements Pedidos {
     /** Entrega en salón: el mesero marca servido un pedido que cocina dejó LISTO. Idempotente. */
     public PedidoResponse entregar(String codigo) {
         Pedido pedido = cargarConLineas(codigo);
-        pedido.entregar();
+        Instant ahora = Instant.now();
+        if (pedido.entregar(ahora)) {
+            eventPublisher.publishEvent(new PedidoCompletado(pedido.getCodigo(), pedido.getCompletadoAt()));
+        }
         return PedidoResponse.from(pedido);
     }
 
