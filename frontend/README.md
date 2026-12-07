@@ -193,6 +193,12 @@ de contraseña y recuperación tienen áreas táctiles amplias.
 
 **Quién puede entrar.** La web permite `ADMIN`, `CAJERO` y `COCINA`. `ADMIN` y `CAJERO` usan el panel administrativo; `COCINA` entra a `/cocina` (KDS). Una cuenta de mesero, repartidor o cliente que inicia sesión recibe el aviso "Esta cuenta usa la aplicación móvil. Ingresa desde la app." y su sesión se revoca; si ya tenía una sesión abierta, se cierra al cargar la web y se avisa en el login. Es un candado de interfaz con política centralizada en `shared/lib/rbac.ts` y `features/auth/acceso.ts`; la API sigue validando los permisos de cada operación *(pendiente: bloqueo por canal también en backend)*.
 
+Si la sesión caduca o el servidor la rechaza con 401, la web limpia la sesión local y
+redirige al login guardando la ruta solicitada. Después de autenticarse, vuelve a esa
+ruta solo si es local y el rol tiene permiso; en caso contrario abre la ruta inicial
+del rol. Si la validación falla por un problema temporal de conexión o límite de
+consultas, permite reintentar sin descartar la sesión.
+
 ### Pedidos y comandas en la web
 
 - **Pedidos** (`/pedidos`): monitor de solo lectura de salón y app, ordenado por fecha de creación. Admite filtros por estado y búsqueda por código, mesa u origen. Para salón consulta también el estado `ANULADO`. Para retiro y domicilio usa el [monitor de la API](../docs/api/README.md#monitor-administrativo-de-pedidos-de-la-app), que excluye borradores. Cada fila abre el detalle web correspondiente (`/pedidos/[codigo]` o `/pedidos/app/[codigo]`).
