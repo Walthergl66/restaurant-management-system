@@ -20,7 +20,7 @@ El backend es un monolito modular Spring Modulith bajo `com.restaurante`.
 | `pagos` | Registrar cobros de cuentas, líneas y medios de pago/documentos asociados; soporta el flujo de facturación. Cobra en **efectivo o transferencia** (los métodos habilitados se configuran; la tarjeta queda para la pasarela). |
 | `facturacion` | Emitir y consultar comprobantes vinculados al cobro mediante el emisor configurado. |
 | `caja` | Apertura de caja, registro de movimientos/egresos y cierre con resumen. |
-| `anulaciones` | Solicitar y revisar anulaciones sujetas a permisos y al flujo de aprobación de la API. |
+| `anulaciones` | Solicitar y revisar anulaciones sujetas a permisos y al flujo de aprobación de la API. Una vez cobrada la cuenta del pedido, tanto solicitar como aprobar se rechazan (422): el dinero cobrado se devuelve aparte, no se anula. |
 | `reportes` | Consultas agregadas para reportes operativos y de ventas (incluye lo cobrado de los pedidos de la app; el desglose por producto de la app queda pendiente). |
 | `finanzas` | Consultas financieras asociadas a la operación y sus cobros (cuentas de mesa y pedidos de la app ya cobrados). |
 | `auditoria` | Registrar y consultar eventos auditables con contexto de la petición. |
