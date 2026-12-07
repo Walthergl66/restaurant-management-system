@@ -85,6 +85,7 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
   - `COCINA` → `/cocina`.
 - Si la URL de login incluye `next`, lo usa solo si es una ruta local y `puedeAccederRuta` autoriza ese destino para el usuario; si no, usa la ruta inicial por rol.
 - Roles no web (`MESERO`, `DELIVERY`, `CLIENTE`) reciben mensaje de canal móvil y la sesión se revoca.
+- Errores del login (`mensajeErrorLogin` en `LoginForm.tsx`), según el `type` del ProblemDetail: `no-autenticado` (401) → “Usuario o contraseña incorrectos”, nunca sesión expirada; `cuenta-inactiva` y `correo-no-verificado` (403) → detalle del backend; `rate-limit` (429) → esperar antes de reintentar; `validacion` (400) → errores de campo. Sin respuesta → sin conexión o tiempo agotado; un 5xx sin `type` del backend (p. ej. el proxy de Next con la API caída) o un 502/503/504 → servidor no disponible; un 5xx del backend → error del servidor. El aviso de sesión expirada queda solo para peticiones con una sesión ya iniciada.
 - Si ya hay sesión autenticada en `/login`, se redirige a `next` si es local y está autorizada, o a la ruta inicial.
 
 ### 4.2 Sesión y guardas

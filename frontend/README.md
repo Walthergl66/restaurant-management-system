@@ -215,6 +215,11 @@ consultas, permite reintentar sin descartar la sesión.
 ### Pedidos y comandas en la web
 
 - **Pedidos** (`/pedidos`): monitor de solo lectura de salón y app, ordenado por fecha de creación. Admite filtros por estado y búsqueda por código, mesa u origen. Para salón consulta también el estado `ANULADO`. Para retiro y domicilio usa el [monitor de la API](../docs/api/README.md#monitor-administrativo-de-pedidos-de-la-app), que excluye borradores. Cada fila abre el detalle web correspondiente (`/pedidos/[codigo]` o `/pedidos/app/[codigo]`).
+El formulario de login indica qué falló realmente: usuario o contraseña incorrectos (401,
+nunca "sesión expirada"), cuenta desactivada o correo sin verificar (403, con el motivo del
+backend), demasiados intentos (429), datos inválidos (400), sin conexión o tiempo agotado,
+servidor no disponible (API caída o 502/503/504) o error interno del servidor.
+
 - **Comandas** (`/comandas`): monitor administrativo con pendientes, en preparación y listas recientes (`GET /comandas?activas=true`), origen, cancelaciones y reimpresión con `comandas:reenviar`. Cada tarjeta muestra el estado de impresión (`impresion`): **"No se imprimió"** si falló y **"Imprimiendo…"** mientras está en cola; tras reimprimir, la lista se actualiza.
 - **Cocina** (`/cocina`): entorno operativo KDS independiente para roles autorizados (`COCINA`, `ADMIN`). Permite iniciar preparación, marcar lista, dar enterado en cancelaciones, filtrar por área y actualización casi en tiempo real por polling.
 - **Cuentas:** se consultan y se cobran en **efectivo o transferencia** (la pantalla de cobro ofrece solo los métodos
