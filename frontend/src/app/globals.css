@@ -256,7 +256,7 @@ body {
 @media (max-width: 680px) { .topbar { min-height: 68px; padding: 10px 16px; gap: 10px; } .topbar-title p { font-size: 16px; } .account-trigger-text { display: none; } }
 
 /* Encabezado superpuesto a todo lo ancho: el contenido se desplaza por detrás y el área de scroll conserva su altura al ocultarlo. */
-.dashboard-app-shell { --sidebar-width: clamp(220px, 16vw, 340px); --brand-width:clamp(220px,16vw,340px); --header-height: clamp(104px, 6.2vw, 128px); --sidebar-top-gap:28px; --sidebar-gap:12px; --sidebar-rail:76px; position:relative; display:flex; flex-direction:column; height:100dvh; overflow:hidden; background:#0b0a0a; }
+.dashboard-app-shell { --sidebar-width: clamp(220px, 16vw, 340px); --brand-width:var(--sidebar-width); --header-height: clamp(104px, 6.2vw, 128px); --sidebar-top-gap:28px; --sidebar-gap:12px; --sidebar-rail:76px; position:relative; display:flex; flex-direction:column; height:100dvh; overflow:hidden; background:#0b0a0a; }
 .dashboard-workspace { display:flex; flex:1; min-height:0; overflow:hidden; }
 .dashboard-page-column { display:flex; flex:1; flex-direction:column; min-width:0; overflow:hidden; }
 .dashboard-main { flex:1; min-width:0; min-height:0; overflow-y:auto; overflow-x:hidden; padding:clamp(12px,2vw,24px); padding-top:calc(var(--header-height) + clamp(12px,2vw,24px)); }
@@ -280,6 +280,15 @@ body {
 .dashboard-app-shell .account-trigger-text strong { font-size:clamp(14px,1.2vw,24px); }
 .dashboard-app-shell .account-trigger-text small { color:#d1c5bd; font-size:clamp(11px,.8vw,16px); text-transform:uppercase; }
 .dashboard-app-shell .account-trigger > svg { width:clamp(16px,1.2vw,24px); height:auto; }
+/* Encabezado flotante: dos tarjetas separadas, una solo con el logo y otra con el nombre del
+   restaurante, la sección y la cuenta. El hueco entre ellas deja ver el contenido detrás. */
+.dashboard-app-shell header.topbar { gap:var(--sidebar-gap); padding:var(--sidebar-gap) var(--sidebar-gap) 0; border:0; background:transparent; pointer-events:none; }
+.dashboard-app-shell .topbar-card { pointer-events:auto; height:100%; box-sizing:border-box; border:1px solid #3d3638; border-radius:20px; background:radial-gradient(ellipse at 68% 40%,#231f22 0%,#181617 64%,#121111 100%); box-shadow:0 18px 40px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.04); }
+.dashboard-app-shell .topbar-brand.topbar-card { padding:6px 14px; border-bottom:3px solid #ffa500; transition:flex-basis .2s ease, padding .2s ease; }
+.dashboard-app-shell .topbar-brand::after { display:none; }
+.dashboard-app-shell .topbar-main { display:flex; flex:1; min-width:0; align-items:center; padding:0 clamp(10px,1.4vw,28px) 0 0; }
+.dashboard-app-shell .topbar-main .topbar-greeting { padding:0 clamp(12px,1.6vw,32px); }
+.dashboard-app-shell .topbar-main .sidebar-toggle-mobile { margin-left:10px; }
 /* Barra lateral como tarjeta flotante: el hueco (.sidebar-slot) reserva el ancho en el flujo
    y la tarjeta se posiciona dentro, separada del encabezado y de los bordes por --sidebar-gap. */
 .sidebar-slot { position:relative; flex:0 0 calc(var(--sidebar-width) + var(--sidebar-gap) * 2); min-width:0; transition:flex-basis .2s ease; }
@@ -368,7 +377,10 @@ body {
   .topbar-brand img { width:54px; }
   .dashboard-app-shell .topbar-greeting { padding:0 8px 0 22px; }
   .topbar-dashboard-title { gap:8px; }
-  .topbar-dashboard-title h1 { font-size:clamp(25px,6vw,38px); padding:0 19px 6px 0; }
+  .topbar-dashboard-title h1 { font-size:clamp(15px,4.2vw,30px); padding:0 12px 6px 0; }
+  .dashboard-app-shell .topbar-main .topbar-greeting { padding:0 6px; }
+  .dashboard-app-shell .topbar-main .sidebar-toggle-mobile { margin-right:2px; }
+  .dashboard-app-shell .account-trigger > svg { display:none; }
   .topbar-dashboard-title h1::before { transform:scale(.6); transform-origin:top right; }
   .topbar-dashboard-title h1::after { height:4px; }
   .topbar-dashboard-title span { display:none; }
@@ -405,10 +417,10 @@ body {
   .tables-kpis > :last-child:nth-child(odd) { grid-column:1 / -1; }
 }
 @media (max-width:380px) {
-  .dashboard-app-shell .topbar-brand { flex-basis:56px; padding-right:10px; }
+  .dashboard-app-shell .topbar-brand { flex-basis:56px; padding:6px; }
   .dashboard-app-shell .topbar-brand img { width:46px; }
   .dashboard-app-shell .topbar-greeting { padding-left:10px; }
-  .topbar-dashboard-title h1 { font-size:19px; padding-right:14px; }
+  .topbar-dashboard-title h1 { font-size:15px; padding-right:10px; }
   .dashboard-app-shell .account-avatar { width:34px; height:34px; }
   .dashboard-app-shell .account-trigger { gap:5px; padding-left:6px; }
   .dashboard-app-shell .account-trigger > svg { width:14px; }
@@ -964,6 +976,9 @@ body {
   .dashboard-app-shell.sidebar-auto:not(.sidebar-peek) .sidebar-item-label { display: none; }
   .dashboard-app-shell.sidebar-auto:not(.sidebar-peek) .sidebar .nav-item,
   .dashboard-app-shell.sidebar-auto:not(.sidebar-peek) .sidebar-pin { justify-content: center; padding-right: 8px; padding-left: 8px; }
+  /* El logo sigue el ancho que la barra ocupa en el flujo: el riel en automática y el ancho completo al fijarla. */
+  .dashboard-app-shell.sidebar-auto { --brand-width: var(--sidebar-rail); }
+  .dashboard-app-shell.sidebar-auto .topbar-brand.topbar-card { padding: 6px 8px; }
   .dashboard-app-shell.sidebar-peek .sidebar { z-index: 25; box-shadow: 0 24px 60px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 165, 0, .18); }
 }
 
@@ -1010,7 +1025,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sidebar-toggle, .sidebar-slot, .sidebar-pin, .dashboard-app-shell .sidebar, .dashboard-app-shell .topbar { transition: none; }
+  .sidebar-toggle, .sidebar-slot, .sidebar-pin, .dashboard-app-shell .topbar-brand, .dashboard-app-shell .sidebar, .dashboard-app-shell .topbar { transition: none; }
 }
 
 /* ===== Kitchen Pass (cocina) - scoped tokens ===== */
