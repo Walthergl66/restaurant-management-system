@@ -170,6 +170,27 @@ class VentasDiaIntegrationTest extends AbstractIntegracionApi {
     }
 
     @Test
+    void cuentaConVariosPedidosListosCompletaYRegistraTodos() throws Exception {
+        abrirCaja();
+        long mesaId = crearMesa();
+        String a = pedidoMesa(mesaId, "5.00", 1);
+        String b = pedidoMesa(mesaId, "7.00", 1);
+        for (String codigo : new String[]{a, b}) {
+            marcarComanda(codigo, "en-preparacion");
+            marcarComanda(codigo, "listo");
+        }
+        cobrarCuenta(cuentaAbiertaDe(mesaId), "12.00");
+
+        for (String codigo : new String[]{a, b}) {
+            JsonNode pedido = json(get("/api/v1/pedidos/" + codigo), admin);
+            assertTrue(pedido.hasNonNull("completadoAt"), "pedido sin completar: " + codigo);
+        }
+        JsonNode detalle = json(get("/api/v1/ventas/dias/" + zonaNegocio.fecha(Instant.now())), admin);
+        assertEquals(0, new BigDecimal("5.00").compareTo(montoDe(detalle, a)));
+        assertEquals(0, new BigDecimal("7.00").compareTo(montoDe(detalle, b)));
+    }
+
+    @Test
     void diaSinVentasDevuelve404() throws Exception {
         mockMvc.perform(get("/api/v1/ventas/dias/2001-01-01").header("Authorization", "Bearer " + admin))
                 .andExpect(status().isNotFound());

@@ -16,8 +16,6 @@ import com.restaurante.ventas.domain.VentaCompletada;
 import com.restaurante.ventas.infrastructure.VentaCompletadaRepository;
 import com.restaurante.ventas.infrastructure.VentaDiaRepository;
 import com.restaurante.ventas.infrastructure.VentaDiaRepository.VentaDiaFila;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,8 +33,6 @@ import java.util.List;
 @Service
 @Transactional
 public class VentasService {
-
-    private static final Logger log = LoggerFactory.getLogger(VentasService.class);
 
     private final VentaCompletadaRepository ventas;
     private final VentaDiaRepository dias;
@@ -61,11 +57,8 @@ public class VentasService {
         if (ventas.existsByOrigenAndReferencia(VentaCompletada.MESA, evento.pedidoCodigo())) {
             return;
         }
-        PedidoResumen pedido = pedidos.pedidoConfirmado(evento.pedidoCodigo()).orElse(null);
-        if (pedido == null) {
-            log.warn("No se registró la venta del pedido {}: no está confirmado", evento.pedidoCodigo());
-            return;
-        }
+        PedidoResumen pedido = pedidos.pedidoConfirmado(evento.pedidoCodigo()).orElseThrow(() -> new IllegalStateException(
+                "No se puede registrar la venta: el pedido " + evento.pedidoCodigo() + " completado no está confirmado"));
         BigDecimal monto = BigDecimal.ZERO;
         for (LineaResumen linea : pedido.lineas()) {
             monto = monto.add(linea.subtotal());
@@ -82,11 +75,8 @@ public class VentasService {
         if (ventas.existsByOrigenAndReferencia(VentaCompletada.APP, evento.codigo())) {
             return;
         }
-        PedidoCobroSPI datos = clientes.datosCobroPorId(evento.pedidoClienteId()).orElse(null);
-        if (datos == null) {
-            log.warn("No se registró la venta del pedido {}: no existe", evento.codigo());
-            return;
-        }
+        PedidoCobroSPI datos = clientes.datosCobroPorId(evento.pedidoClienteId()).orElseThrow(() -> new IllegalStateException(
+                "No se puede registrar la venta: el pedido de la app " + evento.codigo() + " completado no existe"));
         registrar(VentaCompletada.APP, evento.codigo(), datos.total(), evento.completadoAt());
     }
 

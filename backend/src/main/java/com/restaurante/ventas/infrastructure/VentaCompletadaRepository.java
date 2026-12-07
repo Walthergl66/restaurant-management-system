@@ -18,7 +18,7 @@ public interface VentaCompletadaRepository extends JpaRepository<VentaCompletada
     List<VentaCompletada> findByFechaOrderByCompletadoAtAscIdAsc(LocalDate fecha);
 
     /** Suma la venta al acumulado del día (lo crea si es la primera). Atómico frente a ventas concurrentes. */
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query(value = """
             INSERT INTO tesoreria.ventas_dia (fecha, total, total_mesa, total_app, numero_pedidos, actualizado_at)
             VALUES (:fecha, :monto, :montoMesa, :montoApp, 1, :ahora)
