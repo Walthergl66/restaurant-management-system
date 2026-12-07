@@ -213,10 +213,15 @@ public class PedidoCliente extends BaseEntity {
     /**
      * Registra el cobro del pedido (en caja o contra entrega). Idempotente. No cambia el estado: la app no
      * entrega sola al cobrar. Devuelve true si con este cobro el pedido quedó completado (ya estaba entregado).
+     * Un pedido ENTREGADO sin instante de entrega (datos anteriores a entregado_at) toma el del cobro.
      */
     public boolean marcarCobrado(Instant ahora) {
         if (cobradoAt == null) {
             this.cobradoAt = ahora;
+        }
+        if (estado == EstadoPedidoCliente.ENTREGADO && entregadoAt == null) {
+            // Pedido entregado antes de existir entregado_at: su entrega se fija en el cobro.
+            this.entregadoAt = ahora;
         }
         return completarSiCorresponde();
     }

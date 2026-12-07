@@ -164,7 +164,8 @@ public class Pedido extends AuditableEntity {
 
     /**
      * Registra el cobro de la cuenta. Idempotente. Un pedido ya LISTO se entrega en este
-     * mismo instante; uno aún en cocina sigue su curso y se completará al entregarse.
+     * mismo instante; uno aún en cocina sigue su curso y se completará al entregarse. Un pedido
+     * ENTREGADO sin instante de entrega (datos anteriores a entregado_at) toma el del cobro.
      * Devuelve true si con este cobro el pedido quedó completado.
      */
     public boolean marcarCobrado(Instant ahora) {
@@ -173,6 +174,10 @@ public class Pedido extends AuditableEntity {
         }
         if (estado == EstadoPedido.LISTO) {
             return entregar(ahora);
+        }
+        if (estado == EstadoPedido.ENTREGADO && entregadoAt == null) {
+            // Pedido entregado antes de existir entregado_at: su entrega se fija en el cobro.
+            this.entregadoAt = ahora;
         }
         return completarSiCorresponde();
     }

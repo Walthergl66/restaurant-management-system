@@ -4,6 +4,7 @@ import com.restaurante.clientes.domain.PedidoCliente;
 import com.restaurante.clientes.domain.PedidoClienteLinea;
 import com.restaurante.shared.domain.Money;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 
@@ -78,5 +79,18 @@ class PedidoClienteCompletadoTest {
         pedido.marcarCobrado(T0);
 
         assertEquals(com.restaurante.clientes.domain.EstadoPedidoCliente.LISTO, pedido.getEstado());
+    }
+
+    @Test
+    void entregadoSinEntregadoAtSeCompletaAlCobrar() {
+        // Pedido entregado antes de existir la columna entregado_at (dato anterior).
+        PedidoCliente pedido = listoRetiro();
+        pedido.entregarEnMostrador(T0);
+        ReflectionTestUtils.setField(pedido, "entregadoAt", null);
+
+        assertTrue(pedido.marcarCobrado(T1));
+
+        assertEquals(T1, pedido.getEntregadoAt());
+        assertEquals(T1, pedido.getCompletadoAt());
     }
 }
