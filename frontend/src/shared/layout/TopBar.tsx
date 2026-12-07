@@ -1,4 +1,5 @@
 'use client'
+import type { Ref } from 'react'
 import { ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Settings, UserRound, X } from 'lucide-react'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
@@ -26,11 +27,12 @@ type TopBarProps = {
   headerHidden: boolean
   sidebarCollapsed: boolean
   mobileMenuOpen: boolean
+  topbarRef?: Ref<HTMLElement>
   onToggleSidebar: () => void
   onToggleMobileMenu: () => void
 }
 
-export default function TopBar({ headerHidden, sidebarCollapsed, mobileMenuOpen, onToggleSidebar, onToggleMobileMenu }: TopBarProps) {
+export default function TopBar({ headerHidden, sidebarCollapsed, mobileMenuOpen, topbarRef, onToggleSidebar, onToggleMobileMenu }: TopBarProps) {
   const { user, logout } = useAuthStore()
   const router = useRouter()
   const pathname = usePathname()
@@ -46,7 +48,7 @@ export default function TopBar({ headerHidden, sidebarCollapsed, mobileMenuOpen,
   }
 
   return (
-    <header className="topbar" inert={headerHidden || undefined}>
+    <header className="topbar" ref={topbarRef} inert={headerHidden || undefined}>
       <div className="topbar-brand" aria-label="Estación Burger">
         <Image src="/estacion-burger-identidad.png" alt="Estación Burger" width={512} height={512} priority />
       </div>
