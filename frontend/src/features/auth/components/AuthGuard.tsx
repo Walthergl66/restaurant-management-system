@@ -23,7 +23,8 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!mounted) return
     if (status === 'anonymous') {
-      router.replace('/login')
+      const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`
+      router.replace(`/login?next=${encodeURIComponent(returnTo)}`)
       return
     }
     if (status === 'authenticated' && user) {
