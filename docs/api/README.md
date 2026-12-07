@@ -182,8 +182,10 @@ Mesero o cocina entregan al cliente su pedido de retiro, **sin PIN** (el cliente
   incluidos `ENVIADO`, `ENTREGADO` y `ANULADO`. El detalle devuelve **404** para un pedido inexistente
   o borrador.
 - Las respuestas usan `PedidoClienteSPI`: código, estado, método de pago y entrega, importes, líneas
-  con producto y extras, fechas de creación/actualización y versión. No incluyen `clienteId`,
-  `direccionId` ni PIN de entrega.
+  con producto y extras, fechas de creación/actualización, versión y `completadoAt` (instante en que el pedido
+  quedó entregado **y** cobrado, lo que ocurra al final; `null` mientras falte alguna de las dos cosas y no cambia
+  después; la rendición del efectivo de un domicilio no lo mueve). No incluyen `clienteId`, `direccionId` ni PIN
+  de entrega.
 - El monitor web combina este origen con los pedidos de salón. En `/pedidos` muestra ambos canales y
   sus filtros; el dashboard usa el mismo listado combinado y muestra sus ocho primeros resultados.
 

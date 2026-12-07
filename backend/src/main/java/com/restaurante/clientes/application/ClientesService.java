@@ -11,6 +11,7 @@ import com.restaurante.clientes.PedidoCobroSPI;
 import com.restaurante.clientes.CoberturaDomicilio;
 import com.restaurante.clientes.DireccionClienteSPI;
 import com.restaurante.clientes.MetodoPagoClienteSPI;
+import com.restaurante.clientes.PedidoClienteCompletado;
 import com.restaurante.clientes.PedidoClienteConfirmado;
 import com.restaurante.clientes.PedidoClienteEventos;
 import com.restaurante.clientes.PedidoClienteSPI;
@@ -48,6 +49,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -552,8 +554,9 @@ public class ClientesService implements Clientes {
         if (!yaEntregado && "RETIRAR".equals(pedido.getMetodoEntrega()) && !estadoCobro.estaPagado(pedido.getId())) {
             throw new BusinessRuleException("El pedido aún no está pagado: cóbralo en caja antes de entregarlo");
         }
-        pedido.entregarEnMostrador();
+        boolean completado = pedido.entregarEnMostrador(Instant.now());
         pedidoRepository.save(pedido);
+        publicarSiCompletado(pedido, completado);
         if (!yaEntregado) {
             notificarEstado(pedido);
         }
@@ -635,10 +638,28 @@ public class ClientesService implements Clientes {
         PedidoCliente pedido = pedidoRepository.findById(pedidoClienteId)
                 .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + pedidoClienteId));
         boolean yaEntregado = pedido.getEstado() == EstadoPedidoCliente.ENTREGADO;
-        pedido.entregarPorRepartidor();
+        boolean completado = pedido.entregarPorRepartidor(Instant.now());
         pedidoRepository.save(pedido);
+        publicarSiCompletado(pedido, completado);
         if (!yaEntregado) {
             notificarEstado(pedido);
+        }
+    }
+
+    @Override
+    public void marcarCobrado(Long pedidoClienteId) {
+        PedidoCliente pedido = pedidoRepository.findById(pedidoClienteId)
+                .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + pedidoClienteId));
+        boolean completado = pedido.marcarCobrado(Instant.now());
+        pedidoRepository.save(pedido);
+        publicarSiCompletado(pedido, completado);
+    }
+
+    /** Publica el evento una sola vez: solo cuando esta operación fue la que completó el pedido. */
+    private void publicarSiCompletado(PedidoCliente pedido, boolean completado) {
+        if (completado) {
+            eventPublisher.publishEvent(new PedidoClienteCompletado(
+                    pedido.getId(), pedido.getCodigo(), pedido.getCompletadoAt()));
         }
     }
 
@@ -857,7 +878,8 @@ public class ClientesService implements Clientes {
                 lineasSPI,
                 p.getCreadoAt(),
                 p.getActualizadoAt(),
-                p.getVersion() == null ? 0 : p.getVersion());
+                p.getVersion() == null ? 0 : p.getVersion(),
+                p.getCompletadoAt());
     }
 
     private DireccionClienteSPI toSPI(DireccionCliente d) {

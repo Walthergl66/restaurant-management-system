@@ -4,6 +4,8 @@ import com.restaurante.shared.domain.Money;
 import com.restaurante.shared.domain.exception.BusinessRuleException;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -128,22 +130,22 @@ class PedidoClienteDomicilioTest {
     void elRepartidorEntregaUnPedidoEnviado() {
         PedidoCliente pedido = listo("DOMICILIO");
         pedido.despachar();
-        pedido.entregarPorRepartidor();
+        pedido.entregarPorRepartidor(Instant.now());
         assertEquals(EstadoPedidoCliente.ENTREGADO, pedido.getEstado());
     }
 
     @Test
     void elAdministradorPuedeAsignarUnPedidoListoSinDespacharYSeEntregaIgual() {
         PedidoCliente pedido = listo("DOMICILIO");
-        pedido.entregarPorRepartidor();
+        pedido.entregarPorRepartidor(Instant.now());
         assertEquals(EstadoPedidoCliente.ENTREGADO, pedido.getEstado());
     }
 
     @Test
     void entregarDosVecesNoFalla() {
         PedidoCliente pedido = listo("DOMICILIO");
-        pedido.entregarPorRepartidor();
-        pedido.entregarPorRepartidor();
+        pedido.entregarPorRepartidor(Instant.now());
+        pedido.entregarPorRepartidor(Instant.now());
         assertEquals(EstadoPedidoCliente.ENTREGADO, pedido.getEstado());
     }
 
@@ -152,20 +154,20 @@ class PedidoClienteDomicilioTest {
         PedidoCliente pedido = confirmado("DOMICILIO");
         pedido.marcarEnPreparacion();
 
-        assertThrows(BusinessRuleException.class, pedido::entregarPorRepartidor);
+        assertThrows(BusinessRuleException.class, () -> pedido.entregarPorRepartidor(Instant.now()));
         assertEquals(EstadoPedidoCliente.EN_PREPARACION, pedido.getEstado());
     }
 
     @Test
     void unRetiroNoLoEntregaElRepartidor() {
         PedidoCliente pedido = listo("RETIRAR");
-        assertThrows(BusinessRuleException.class, pedido::entregarPorRepartidor);
+        assertThrows(BusinessRuleException.class, () -> pedido.entregarPorRepartidor(Instant.now()));
     }
 
     @Test
     void elMostradorSigueEntregandoElRetiro() {
         PedidoCliente pedido = listo("RETIRAR");
-        pedido.entregarEnMostrador();
+        pedido.entregarEnMostrador(Instant.now());
         assertEquals(EstadoPedidoCliente.ENTREGADO, pedido.getEstado());
     }
 }

@@ -139,6 +139,9 @@ public interface Clientes {
     VerificacionPin verificarPin(Long pedidoClienteId, String pin);
     /** Delivery: el repartidor entregó el domicilio (ENVIADO o LISTO -> ENTREGADO). Idempotente. Avisa al cliente. */
     void entregarPorRepartidor(Long pedidoClienteId);
+    /** Cobros: el pedido ya está cobrado (en caja o contra entrega). Si además está entregado queda completado y
+     *  se publica {@link PedidoClienteCompletado}. Idempotente. No cambia el estado del pedido. */
+    void marcarCobrado(Long pedidoClienteId);
     /** Delivery: el administrador restablece el PIN (nuevo PIN, intentos en cero). El PIN nuevo no se devuelve. */
     void restablecerPin(Long pedidoClienteId);
 }

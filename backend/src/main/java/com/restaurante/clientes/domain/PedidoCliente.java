@@ -94,6 +94,18 @@ public class PedidoCliente extends BaseEntity {
     @Column(name = "confirmado_at")
     private Instant confirmadoAt;
 
+    /** Instante de la primera entrega (mostrador o repartidor); no cambia después. */
+    @Column(name = "entregado_at")
+    private Instant entregadoAt;
+
+    /** Instante en que se registró el cobro (caja o contra entrega); la rendición no lo mueve. */
+    @Column(name = "cobrado_at")
+    private Instant cobradoAt;
+
+    /** Instante en que el pedido quedó entregado Y cobrado (el más tardío de los dos); no cambia después. */
+    @Column(name = "completado_at")
+    private Instant completadoAt;
+
     @Column(name = "creado_at", nullable = false, updatable = false)
     private Instant creadoAt;
 
@@ -187,25 +199,55 @@ public class PedidoCliente extends BaseEntity {
         }
     }
 
-    public void entregar() {
+    /**
+     * LISTO -> ENTREGADO. Devuelve true si con esta entrega el pedido quedó completado (ya estaba cobrado).
+     */
+    public boolean entregar(Instant ahora) {
         if (estado != EstadoPedidoCliente.LISTO) {
             throw new BusinessRuleException("Solo LISTO -> ENTREGADO (actual=" + estado + ")");
         }
         this.estado = EstadoPedidoCliente.ENTREGADO;
+        return registrarEntrega(ahora);
+    }
+
+    /**
+     * Registra el cobro del pedido (en caja o contra entrega). Idempotente. No cambia el estado: la app no
+     * entrega sola al cobrar. Devuelve true si con este cobro el pedido quedó completado (ya estaba entregado).
+     */
+    public boolean marcarCobrado(Instant ahora) {
+        if (cobradoAt == null) {
+            this.cobradoAt = ahora;
+        }
+        return completarSiCorresponde();
+    }
+
+    private boolean registrarEntrega(Instant ahora) {
+        if (entregadoAt == null) {
+            this.entregadoAt = ahora;
+        }
+        return completarSiCorresponde();
+    }
+
+    private boolean completarSiCorresponde() {
+        if (completadoAt != null || entregadoAt == null || cobradoAt == null) {
+            return false;
+        }
+        this.completadoAt = entregadoAt.isAfter(cobradoAt) ? entregadoAt : cobradoAt;
+        return true;
     }
 
     /**
      * Entrega en el mostrador (mesero o cocina): solo para pedidos de RETIRAR, de LISTO a ENTREGADO.
      * Idempotente sobre ENTREGADO. El domicilio no pasa por aquí: lo entrega el repartidor.
      */
-    public void entregarEnMostrador() {
+    public boolean entregarEnMostrador(Instant ahora) {
         if (!"RETIRAR".equals(metodoEntrega)) {
             throw new BusinessRuleException("El domicilio lo entrega el repartidor");
         }
         if (estado == EstadoPedidoCliente.ENTREGADO) {
-            return;
+            return registrarEntrega(ahora);
         }
-        entregar();
+        return entregar(ahora);
     }
 
     /**
@@ -229,17 +271,18 @@ public class PedidoCliente extends BaseEntity {
      * El repartidor entregó el domicilio (con el PIN correcto): ENVIADO o LISTO -> ENTREGADO. LISTO se admite
      * porque el administrador puede asignar un pedido sin despacharlo. Idempotente sobre ENTREGADO.
      */
-    public void entregarPorRepartidor() {
+    public boolean entregarPorRepartidor(Instant ahora) {
         if (!"DOMICILIO".equals(metodoEntrega)) {
             throw new BusinessRuleException("Solo el domicilio lo entrega el repartidor");
         }
         if (estado == EstadoPedidoCliente.ENTREGADO) {
-            return;
+            return registrarEntrega(ahora);
         }
         if (estado != EstadoPedidoCliente.ENVIADO && estado != EstadoPedidoCliente.LISTO) {
             throw new BusinessRuleException("El pedido aún no está listo para entregarse (estado actual: " + estado + ")");
         }
         this.estado = EstadoPedidoCliente.ENTREGADO;
+        return registrarEntrega(ahora);
     }
 
     /** Genera un PIN nuevo y reinicia los intentos (lo usa el administrador cuando el PIN quedó bloqueado). */
@@ -301,6 +344,9 @@ public class PedidoCliente extends BaseEntity {
     public Money getCostoEntrega() { return costoEntrega == null ? Money.ZERO : costoEntrega; }
     public Long getVersion() { return version; }
     public Instant getConfirmadoAt() { return confirmadoAt; }
+    public Instant getEntregadoAt() { return entregadoAt; }
+    public Instant getCobradoAt() { return cobradoAt; }
+    public Instant getCompletadoAt() { return completadoAt; }
     public Instant getCreadoAt() { return creadoAt; }
     public Instant getActualizadoAt() { return actualizadoAt; }
     public Set<PedidoClienteLinea> getLineas() { return Set.copyOf(lineas); }
