@@ -128,7 +128,9 @@ El encabezado del área autenticada abarca el ancho de la ventana e integra el l
 la marca tipográfica “Kitchen pass”, el contexto de la ruta activa y el menú de cuenta.
 El arte cuadrado aprobado de `public/estacion-burger-identidad.png` es el logo común
 del encabezado, el acceso, los shells de caja y cocina y la animación de comprobación
-de sesión; también genera el favicon.
+de sesión; también genera el favicon. La app Expo incluye la misma imagen aprobada
+en `mobile/assets/estacion-burger-identidad.png` para sus accesos, encabezados e
+iconografía de aplicación.
 El subtítulo muestra “Resumen operativo” en `/dashboard`, “Detalle del pedido” en
 `/pedidos/[codigo]` y el nombre de la sección en las demás rutas autenticadas. Debajo,
 la navegación lateral
