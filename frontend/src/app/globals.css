@@ -484,11 +484,18 @@ body {
 .catalog-tabs { display: flex; gap: 4px; padding: 4px; width: fit-content; max-width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
 .catalog-tabs button { border: 0; background: transparent; color: var(--muted); padding: 9px 14px; border-radius: 9px; cursor: pointer; white-space: nowrap; font-weight: 650; }
 .catalog-tabs button.active { background: var(--yellow); color: #000; }
-.catalog-toolbar { display: flex; gap: 10px; }
 .search-box { flex: 1; display: flex; align-items: center; gap: 9px; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--muted); }
 .search-box input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 14px; }
 .filter-row, .panel-heading { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .filter-select { width: auto; min-width: 180px; }
+/* El buscador comparte fila con los filtros y la acción; baja a otra línea solo si no cabe. */
+.filter-row .search-box, .panel-heading .search-box { flex: 1 1 260px; max-width: 560px; min-width: 0; }
+.panel-count { white-space: nowrap; }
+.dashboard-app-shell .panel-count { color: #cbbdb3; }
+@media (max-width: 680px) {
+  /* En móvil los selectores comparten fila cuando caben, en vez de ocupar una línea cada uno. */
+  .filter-row .filter-select { flex: 1 1 140px; min-width: 0; }
+}
 .toolbar-action, .panel-heading button { margin-left: auto; }
 .panel-heading { justify-content: space-between; color: var(--muted); font-size: 13px; }
 .panel-heading strong { color: var(--yellow); font-size: 18px; }
@@ -923,7 +930,7 @@ body {
 .dashboard-app-shell .dashboard-main button[style*="var(--success)"] { color: #176338 !important; }
 
 .dashboard-app-shell .product-stats strong,
-.dashboard-app-shell .panel-heading strong { color: #965000; }
+.dashboard-app-shell .panel-heading strong { color: #ffb636; }
 .dashboard-app-shell .form-chip { color: #875000; }
 .dashboard-app-shell .notice-warning {
   border-color: #dfc581;

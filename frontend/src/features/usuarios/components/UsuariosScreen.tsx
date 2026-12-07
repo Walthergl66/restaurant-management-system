@@ -42,20 +42,18 @@ export default function UsuariosScreen() {
       </div>
 
       {/* tabs */}
-      <div style={{ display: 'flex', gap: 4, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 4, width: 'fit-content' }}>
-        {(['usuarios', 'roles'] as const).map(t => (
-          <button key={t} onClick={() => setTab(t)} style={{
-            padding: '8px 20px', borderRadius: 9, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none', textTransform: 'capitalize',
-            background: tab === t ? 'var(--yellow)' : 'none',
-            color: tab === t ? '#000' : 'var(--muted)',
-          }}>{t}</button>
-        ))}
-      </div>
-
-      <QueryBoundary queries={queries} label={tab === 'usuarios' ? 'los usuarios y sus roles' : 'los roles'}>
-      {tab === 'usuarios' ? (
-        <>
-          <div className="filter-row">
+      <div className="filter-row">
+        <div style={{ display: 'flex', gap: 4, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 4, width: 'fit-content' }}>
+          {(['usuarios', 'roles'] as const).map(t => (
+            <button key={t} onClick={() => setTab(t)} style={{
+              padding: '8px 20px', borderRadius: 9, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none', textTransform: 'capitalize',
+              background: tab === t ? 'var(--yellow)' : 'none',
+              color: tab === t ? '#000' : 'var(--muted)',
+            }}>{t}</button>
+          ))}
+        </div>
+        {tab === 'usuarios' && (
+          <>
             <select className="input filter-select" value={filtroRol} onChange={e => setFiltroRol(e.target.value)} aria-label="Filtrar por rol">
               <option value="TODOS">Todos los roles</option>
               {taxonomia?.categorias.length
@@ -71,9 +69,15 @@ export default function UsuariosScreen() {
                 : roles.filter(r => !esRolTecnico(r.codigo)).map(r => <option key={r.id} value={r.codigo}>{etiquetaRol(r.codigo)}</option>)}
             </select>
             {filtroRol !== 'TODOS' && (
-              <span style={{ fontSize: 12, color: 'var(--muted)' }}>{usuariosVisibles.length} usuario(s) con rol {filtroRol}</span>
+              <span className="section-hint">{usuariosVisibles.length} usuario(s) con rol {filtroRol}</span>
             )}
-          </div>
+          </>
+        )}
+      </div>
+
+      <QueryBoundary queries={queries} label={tab === 'usuarios' ? 'los usuarios y sus roles' : 'los roles'}>
+      {tab === 'usuarios' ? (
+        <>
           <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           {isLoading
             ? <p style={{ padding: 32, textAlign: 'center', color: 'var(--dim)' }}>Cargando…</p>
