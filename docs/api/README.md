@@ -204,7 +204,9 @@ arranque.
 - **Cuenta** (`GET /cuentas`, `GET /cuentas/{id}`): incluye `atendidoPor`, el usuario que abrió la cuenta (el mesero que
   atendió la mesa); la web lo muestra como "Atendió".
 - **Cobro de una cuenta en caja** (`POST /cuentas/{id}/cobros`): un método no habilitado responde **422** ("El
-  método de pago TARJETA aún no está disponible…"), antes de consultar la cuenta.
+  método de pago TARJETA aún no está disponible…"), antes de consultar la cuenta. El cobro marca como cobrados los
+  pedidos de la cuenta: si cocina o el mesero cambian uno de ellos al mismo tiempo, responde **409** y basta con
+  reintentarlo.
 - **Pedidos de la app** (`POST /clientes/pedidos`): `metodoPago` debe ser uno de los habilitados; si no, **422**. La
   lista también llega a la app en `GET /clientes/entrega/condiciones` (`metodosPagoHabilitados`), que muestra la
   tarjeta como "Próximamente".

@@ -82,7 +82,6 @@ se niega a arrancar si faltan las obligatorias (placeholders sin default en
 | `DB_USER` | Usuario de PostgreSQL. |
 | `DB_PASSWORD` | Contraseña de PostgreSQL. |
 | `CORS_ALLOWED_ORIGINS` | Lista separada por comas de orígenes permitidos para navegador, p.ej. `https://app.midominio.com,https://admin.midominio.com`. No usar `*` ni localhost en producción. |
-| `APP_ZONA_HORARIA` | Zona horaria IANA del negocio; define el corte de día en reportes y ventas diarias. Por defecto `America/Guayaquil`. |
 | `BREVO_API_KEY` | Clave de la API transaccional de Brevo (envío de códigos de verificación y recuperación de contraseña). |
 | `BREVO_REMITENTE_EMAIL` | Remitente verificado en la cuenta de Brevo; si no está verificado la API responde 400 y el correo no sale. |
 
@@ -97,6 +96,7 @@ se niega a arrancar si faltan las obligatorias (placeholders sin default en
 | `JWT_REFRESH_EXPIRATION_MS` | `604800000` | Refresh token: 7 días. |
 | `BREVO_REMITENTE_NOMBRE` | `Estación Burger` | Nombre visible del remitente y de la marca en el correo. |
 | `BREVO_TIMEOUT` | `5s` | Timeout de conexión y de la petición a Brevo. |
+| `APP_ZONA_HORARIA` | `America/Guayaquil` | Zona horaria IANA del negocio; define el corte de día en reportes y ventas diarias. Las migraciones V42/V43 usan `America/Guayaquil` fija. |
 
 ## Cómo suministrar los secretos
 

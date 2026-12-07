@@ -24,7 +24,7 @@ Cada módulo vive en `com.restaurante.<modulo>` con los sub-paquetes
 `domain`, `application`, `web` e `infrastructure`:
 
 `usuarios`, `catalogo`, `mesas` (con zonas), `pedidos`, `comandas`, `configuracion`,
-`anulaciones`, `cuentas`, `pagos`, `facturacion`, `caja`, `finanzas`, `reportes`,
+`anulaciones`, `cuentas`, `pagos`, `facturacion`, `caja`, `finanzas`, `reportes`, `ventas`,
 `auditoria`, `clientes`, `delivery`, `archivos` y `shared` (base de dominio).
 
 ## Requisitos
