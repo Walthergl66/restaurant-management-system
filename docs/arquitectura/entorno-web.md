@@ -69,10 +69,10 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 
 ### 3.4 Identidad visual
 
-- El arte cuadrado aprobado `frontend/public/estacion-burger-identidad.png` unifica el acceso web, el TopBar administrativo, los shells de caja y cocina, el `Logo` compartido de carga de sesión y el favicon.
+- El logo transparente aprobado `frontend/public/estacion-burger-identidad.png` unifica el acceso web, el TopBar administrativo, los shells de caja y cocina, el `Logo` compartido de carga de sesión y el favicon.
 - Panel administrativo: shell oscuro/carbón, acentos ámbar/magenta, superficies de trabajo crema.
 - Cocina KDS: estética gastronómica cálida (crema/papel + carbón), acentos ámbar y detalles magenta discretos, tarjetas tipo ticket/comanda, pizarra operativa, tipografía manuscrita solo en encabezados, cantidades/tiempos/observaciones en tipografía legible. No usa apariencia de dashboard financiero ni gráficas comerciales.
-- Login: escritorio con panel carbón y el mismo arte aprobado junto a formulario crema; móvil usa el arte en una composición compacta. Se retiró el fondo fotográfico anterior del panel para mantener una sola identidad.
+- Login: escritorio con panel de marca y formulario crema; móvil usa el mismo logo en una composición compacta. El arte es un logo transparente aislado; el diseño, los fondos y el formulario conservan la composición existente.
 
 ## 4. Autenticación, sesión y control de acceso
 

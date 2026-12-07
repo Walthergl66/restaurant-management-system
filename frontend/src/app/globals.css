@@ -778,7 +778,7 @@ body {
 }
 /* Resumen: operación primero, con columnas adaptables. */
 .login-shell { max-width: none !important; min-height: 100dvh !important; border-radius: 0 !important; box-shadow: none !important; }
-.login-brand-panel { flex: 0 0 52% !important; animation: none !important; background: #171412 !important; }
+.login-brand-panel { flex: 0 0 52% !important; animation: none !important; background: url('/login-brand-background.png') center / 100% 100% no-repeat !important; }
 .login-brand-lockup { display: block; transform: translateX(-8%); }
 .login-brand-lockup .login-logo { filter: none; }
 .login-brand-lockup .login-logo:hover { transform: none; filter: none; }
