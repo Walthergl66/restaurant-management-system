@@ -91,10 +91,10 @@ export default function KitchenShell({
           )}
           <div style={{ width: '100%', display: 'flex', justifyContent: 'center', padding: collapsed ? '4px 0' : '6px 38px 0 8px' }}>
             <Image
-              src="/login-logo-propuesta.png"
+              src="/estacion-burger-identidad.png"
               alt="Estación Burger"
-              width={270}
-              height={220}
+              width={512}
+              height={512}
               priority
               style={{
                 width: 'auto',
