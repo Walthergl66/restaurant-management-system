@@ -36,6 +36,7 @@ Rate limit: `POST /login`, `/refresh`, `/solicitar-recuperacion` y `/restablecer
 | cuentas | `/api/v1/cuentas` | `cuentas:ver/gestionar` |
 | pagos/facturación/caja | `/api/v1/cuentas/{id}/cobros`, `/api/v1/cajas` | `pagos:cobrar`, `facturacion:emitir`, `caja:apertura/movimientos/cierre` |
 | finanzas/reportes/auditoria | `/api/v1/finanzas`, `/api/v1/reportes`, `/api/v1/auditoria` | `finanzas:ver`, `reportes:ver`, `auditoria:ver` |
+| ventas | `/api/v1/ventas/dias`, `/api/v1/ventas/dias/{fecha}` | `reportes:ver` |
 | menú público | `GET /api/v1/menu` (sin auth, QR) | — |
 | salud | `GET /api/health` (vida), `GET /api/ready` (PostgreSQL: 200/503), `GET /actuator/health` | — |
 | docs | `GET /v3/api-docs`, `GET /swagger-ui.html` | — |
@@ -217,6 +218,14 @@ arranque.
   por método y el desglose por día. El desglose **por producto** todavía no incluye los pedidos de la app (pendiente).
   El desglose **por día** corta el día en la zona horaria del negocio (`app.zona-horaria`, variable `APP_ZONA_HORARIA`,
   por defecto `America/Guayaquil`), no en UTC.
+- **Ventas por día** (`GET /ventas/dias?desde=YYYY-MM-DD&hasta=YYYY-MM-DD`, `GET /ventas/dias/{fecha}`, permiso
+  `reportes:ver`): un pedido cuenta como venta cuando queda **completado** (entregado y cobrado), en el día local del
+  negocio (`app.zona-horaria`) de su `completadoAt`. El monto de mesa es la suma de las líneas menos las anulaciones
+  aprobadas; el de la app, el total del pedido. La lista devuelve `fecha`, `total`, `totalMesa`, `totalApp` y
+  `numeroPedidos` por día, del más reciente al más antiguo, sin los días sin ventas. El detalle agrega `pedidos`
+  (`origen` MESA o APP, `codigo`, `monto`, `completadoAt`) y responde **404** si el día no tuvo ventas. Cada pedido se
+  cuenta una sola vez y su venta no cambia después. Es independiente del reporte `GET /reportes/ventas`, que cuenta lo
+  cobrado por fecha de pago.
 
 ### Domicilio en efectivo: cobro contra entrega y rendición al cajero
 
