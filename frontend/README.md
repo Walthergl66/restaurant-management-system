@@ -193,6 +193,11 @@ tarjeta, usan las clases `section-title`, `section-hint` y `section-accent`, que
 toman tonos claros; no deben usar `var(--text)` ni `var(--muted)`, que son oscuros para
 las superficies crema. Sobre crema o blanco, rojos, fucsias, naranjas y morados usan sus
 variantes oscuras (por ejemplo `#b42318`, `#b8004f`, `#8a5300`, `#6b3fc9`).
+Las barras de filtros van en una sola fila que pasa a la siguiente línea solo cuando no
+hay espacio: en Productos, el buscador, la categoría, el estado y “Nuevo producto”
+(en Categorías, Áreas y Extras, el contador, el buscador y la acción); en Usuarios, las
+pestañas y el filtro de rol; en el historial de caja, las pestañas, el buscador y el
+rango de fechas. En móvil los selectores comparten fila cuando caben.
 El monitor de comandas conserva su distinción entre pendientes, en preparación y listos mediante
 acentos por estado dentro de paneles crema. El login mantiene su composición propia.
 
