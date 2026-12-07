@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, Legend } from 'recharts'
 import { fmt } from '@/shared/lib/utils'
-import { useReporteVentas, useResumenFinanzas } from '../hooks'
+import { useReporteVentas, useResumenFinanzas, useVentasDias, useVentaDia } from '../hooks'
 import { format, subDays } from 'date-fns'
 import { es } from 'date-fns/locale'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
@@ -14,8 +14,13 @@ export default function ReportesScreen() {
   const [desde, setDesde] = useState(format(subDays(today,6),'yyyy-MM-dd'))
   const [hasta, setHasta] = useState(format(today,'yyyy-MM-dd'))
 
+  const [diaSel, setDiaSel] = useState<string | null>(null)
   const ventasQuery = useReporteVentas({ desde, hasta })
   const finanzasQuery = useResumenFinanzas({ desde, hasta })
+  const ventasDiasQuery = useVentasDias(desde, hasta)
+  const detalleQuery = useVentaDia(diaSel)
+  const ventasDias = ventasDiasQuery.data ?? []
+  const detalle = detalleQuery.data
   const { data: rep } = ventasQuery
   const { data: fin } = finanzasQuery
   const finanzasDisponibles = !hasQueryIssue([finanzasQuery])
@@ -49,11 +54,72 @@ export default function ReportesScreen() {
       {(ventasQuery.isError || finanzasQuery.isError) && <p role="status" style={{ color: 'var(--muted)', fontSize: 13 }}>
         El reporte está incompleto. Solo se muestran los datos que se pudieron consultar.
       </p>}
+            {/* ventas por día (pedidos completados) */}
+            <QueryBoundary queries={[ventasDiasQuery]} label="las ventas por día">
+              <div className="card" style={{ padding:0, overflow:'hidden' }}>
+                <div style={{ padding:'14px 20px', borderBottom:'1px solid var(--border)' }}>
+                  <h2 style={{ fontWeight:700, fontSize:15 }}>Ventas por día</h2>
+                  <p className="section-hint">Pedidos completados (cobrados y entregados). Selecciona un día para ver sus pedidos.</p>
+                </div>
+                {ventasDias.length === 0
+                  ? <p style={{ padding:20, fontSize:13, color:'var(--dim)' }}>Sin ventas en el período</p>
+                  : (
+                    <table className="tbl">
+                      <thead><tr>{['Fecha','Total','Mesa','App','Pedidos'].map(h => <th key={h}>{h}</th>)}</tr></thead>
+                      <tbody>
+                        {ventasDias.map(d => (
+                          <tr key={d.fecha} style={{ cursor:'pointer', background: diaSel===d.fecha ? 'var(--surface)' : undefined }}
+                              onClick={() => setDiaSel(diaSel===d.fecha ? null : d.fecha)}>
+                            <td style={{ fontWeight:600 }}>
+                              <button
+                                type="button"
+                                aria-expanded={diaSel===d.fecha}
+                                onClick={e => { e.stopPropagation(); setDiaSel(diaSel===d.fecha ? null : d.fecha) }}
+                                style={{ background:'none', border:'none', padding:0, font:'inherit', color:'inherit', cursor:'pointer', textDecoration:'underline' }}
+                              >{format(new Date(`${d.fecha}T00:00:00`),'dd/MM/yyyy',{locale:es})}</button>
+                            </td>
+                            <td style={{ color:'var(--yellow)', fontWeight:700 }}>{fmt(d.total)}</td>
+                            <td style={{ color:'var(--muted)' }}>{fmt(d.totalMesa)}</td>
+                            <td style={{ color:'var(--muted)' }}>{fmt(d.totalApp)}</td>
+                            <td style={{ color:'var(--muted)' }}>{d.numeroPedidos}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )
+                }
+                {diaSel && (
+                  <div style={{ padding:'14px 20px', borderTop:'1px solid var(--border)' }}>
+                    <h3 className="section-title" style={{ marginBottom:8 }}>Pedidos del {format(new Date(`${diaSel}T00:00:00`),'dd/MM/yyyy',{locale:es})}</h3>
+                    {detalleQuery.isLoading
+                      ? <p className="section-hint">Cargando…</p>
+                      : detalleQuery.isError || !detalle
+                        ? <p role="status" className="section-hint">No se pudo cargar el detalle del día.</p>
+                        : (
+                          <table className="tbl">
+                            <thead><tr>{['Origen','Pedido','Monto','Completado'].map(h => <th key={h}>{h}</th>)}</tr></thead>
+                            <tbody>
+                              {detalle.pedidos.map(p => (
+                                <tr key={`${p.origen}-${p.codigo}`}>
+                                  <td style={{ color:'var(--muted)' }}>{p.origen === 'MESA' ? 'Mesa' : 'App'}</td>
+                                  <td style={{ fontWeight:700, color:'var(--fuchsia)' }}>#{p.codigo}</td>
+                                  <td style={{ color:'var(--yellow)', fontWeight:700 }}>{fmt(p.monto)}</td>
+                                  <td style={{ color:'var(--muted)' }}>{format(new Date(p.completadoAt),'HH:mm',{locale:es})}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        )}
+                  </div>
+                )}
+              </div>
+            </QueryBoundary>
+
       <QueryBoundary queries={[ventasQuery]} label="las ventas del período">
             {/* kpis */}
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(170px,1fr))', gap:12 }}>
               {[
-                { label:'Total ventas',   value: fmt(rep?.total),                 color:'var(--yellow)'  },
+                { label:'Cobrado',   value: fmt(rep?.total),                 color:'var(--yellow)'  },
                 { label:'Total pedidos',  value: String(rep?.numeroVentas??0),     color:'var(--fuchsia)' },
                 { label:'Ticket promedio',value: fmt(ticketPromedio),              color:'var(--yellow)'  },
                 { label:'Resultado neto', value: finanzasDisponibles ? fmt(fin?.resultado) : '—', color:finanzasDisponibles ? (fin?.resultado??0)>=0?'var(--success)':'var(--error)' : 'var(--muted)' },
@@ -68,7 +134,7 @@ export default function ReportesScreen() {
             {/* charts */}
             <div className="reports-charts-grid">
               <div className="card">
-                <h2 style={{ fontWeight:700, fontSize:15, marginBottom:14 }}>Ventas por día</h2>
+                <h2 style={{ fontWeight:700, fontSize:15, marginBottom:14 }}>Cobrado por día</h2>
                 {!rep?.porDia?.length
                   ? <p style={{ fontSize:13, color:'var(--dim)' }}>Sin datos</p>
                   : (

@@ -116,6 +116,10 @@ recientes por fecha de creación, ordenados de más nuevo a más antiguo. Combin
 de salón con pedidos de retiro y domicilio, e incluye estados como `ENTREGADO`,
 `ENVIADO` y `ANULADO`; en pedidos de la app no se muestran borradores. El origen se
 identifica como mesa, Retiro o Domicilio y el detalle abre la ruta correspondiente.
+"Ventas de hoy", "Ayer", "Ventas realizadas" y el ticket promedio salen de las
+ventas diarias de pedidos completados (`GET /ventas/dias`, hooks `useVentasHoy` y
+`useVentasAyer`, fecha local); un día sin ventas se muestra en $0.00 / 0. Los métodos de
+pago y los favoritos siguen saliendo de `/reportes/ventas` (cobros).
 Los datos se obtienen mediante hooks de reportes, pedidos y caja. Cada bloque maneja
 su propia carga, error y reintento, así que un fallo en una consulta no oculta los datos de las demás. Los
 estados vacíos se conservan y la autorización por permisos que envuelve la pantalla
@@ -260,6 +264,12 @@ servidor no disponible (API caída o 502/503/504) o error interno del servidor.
   motivo) y entra a la caja abierta. El mesero lo ve en solo lectura.
 - **Mesas:** además de las zonas, cada mesa muestra su estado de servicio (Libre u Ocupada).
 - **Resumen** (`/dashboard`): panel de ventas para quien tiene el permiso `reportes:ver`.
+- **Reportes** (`/reportes`): el KPI de cobros se llama **Cobrado** (suma de cobros, de `/reportes/ventas`) y la
+  gráfica **Cobrado por día**. El panel **Ventas por día** lista, para el rango elegido, fecha, total, mesa, app y
+  número de pedidos completados (`GET /ventas/dias`); al pulsar un día se abren sus pedidos
+  (`GET /ventas/dias/{fecha}`: origen, código, monto y hora de completado).
+- **Pedidos** (`/pedidos`): un pedido con `completadoAt` (cobrado y entregado) muestra la insignia **Completado**
+  en lugar de **Entregado**; el filtro por estado no cambia.
 
 ---
 

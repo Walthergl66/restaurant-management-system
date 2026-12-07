@@ -137,8 +137,8 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 
 | Ruta | Pantalla | Qué ofrece | Control de acceso visible |
 |---|---|---|---|
-| `/dashboard` | `DashboardScreen` | Resumen operativo, ventas, caja y hasta ocho pedidos recientes de salón y de la app. | Roles `ADMIN`,`CAJERO`. |
-| `/pedidos` | `PedidosScreen` | Monitor de salón y app, con filtros por estado y búsqueda por código, mesa u origen. | `pedidos:ver`, roles admin/cajero. |
+| `/dashboard` | `DashboardScreen` | Resumen operativo, ventas de hoy y de ayer (pedidos completados, `/ventas/dias`; $0.00 si no hay fila), caja y hasta ocho pedidos recientes de salón y de la app. | Roles `ADMIN`,`CAJERO`. |
+| `/pedidos` | `PedidosScreen` | Monitor de salón y app, con filtros por estado y búsqueda por código, mesa u origen; la insignia **Completado** (reutiliza el estilo de Entregado, contraste AA) reemplaza a Entregado cuando el pedido trae `completadoAt`. | `pedidos:ver`, roles admin/cajero. |
 | `/pedidos/[codigo]` | `PedidoDetalle` | Detalle de un pedido de salón. | `pedidos:ver`, roles admin/cajero. |
 | `/pedidos/app/[codigo]` | `PedidoDetalle` | Detalle web de un pedido de retiro o domicilio de la app. | `pedidos:ver`, roles admin/cajero. |
 | `/comandas` | `ComandasScreen` | Monitor administrativo de comandas, reimpresión. | `comandas:ver`; reimprimir `comandas:reenviar`. |
@@ -149,7 +149,7 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 | `/productos` | `ProductosScreen` | Catálogo: productos, categorías, áreas, extras. | `catalogo:ver`; mutaciones `catalogo:gestionar`. |
 | `/usuarios` | `UsuariosScreen` | Usuarios y roles, asignación de roles humanos (incluye crear repartidores con celular), cambio de contraseña por el administrador, permisos por usuario. | `usuarios:ver`; operaciones reforzadas por backend. |
 | `/anulaciones` | `AnulacionesScreen` | Solicitudes de anulación, aprobar/rechazar. | `anulaciones:solicitar`/`anulaciones:aprobar`. |
-| `/reportes` | `ReportesScreen` | Reportes y finanzas por rango. | `reportes:ver`. |
+| `/reportes` | `ReportesScreen` | Reportes y finanzas por rango: KPI y gráfica de **Cobrado** (cobros), panel **Ventas por día** (pedidos completados, con detalle por día vía `/ventas/dias`) y top de productos. | `reportes:ver`. |
 | `/entregas` | `EntregasScreen` | Ubicación, cobertura por radio o zonas dibujadas en el mapa, repartidores, asignaciones, seguimiento y confirmaciones. | `delivery:asignaciones-gestionar` y permisos delivery específicos. |
 | `/auditoria` | `AuditoriaScreen` | Consulta de auditoría con filtros. | `auditoria:ver`. |
 

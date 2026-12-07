@@ -1,12 +1,14 @@
 'use client'
 import { useQuery } from '@tanstack/react-query'
-import type { ReporteVentas } from '@/features/reportes'
+import type { ReporteVentas, VentaDia } from '@/features/reportes'
 import type { PedidoMonitor } from '@/features/pedidos'
 import type { CajaResponse } from '@/features/caja'
 import {
   obtenerReporteHoy,
   obtenerReporteAyer,
   obtenerReporteSemana,
+  obtenerVentasHoy,
+  obtenerVentasAyer,
   listarPedidosRecientes,
   obtenerCajaAbierta,
 } from './api'
@@ -23,6 +25,22 @@ export function useReporteAyer() {
   return useQuery<ReporteVentas>({
     queryKey: ['reporte', 'ayer'],
     queryFn: obtenerReporteAyer,
+    refetchInterval: 60_000,
+  })
+}
+
+export function useVentasHoy() {
+  return useQuery<VentaDia>({
+    queryKey: ['ventas', 'hoy'],
+    queryFn: obtenerVentasHoy,
+    refetchInterval: 60_000,
+  })
+}
+
+export function useVentasAyer() {
+  return useQuery<VentaDia>({
+    queryKey: ['ventas', 'ayer'],
+    queryFn: obtenerVentasAyer,
     refetchInterval: 60_000,
   })
 }

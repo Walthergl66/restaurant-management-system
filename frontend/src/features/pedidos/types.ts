@@ -13,6 +13,7 @@ export interface LineaPedido {
 export interface PedidoResponse {
   codigo: string; mesaId?: number | null; estado: EstadoPedido; notas?: string | null
   total: number; lineas: LineaPedido[]; createdAt: string; updatedAt: string
+  completadoAt?: string | null
 }
 
 export type EstadoPedidoMonitor = EstadoPedido | 'ENVIADO'
