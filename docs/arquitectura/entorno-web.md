@@ -47,6 +47,7 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 - Envuelve con `Providers` + `AuthGuard`.
 - Renderiza `Sidebar`, `TopBar` y contenido principal.
 - Sidebar colapsable/responsive; TopBar con marca, subtítulo por ruta, menú de cuenta y logout.
+- El TopBar y los shells comparten el arte cuadrado aprobado `frontend/public/estacion-burger-identidad.png`.
 - La TopBar sigue la dirección de desplazamiento del contenido principal: se oculta al bajar y reaparece al subir o cerca del inicio. Al abrir la navegación móvil permanece visible; cuando está oculta queda inerte. El panel lateral y su fondo se ajustan al espacio disponible y las transiciones respetan `prefers-reduced-motion`.
 
 **Navegación administrativa** (`Sidebar.tsx`):
@@ -62,15 +63,16 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 
 - Usa `Providers` + `AuthGuard`.
 - El shell de cocina es `frontend/src/features/cocina/components/KitchenShell.tsx`.
-- **Sidebar**: fondo carbón, logo `Estacion-Burger-Logo.png`, marca **Kitchen Pass**, navegación solo con **Resumen** (`/cocina`) y **Comandas** (`/cocina/comandas`), estado activo en ámbar, iconografía gastronómica, opción de contraer/expandir y adaptación para tablet.
+- **Sidebar**: fondo carbón, logo `estacion-burger-identidad.png`, marca **Kitchen Pass**, navegación solo con **Resumen** (`/cocina`) y **Comandas** (`/cocina/comandas`), estado activo en ámbar, iconografía gastronómica, opción de contraer/expandir y adaptación para tablet.
 - **Header**: fondo crema, marca Kitchen Pass con tipografía manuscrita, separador, icono de chef, título “Cocina”, indicador de conexión, reloj en tiempo real, última actualización, perfil de usuario, pantalla completa y cierre de sesión.
 - No muestra sidebar administrativo, ventas, caja, reportes financieros, usuarios, inventario, reservas ni configuración administrativa.
 
 ### 3.4 Identidad visual
 
+- El arte cuadrado aprobado `frontend/public/estacion-burger-identidad.png` unifica el acceso web, el TopBar administrativo, los shells de caja y cocina, el `Logo` compartido de carga de sesión y el favicon.
 - Panel administrativo: shell oscuro/carbón, acentos ámbar/magenta, superficies de trabajo crema.
 - Cocina KDS: estética gastronómica cálida (crema/papel + carbón), acentos ámbar y detalles magenta discretos, tarjetas tipo ticket/comanda, pizarra operativa, tipografía manuscrita solo en encabezados, cantidades/tiempos/observaciones en tipografía legible. No usa apariencia de dashboard financiero ni gráficas comerciales.
-- Login: composición propia con fondo de marca y formulario crema.
+- Login: escritorio con panel carbón y el mismo arte aprobado junto a formulario crema; móvil usa el arte en una composición compacta. Se retiró el fondo fotográfico anterior del panel para mantener una sola identidad.
 
 ## 4. Autenticación, sesión y control de acceso
 
