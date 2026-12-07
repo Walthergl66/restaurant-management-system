@@ -36,7 +36,7 @@ export default function ConfirmacionesPendientesPanel() {
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 800 }}>Pendientes de confirmación del cliente</h2>
+      <h2 className="section-title">Pendientes de confirmación del cliente</h2>
 
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {isLoading ? (

@@ -175,7 +175,7 @@ export default function KitchenShell({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            <div className="k-pill" title={connectionOk ? 'Conexión activa' : 'Error de conexión'} style={{ background: connectionOk ? 'rgba(47,143,91,.12)' : 'rgba(217,75,75,.12)', color: connectionOk ? '#1f7a4d' : '#b33a3a', border: `1px solid ${connectionOk ? 'rgba(47,143,91,.25)' : 'rgba(217,75,75,.25)'}` }}>
+            <div className="k-pill" title={connectionOk ? 'Conexión activa' : 'Error de conexión'} style={{ background: connectionOk ? 'rgba(47,143,91,.12)' : 'rgba(217,75,75,.12)', color: connectionOk ? '#17633d' : '#b33a3a', border: `1px solid ${connectionOk ? 'rgba(47,143,91,.25)' : 'rgba(217,75,75,.25)'}` }}>
               {connectionOk ? <Wifi size={14} /> : <WifiOff size={14} />}
               {connectionOk ? (isFetching ? 'Actualizando' : 'Conectado') : 'Sin conexión'}
             </div>

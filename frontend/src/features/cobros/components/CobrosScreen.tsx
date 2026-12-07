@@ -39,8 +39,8 @@ function PorCobrarPanel() {
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 800 }}>Pedidos por cobrar en caja</h2>
-      <p style={{ fontSize: 12, color: 'var(--muted)' }}>
+      <h2 className="section-title">Pedidos por cobrar en caja</h2>
+      <p className="section-hint">
         El retiro se paga aquí antes de entregarlo y la transferencia de un domicilio se verifica antes de enviarlo. El efectivo de
         un domicilio lo cobra el repartidor.
       </p>
@@ -79,10 +79,10 @@ function RendicionesPanel({ puedeRecibir }: { puedeRecibir: boolean }) {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
-        <h2 style={{ fontSize: 16, fontWeight: 800 }}>Efectivo por rendir de los repartidores</h2>
-        <span style={{ fontSize: 13, color: 'var(--muted)' }}>Total por recibir: <strong style={{ color: 'var(--yellow)' }}>{fmt(totalDeRendiciones(grupos))}</strong></span>
+        <h2 className="section-title">Efectivo por rendir de los repartidores</h2>
+        <span className="section-hint" style={{ fontSize: 13 }}>Total por recibir: <strong className="section-accent">{fmt(totalDeRendiciones(grupos))}</strong></span>
       </div>
-      <p style={{ fontSize: 12, color: 'var(--muted)' }}>
+      <p className="section-hint">
         Lo que cada repartidor cobró contra entrega. Se marca pagado cuando el cajero recibe el dinero, y entonces entra a la caja.
         {!puedeRecibir && ' Tu usuario solo puede consultarlo.'}
       </p>

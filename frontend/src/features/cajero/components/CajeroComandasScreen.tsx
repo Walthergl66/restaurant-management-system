@@ -102,7 +102,7 @@ function ComandaCard({ c, puedeReimprimir, reimprimiendo, onReimprimir }: { c: C
       <div style={{ display: 'grid', gap: 6 }}>
         {c.lineas.map((l, i) => (
           <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, color: '#211A14' }}>
-            <span><strong style={{ color: '#B45309' }}>{l.cantidad}×</strong> {l.nombreProducto}</span>
+            <span><strong style={{ color: '#92400E' }}>{l.cantidad}×</strong> {l.nombreProducto}</span>
           </div>
         ))}
       </div>

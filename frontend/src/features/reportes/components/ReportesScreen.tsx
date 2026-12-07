@@ -41,7 +41,7 @@ export default function ReportesScreen() {
             >{label}</button>
           ))}
           <input type="date" value={desde} onChange={e => setDesde(e.target.value)} className="input" style={{ width:140, padding:'7px 10px', fontSize:12 }}/>
-          <span style={{ fontSize:12, color:'var(--muted)' }}>a</span>
+          <span className="section-hint">a</span>
           <input type="date" value={hasta} onChange={e => setHasta(e.target.value)} className="input" style={{ width:140, padding:'7px 10px', fontSize:12 }}/>
         </div>
       </div>

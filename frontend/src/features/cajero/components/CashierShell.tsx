@@ -71,8 +71,8 @@ export default function CashierShell({
   const connectionUi = {
     offline: { label: 'Sin conexión', title: 'No se pudo establecer comunicación con el servidor', bg: 'rgba(217,75,75,.12)', color: '#b33a3a', border: 'rgba(217,75,75,.25)', Icon: WifiOff },
     partial: { label: 'Servicio parcial', title: 'Algunas consultas no están disponibles', bg: 'rgba(245,167,25,.14)', color: '#92400E', border: 'rgba(245,167,25,.28)', Icon: Wifi },
-    updating: { label: 'Actualizando', title: 'Actualizando información', bg: 'rgba(41,112,75,.12)', color: '#1f7a4d', border: 'rgba(41,112,75,.25)', Icon: Wifi },
-    ok: { label: 'Conectado', title: 'Conexión activa', bg: 'rgba(41,112,75,.12)', color: '#1f7a4d', border: 'rgba(41,112,75,.25)', Icon: Wifi },
+    updating: { label: 'Actualizando', title: 'Actualizando información', bg: 'rgba(41,112,75,.12)', color: '#17633d', border: 'rgba(41,112,75,.25)', Icon: Wifi },
+    ok: { label: 'Conectado', title: 'Conexión activa', bg: 'rgba(41,112,75,.12)', color: '#17633d', border: 'rgba(41,112,75,.25)', Icon: Wifi },
     connecting: { label: 'Conectando', title: 'Comprobando conexión', bg: 'rgba(102,88,75,.12)', color: '#66584B', border: 'rgba(102,88,75,.25)', Icon: Wifi },
   }[connectionState]
 

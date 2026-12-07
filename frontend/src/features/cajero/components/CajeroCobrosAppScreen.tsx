@@ -70,7 +70,7 @@ export default function CajeroCobrosAppScreen() {
                     <tbody>
                       {(porCobrar.data ?? []).map((p) => (
                         <tr key={p.pedidoClienteId}>
-                          <td style={{ fontWeight: 800, color: '#D60865' }}>#{codigoCorto(p.codigo)}</td>
+                          <td style={{ fontWeight: 800, color: '#B0064F' }}>#{codigoCorto(p.codigo)}</td>
                           <td>{p.clienteNombre ?? '—'}</td>
                           <td style={{ color: '#66584B' }}>{etiquetaEntrega(p.metodoEntrega)}</td>
                           <td>{p.metodoPago === 'TRANSFERENCIA' ? 'Transferencia' : 'Efectivo'}</td>
@@ -140,7 +140,7 @@ function FilaRendicion({ cobro, puedeRecibir }: { cobro: CobroPorRendir; puedeRe
 
   return (
     <tr>
-      <td style={{ fontWeight: 800, color: '#D60865' }}>#{codigoCorto(cobro.codigo) || cobro.pedidoClienteId}</td>
+      <td style={{ fontWeight: 800, color: '#B0064F' }}>#{codigoCorto(cobro.codigo) || cobro.pedidoClienteId}</td>
       <td style={{ fontWeight: 700 }}>{fmt(cobro.monto)}</td>
       <td style={{ fontSize: 13, color: '#66584B' }}>{cobro.cobradoAt ? format(new Date(cobro.cobradoAt), 'dd/MM HH:mm', { locale: es }) : '—'}</td>
       <td>

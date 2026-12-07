@@ -163,7 +163,7 @@ function PedidosTab({ q, rows }: { q: { isLoading: boolean; isError: boolean; re
   if (rows.length === 0) return <CashierEmptyState title="No hay pedidos en el período seleccionado" description="Ajusta los filtros para consultar otro período." />
   return (
     <div className="table-scroll"><table className="c-table"><thead><tr><th>Código</th><th>Fecha</th><th>Mesa</th><th>Estado</th><th>Total</th></tr></thead><tbody>
-      {rows.map((p) => <tr key={p.codigo}><td style={{ fontWeight: 800, color: '#D60865' }}>#{codigoCorto(p.codigo)}</td><td style={{ color: '#66584B' }}>{p.createdAt ? format(new Date(p.createdAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td><td>{p.mesaId ?? '—'}</td><td>{p.estado}</td><td style={{ fontWeight: 800 }}>{fmt(p.total)}</td></tr>)}
+      {rows.map((p) => <tr key={p.codigo}><td style={{ fontWeight: 800, color: '#B0064F' }}>#{codigoCorto(p.codigo)}</td><td style={{ color: '#66584B' }}>{p.createdAt ? format(new Date(p.createdAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td><td>{p.mesaId ?? '—'}</td><td>{p.estado}</td><td style={{ fontWeight: 800 }}>{fmt(p.total)}</td></tr>)}
     </tbody></table></div>
   )
 }
@@ -177,7 +177,7 @@ function ComandasTab({ q, rows, puedeReimprimir, onReimprimir, reimprimiendoId }
       {rows.map((c) => (
         <tr key={c.id}>
           <td style={{ fontWeight: 800 }}>#{c.numeroComanda}</td>
-          <td style={{ color: '#D60865', fontWeight: 700 }}>{c.pedidoCodigo}</td>
+          <td style={{ color: '#B0064F', fontWeight: 700 }}>{c.pedidoCodigo}</td>
           <td style={{ color: '#66584B' }}>{etiquetaOrigen(c)}</td>
           <td>{c.estado}</td>
           <td style={{ color: c.impresion === 'FALLIDO' ? '#B83232' : c.impresion === 'PENDIENTE' ? '#92400E' : '#66584B' }}>{c.impresion ?? '—'}</td>

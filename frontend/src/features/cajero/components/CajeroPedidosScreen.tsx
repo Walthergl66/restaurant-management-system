@@ -21,7 +21,7 @@ const ESTADOS: (EstadoPedido | 'TODOS')[] = ['TODOS', 'BORRADOR', 'CONFIRMADO', 
 function canalLabel(p: { canal?: string | null; mesaId?: number | null }) {
   if (p.canal === 'DOMICILIO' || p.canal === 'DELIVERY') return { label: 'Domicilio', color: '#205DA2', bg: 'rgba(32,93,162,.12)' }
   if (p.canal === 'RETIRO' || p.canal === 'PARA_LLEVAR') return { label: 'Retiro', color: '#7542AA', bg: 'rgba(117,66,170,.12)' }
-  return { label: p.mesaId != null ? 'Salón' : 'Salón', color: '#B45309', bg: 'rgba(245,167,25,.16)' }
+  return { label: p.mesaId != null ? 'Salón' : 'Salón', color: '#92400E', bg: 'rgba(245,167,25,.16)' }
 }
 
 export default function CajeroPedidosScreen() {
@@ -101,7 +101,7 @@ export default function CajeroPedidosScreen() {
                     const canal = canalLabel(p)
                     return (
                       <tr key={p.codigo}>
-                        <td style={{ fontWeight: 800, color: '#D60865' }}>#{codigoCorto(p.codigo)}</td>
+                        <td style={{ fontWeight: 800, color: '#B0064F' }}>#{codigoCorto(p.codigo)}</td>
                         <td><span className="c-badge" style={{ background: canal.bg, color: canal.color }}>{canal.label}</span></td>
                         <td style={{ color: '#66584B' }}>{p.mesaId != null ? etiquetaMesa(p.mesaId, mesas) : '—'}</td>
                         <td style={{ color: '#66584B' }}>{p.lineas?.length ?? 0}</td>

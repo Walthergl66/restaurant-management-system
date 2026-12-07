@@ -57,7 +57,7 @@ export default function EstadosRepartoPanel() {
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 800 }}>Estados de reparto</h2>
+      <h2 className="section-title">Estados de reparto</h2>
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {FILTROS.map(e => (
