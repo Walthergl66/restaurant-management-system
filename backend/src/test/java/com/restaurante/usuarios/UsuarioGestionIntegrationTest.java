@@ -96,7 +96,8 @@ class UsuarioGestionIntegrationTest extends AbstractIntegrationTest {
                         .content("""
                                 {"username":"%s","password":"clave123"}
                                 """.formatted(username)))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("urn:problem:restaurante:cuenta-inactiva"));
 
         mockMvc.perform(patch("/api/v1/usuarios/{id}/estado", id)
                         .header("Authorization", "Bearer " + adminToken)

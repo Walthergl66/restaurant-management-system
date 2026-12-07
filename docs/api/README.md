@@ -17,6 +17,8 @@ Base URL: `http://localhost:8080/api/v1` (prod) o `http://localhost:8080` (dev, 
 
 Header: `Authorization: Bearer <accessToken>`.
 
+Errores de `POST /api/v1/auth/login`: `401 no-autenticado` ("Usuario o contraseña incorrectos") tanto si el usuario no existe como si la contraseña no coincide, para no revelar qué cuentas existen; `403 cuenta-inactiva` si la contraseña es correcta pero la cuenta está desactivada; `403 correo-no-verificado` si falta verificar el correo; `400 validacion` si faltan campos.
+
 Rate limit: `POST /login`, `/refresh`, `/solicitar-recuperacion` y `/restablecer-password` → 5/min por IP (429 `urn:problem:restaurante:rate-limit`), deshabilitado en `test`.
 
 ## Módulos

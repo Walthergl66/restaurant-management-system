@@ -4,6 +4,7 @@ import com.restaurante.shared.domain.exception.BusinessRuleException;
 import com.restaurante.shared.domain.exception.CoberturaDomicilioException;
 import com.restaurante.shared.domain.exception.ConflictException;
 import com.restaurante.shared.domain.exception.DomainException;
+import com.restaurante.shared.domain.exception.CuentaInactivaException;
 import com.restaurante.shared.domain.exception.EmailNoVerificadoException;
 import com.restaurante.shared.domain.exception.NotFoundException;
 import com.restaurante.shared.domain.exception.UnauthorizedException;
@@ -69,6 +70,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(EmailNoVerificadoException.class)
     public ResponseEntity<ProblemDetail> handleEmailNoVerificado(EmailNoVerificadoException ex, HttpServletRequest request) {
         return build(HttpStatus.FORBIDDEN, "correo-no-verificado", ex.getMessage(), request, null);
+    }
+
+    @ExceptionHandler(CuentaInactivaException.class)
+    public ResponseEntity<ProblemDetail> handleCuentaInactiva(CuentaInactivaException ex, HttpServletRequest request) {
+        return build(HttpStatus.FORBIDDEN, "cuenta-inactiva", ex.getMessage(), request, null);
     }
 
     @ExceptionHandler(DomainException.class)
