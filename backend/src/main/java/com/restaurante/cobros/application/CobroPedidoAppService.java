@@ -175,18 +175,21 @@ public class CobroPedidoAppService implements EstadoCobroPedido, CobrosPedidoApp
         if (cobros.findByPedidoClienteId(pedidoClienteId).isPresent()) {
             return;
         }
+        CobroPedidoApp cobro;
         try {
-            CobroPedidoApp cobro = cobros.saveAndFlush(CobroPedidoApp.contraEntrega(
+            cobro = cobros.saveAndFlush(CobroPedidoApp.contraEntrega(
                     pedidoClienteId, Money.of(pedido.total()), repartidorId, repartidorUsername));
-            clientes.marcarCobrado(pedidoClienteId);
-            auditar("COBRO_CONTRA_ENTREGA", cobro, Map.of("codigo", pedido.codigo(), "monto", pedido.total().toPlainString(),
-                    "repartidor", repartidorUsername));
         } catch (DataIntegrityViolationException e) {
             // Idempotencia ante carrera: si ya existe cobro para el pedido, no duplicar ni fallar.
             if (cobros.findByPedidoClienteId(pedidoClienteId).isEmpty()) {
                 throw e;
             }
+            return;
         }
+        // Fuera del try: un fallo al completar el pedido o guardar su venta no se confunde con la carrera.
+        clientes.marcarCobrado(pedidoClienteId);
+        auditar("COBRO_CONTRA_ENTREGA", cobro, Map.of("codigo", pedido.codigo(), "monto", pedido.total().toPlainString(),
+                "repartidor", repartidorUsername));
     }
 
     @Override
