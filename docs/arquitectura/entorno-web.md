@@ -48,7 +48,7 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 - Renderiza `Sidebar`, `TopBar` y contenido principal.
 - Sidebar colapsable/responsive; TopBar con marca, subtítulo por ruta, menú de cuenta y logout.
 - El TopBar y los shells comparten el arte cuadrado aprobado `frontend/public/estacion-burger-identidad.png`.
-- La TopBar sigue la dirección de desplazamiento del contenido principal: se oculta al bajar y reaparece al subir o cerca del inicio. Al abrir la navegación móvil permanece visible; cuando está oculta queda inerte. El panel lateral y su fondo se ajustan al espacio disponible y las transiciones respetan `prefers-reduced-motion`.
+- La TopBar sigue la dirección de desplazamiento del contenido principal: se oculta al acumular 12 px de desplazamiento hacia abajo y reaparece al acumular 12 px hacia arriba o cerca del inicio. Al ocultarla, reajusta la referencia tras cambios de altura del viewport para evitar que la expansión del área de scroll revierta el estado y cause parpadeo. Al abrir la navegación móvil permanece visible; cuando está oculta queda inerte. El panel lateral y su fondo se ajustan al espacio disponible y las transiciones respetan `prefers-reduced-motion`.
 
 **Navegación administrativa** (`Sidebar.tsx`):
 - Operación: Resumen, Pedidos, Comandas, Mesas, Entregas.
@@ -69,7 +69,7 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 
 ### 3.4 Identidad visual
 
-- El logo transparente aprobado `frontend/public/estacion-burger-identidad.png` unifica el acceso web, el TopBar administrativo, los shells de caja y cocina, el `Logo` compartido de carga de sesión y el favicon.
+- El logo transparente aprobado `frontend/public/estacion-burger-identidad.png` unifica el acceso web, el TopBar administrativo, los shells de caja y cocina y el favicon.
 - Panel administrativo: shell oscuro/carbón, acentos ámbar/magenta, superficies de trabajo crema.
 - Cocina KDS: estética gastronómica cálida (crema/papel + carbón), acentos ámbar y detalles magenta discretos, tarjetas tipo ticket/comanda, pizarra operativa, tipografía manuscrita solo en encabezados, cantidades/tiempos/observaciones en tipografía legible. No usa apariencia de dashboard financiero ni gráficas comerciales.
 - Login: escritorio con panel de marca y formulario crema; móvil usa el mismo logo en una composición compacta. El arte es un logo transparente aislado; el diseño, los fondos y el formulario conservan la composición existente.
@@ -92,7 +92,7 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 - `AuthGuard` inicializa/sincroniza sesión, redirige anónimos a `/login?next=<ruta actual>`, muestra estados de comprobación/error y bloquea rutas no autorizadas por canal/rol/permiso usando `puedeAccederRuta`.
 - Si `/auth/me` o la renovación de sesión responde **401**, el estado local y los datos privados en caché se limpian. Tras volver a iniciar sesión, se restaura la ruta solicitada solo si es local y sigue autorizada; en otro caso se usa la ruta inicial del rol.
 - Los errores temporales de red o límite de consultas conservan el estado de reintento, con acciones para volver a comprobar la sesión o iniciar sesión manualmente.
-- Durante la comprobación de sesión en `AuthGuard` o al resolver una sesión ya activa en el login, `SessionLoading` muestra un overlay centrado con el logo, una hamburguesa que se ensambla por capas y el mensaje “Preparando tu espacio…”. Con `prefers-reduced-motion` la composición queda estática.
+- Durante la comprobación de sesión en `AuthGuard` o al resolver una sesión ya activa en el login, `SessionLoading` muestra un overlay centrado con una hamburguesa que se ensambla por capas, el mensaje “Preparando tu espacio…” y una barra de progreso; no muestra el logo. Con `prefers-reduced-motion` la animación queda estática.
 - `session.ts` maneja sesión en navegador, refresh, coordinación entre pestañas y revocación.
 - `client.ts` agrega bearer token, reintenta 401 con refresh una vez y cancela respuestas obsoletas.
 - Cambios de rol/permisos/estado desde administración invalidan sesiones anteriores (versión de sesión en JWT + revocación de refresh tokens). El usuario debe iniciar sesión nuevamente; el acceso se recalcula por rol vigente y permisos efectivos, no por canal de registro.

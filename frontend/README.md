@@ -199,9 +199,10 @@ que indica contactar a un administrador y mensajes en línea para campos incompl
 o errores de autenticación. Los campos y botones muestran foco de teclado; los controles
 de contraseña y recuperación tienen áreas táctiles amplias.
 Mientras se comprueba la sesión, tanto en rutas protegidas como al abrir el login con
-una sesión activa, aparece una pantalla centrada con el logo Estación Burger, capas de
-hamburguesa que se ensamblan y el texto “Preparando tu espacio…”. Cuando el sistema
-solicita movimiento reducido, la animación se presenta de forma estática.
+una sesión activa, aparece una pantalla centrada con capas de hamburguesa que se
+ensamblan, el texto “Preparando tu espacio…” y una barra de progreso. El overlay no
+muestra el logo. Cuando el sistema solicita movimiento reducido, la animación se
+presenta de forma estática.
 
 **Quién puede entrar.** La web permite `ADMIN`, `CAJERO` y `COCINA`. `ADMIN` y `CAJERO` usan el panel administrativo; `COCINA` entra a `/cocina` (KDS). Una cuenta de mesero, repartidor o cliente que inicia sesión recibe el aviso "Esta cuenta usa la aplicación móvil. Ingresa desde la app." y su sesión se revoca; si ya tenía una sesión abierta, se cierra al cargar la web y se avisa en el login. Es un candado de interfaz con política centralizada en `shared/lib/rbac.ts` y `features/auth/acceso.ts`; la API sigue validando los permisos de cada operación *(pendiente: bloqueo por canal también en backend)*.
 
