@@ -17,7 +17,7 @@ import { BarChart, Bar, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 
 import { fmt, ESTADO_PEDIDO } from '@/shared/lib/utils'
 import { origenPedido, rutaPedido } from '@/features/pedidos'
 import { useMesas } from '@/features/mesas'
-import { useReporte, useReporteSemana, useVentasHoy, useVentasAyer, usePedidos, useCaja } from '../hooks'
+import { useReporte, useVentasSemana, useVentasHoy, useVentasAyer, usePedidos, useCaja } from '../hooks'
 import QueryBoundary from '@/shared/ui/QueryBoundary'
 import styles from './VentasDashboard.module.css'
 
@@ -30,7 +30,7 @@ function etiquetaDia(fecha: string): string {
 
 export default function VentasDashboard() {
   const reporteQuery = useReporte()
-  const semanaQuery = useReporteSemana()
+  const semanaQuery = useVentasSemana()
   const ventasHoyQuery = useVentasHoy()
   const ventasAyerQuery = useVentasAyer()
   const pedidosQuery = usePedidos()
@@ -43,8 +43,9 @@ export default function VentasDashboard() {
   const { data: pedidos = [], isLoading: loadP } = pedidosQuery
   const { data: caja, isLoading: loadCaja } = cajaQuery
 
-  const porDia = semana?.porDia ?? []
+  const porDia = semana ?? []
   const maxMonto = porDia.reduce((max, d) => Math.max(max, d.total), 0)
+  const hayVentasSemana = maxMonto > 0
   const chartData = porDia.map(d => ({
     fecha: etiquetaDia(d.fecha),
     monto: d.total,
@@ -114,7 +115,7 @@ export default function VentasDashboard() {
         </QueryBoundary>
       </section>
 
-      <QueryBoundary queries={[ventasHoyQuery, ventasAyerQuery]} label="las ventas de hoy y de ayer">
+      <QueryBoundary queries={[ventasHoyQuery, ventasAyerQuery, reporteQuery]} label="las ventas de hoy y de ayer y los métodos de pago">
         <section className={styles.metrics} aria-label="Ventas del día">
           <div><Coins aria-hidden="true" /><span>Ventas de hoy</span><strong>{loadHoy ? '…' : fmt(ventasHoy?.total ?? 0)}</strong></div>
           <div><CalendarClock aria-hidden="true" /><span>Ayer</span><strong>{loadAyer ? '…' : fmt(ventasAyer?.total ?? 0)}</strong></div>
@@ -130,7 +131,7 @@ export default function VentasDashboard() {
             <div className={styles.panelHeader}><h2>Ventas de los últimos 7 días</h2></div>
             {loadSemana
               ? <p className={styles.empty}>Cargando…</p>
-              : chartData.length === 0
+              : !hayVentasSemana
                 ? <div className={styles.emptyState}>
                     <BarChart3 size={64} />
                     <strong>Aún no hay ventas registradas</strong>

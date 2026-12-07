@@ -27,6 +27,13 @@ export default function ReportesScreen() {
 
   const ticketPromedio = rep && rep.numeroVentas > 0 ? rep.total / rep.numeroVentas : 0
 
+  // Al cambiar el rango se cierra el día elegido: podría quedar fuera del nuevo rango.
+  const cambiarRango = (nuevoDesde: string, nuevoHasta: string) => {
+    setDesde(nuevoDesde)
+    setHasta(nuevoHasta)
+    setDiaSel(null)
+  }
+
   const RANGOS = [{ label:'Hoy',d:0 },{ label:'7 días',d:6 },{ label:'30 días',d:29 }]
 
   return (
@@ -37,7 +44,7 @@ export default function ReportesScreen() {
           {RANGOS.map(({ label, d }) => (
             <button
               key={label}
-              onClick={() => { setDesde(format(subDays(today,d),'yyyy-MM-dd')); setHasta(format(today,'yyyy-MM-dd')) }}
+              onClick={() => cambiarRango(format(subDays(today,d),'yyyy-MM-dd'), format(today,'yyyy-MM-dd'))}
               style={{ padding:'7px 14px', borderRadius:10, fontSize:12, fontWeight:600, cursor:'pointer', border:'none',
                 background: desde===format(subDays(today,d),'yyyy-MM-dd') && hasta===format(today,'yyyy-MM-dd') ? 'var(--yellow)' : 'var(--surface)',
                 color:      desde===format(subDays(today,d),'yyyy-MM-dd') && hasta===format(today,'yyyy-MM-dd') ? '#000' : 'var(--muted)',
@@ -45,9 +52,9 @@ export default function ReportesScreen() {
               }}
             >{label}</button>
           ))}
-          <input type="date" value={desde} onChange={e => setDesde(e.target.value)} className="input" style={{ width:140, padding:'7px 10px', fontSize:12 }}/>
+          <input type="date" value={desde} onChange={e => cambiarRango(e.target.value, hasta)} className="input" style={{ width:140, padding:'7px 10px', fontSize:12 }}/>
           <span className="section-hint">a</span>
-          <input type="date" value={hasta} onChange={e => setHasta(e.target.value)} className="input" style={{ width:140, padding:'7px 10px', fontSize:12 }}/>
+          <input type="date" value={hasta} onChange={e => cambiarRango(desde, e.target.value)} className="input" style={{ width:140, padding:'7px 10px', fontSize:12 }}/>
         </div>
       </div>
 

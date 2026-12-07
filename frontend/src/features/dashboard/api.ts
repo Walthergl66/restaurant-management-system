@@ -48,11 +48,17 @@ export async function obtenerVentasAyer(): Promise<VentaDia> {
   return ventaDelDia(fechaLocal(ayer))
 }
 
-export async function obtenerReporteSemana(): Promise<ReporteVentas> {
-  const hasta = new Date()
-  const desde = new Date()
-  desde.setDate(desde.getDate() - 6)
-  return reporteEnRango(fechaLocal(desde), fechaLocal(hasta))
+/** Ventas completadas de los últimos 7 días (hoy incluido); un día sin ventas vale 0. */
+export async function obtenerVentasSemana(): Promise<VentaDia[]> {
+  const dias: string[] = []
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date()
+    d.setDate(d.getDate() - i)
+    dias.push(fechaLocal(d))
+  }
+  const filas = await listarVentasDias(dias[0], dias[dias.length - 1])
+  return dias.map(dia => filas.find(f => f.fecha === dia)
+    ?? { fecha: dia, total: 0, totalMesa: 0, totalApp: 0, numeroPedidos: 0 })
 }
 
 export async function listarPedidosRecientes(): Promise<PedidoMonitor[]> {

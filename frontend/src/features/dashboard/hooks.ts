@@ -6,7 +6,7 @@ import type { CajaResponse } from '@/features/caja'
 import {
   obtenerReporteHoy,
   obtenerReporteAyer,
-  obtenerReporteSemana,
+  obtenerVentasSemana,
   obtenerVentasHoy,
   obtenerVentasAyer,
   listarPedidosRecientes,
@@ -45,10 +45,10 @@ export function useVentasAyer() {
   })
 }
 
-export function useReporteSemana() {
-  return useQuery<ReporteVentas>({
-    queryKey: ['reporte', 'semana'],
-    queryFn: obtenerReporteSemana,
+export function useVentasSemana() {
+  return useQuery<VentaDia[]>({
+    queryKey: ['ventas', 'semana'],
+    queryFn: obtenerVentasSemana,
     refetchInterval: 60_000,
   })
 }
