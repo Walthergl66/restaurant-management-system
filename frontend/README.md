@@ -126,6 +126,9 @@ navegación lateral.
 
 El encabezado del área autenticada abarca el ancho de la ventana e integra el logo,
 la marca tipográfica “Kitchen pass”, el contexto de la ruta activa y el menú de cuenta.
+El arte cuadrado aprobado de `public/estacion-burger-identidad.png` es el logo común
+del encabezado, el acceso, los shells de caja y cocina y la animación de comprobación
+de sesión; también genera el favicon.
 El subtítulo muestra “Resumen operativo” en `/dashboard`, “Detalle del pedido” en
 `/pedidos/[codigo]` y el nombre de la sección en las demás rutas autenticadas. Debajo,
 la navegación lateral
@@ -183,10 +186,11 @@ horizontal dentro de su contenedor cuando el ancho disponible no basta.
 ### Acceso web
 
 La pantalla de acceso acepta correo o nombre de usuario y contraseña. En escritorio
-presenta una composición dividida: un fondo fotográfico del pase (`public/login-brand-background.png`)
-con el logo superpuesto como elemento independiente, junto a un formulario en tono crema con título manuscrito, campos claros y acción ámbar. En pantallas de hasta 680 px oculta la
-fotografía y muestra el formulario compacto con el logo; hasta 380 px reduce los
-márgenes. El acceso incluye control para mostrar u ocultar la contraseña, recuperación
+presenta una composición dividida: el arte cuadrado de Estación Burger sobre un panel
+carbón, junto a un formulario en tono crema con título manuscrito, campos claros y
+acción ámbar. Se retiró el fondo fotográfico anterior para mantener una sola identidad.
+En pantallas de hasta 680 px muestra el formulario compacto con el mismo arte; hasta
+380 px reduce los márgenes. El acceso incluye control para mostrar u ocultar la contraseña, recuperación
 que indica contactar a un administrador y mensajes en línea para campos incompletos
 o errores de autenticación. Los campos y botones muestran foco de teclado; los controles
 de contraseña y recuperación tienen áreas táctiles amplias.
