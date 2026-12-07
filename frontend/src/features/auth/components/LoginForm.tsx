@@ -5,10 +5,25 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { useAuthStore } from '../store'
 import { SoloMovilError } from '../acceso'
-import { resolverRutaInicial } from '@/shared/lib/rbac'
+import { puedeAccederRuta, resolverRutaInicial } from '@/shared/lib/rbac'
 import { errMsg } from '@/shared/lib/utils'
 import toast from 'react-hot-toast'
 import { Eye, EyeOff, UserRound, LockKeyhole } from 'lucide-react'
+import type { UserInfo } from '../types'
+
+function destinoTrasLogin(user: UserInfo | null) {
+  const destinoInicial = resolverRutaInicial(user)
+  if (typeof window === 'undefined') return destinoInicial
+
+  const solicitado = new URLSearchParams(window.location.search).get('next')
+  if (!solicitado || !solicitado.startsWith('/') || solicitado.startsWith('//') || solicitado.includes('\\')) {
+    return destinoInicial
+  }
+
+  const destino = new URL(solicitado, window.location.origin)
+  if (destino.origin !== window.location.origin || !puedeAccederRuta(user, destino.pathname)) return destinoInicial
+  return `${destino.pathname}${destino.search}${destino.hash}`
+}
 
 export default function LoginForm() {
   const router = useRouter()
@@ -23,7 +38,7 @@ export default function LoginForm() {
 
   useEffect(() => {
     if (status === 'authenticated' && user) {
-      router.replace(resolverRutaInicial(user))
+      router.replace(destinoTrasLogin(user))
     }
   }, [status, user, router])
 
@@ -35,7 +50,7 @@ export default function LoginForm() {
     try {
       await login(username, password)
       toast.success('Bienvenido')
-      router.push(resolverRutaInicial(useAuthStore.getState().user))
+      router.replace(destinoTrasLogin(useAuthStore.getState().user))
     } catch (err: unknown) {
       if (err instanceof SoloMovilError) {
         setError(err.message)
