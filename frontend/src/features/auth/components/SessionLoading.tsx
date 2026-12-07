@@ -1,14 +1,11 @@
 'use client'
 
-import Logo from '@/shared/ui/Logo'
 import styles from './SessionLoading.module.css'
 
 export default function SessionLoading() {
   return (
     <div className={styles.screen}>
       <div className={styles.content} role="status" aria-live="polite" aria-label="Comprobando tu sesión">
-        <Logo size={118} />
-
         <div className={styles.burger} aria-hidden="true">
           <span className={`${styles.steam} ${styles.steamOne}`} />
           <span className={`${styles.steam} ${styles.steamTwo}`} />
