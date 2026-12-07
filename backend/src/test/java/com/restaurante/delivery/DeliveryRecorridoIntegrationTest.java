@@ -258,12 +258,13 @@ class DeliveryRecorridoIntegrationTest extends AbstractIntegracionApi {
                                 {"asignacionIds":[%d,%d],"criterio":"DURACION"}
                                 """.formatted(a1, a2)))
                 .andExpect(status().isOk())
-                // El geocoding simulado devuelve (-0.19, -78.48) para cada destino.
-                .andExpect(jsonPath("$.paradas[0].lat").value(-0.19))
-                .andExpect(jsonPath("$.paradas[0].lng").value(-78.48))
-                .andExpect(jsonPath("$.paradas[1].lat").value(-0.19))
-                .andExpect(jsonPath("$.paradas[1].lng").value(-78.48))
-                // Origen = el configurado en application-test.yml.
+                // Cada parada usa las coordenadas guardadas en la dirección del
+                // pedido (el marcador que confirmó el cliente), sin regeocodificar.
+                .andExpect(jsonPath("$.paradas[0].lat").value(-0.160653))
+                .andExpect(jsonPath("$.paradas[0].lng").value(-78.467834))
+                .andExpect(jsonPath("$.paradas[1].lat").value(-0.160653))
+                .andExpect(jsonPath("$.paradas[1].lng").value(-78.467834))
+                // Origen = el fijado por el test para el restaurante.
                 .andExpect(jsonPath("$.origenLat").value(-0.180653))
                 .andExpect(jsonPath("$.origenLng").value(-78.467834));
     }
@@ -292,12 +293,13 @@ class DeliveryRecorridoIntegrationTest extends AbstractIntegracionApi {
                 new java.math.BigDecimal("-0.180653").compareTo(recorrido.path("origenLat").decimalValue()));
         org.junit.jupiter.api.Assertions.assertEquals(0,
                 new java.math.BigDecimal("-78.467834").compareTo(recorrido.path("origenLng").decimalValue()));
-        // Coordenadas de la parada tomadas del geocoding simulado.
+        // Coordenadas de la parada: las guardadas en la dirección del pedido
+        // (marcador confirmado por el cliente), sin volver a geocodificar.
         JsonNode parada = recorrido.path("paradas").get(0);
         org.junit.jupiter.api.Assertions.assertEquals(0,
-                new java.math.BigDecimal("-0.19").compareTo(parada.path("lat").decimalValue()));
+                new java.math.BigDecimal("-0.160653").compareTo(parada.path("lat").decimalValue()));
         org.junit.jupiter.api.Assertions.assertEquals(0,
-                new java.math.BigDecimal("-78.48").compareTo(parada.path("lng").decimalValue()));
+                new java.math.BigDecimal("-78.467834").compareTo(parada.path("lng").decimalValue()));
     }
 
     @Test
