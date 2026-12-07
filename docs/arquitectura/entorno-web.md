@@ -81,12 +81,15 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
   - `ADMIN` → `/dashboard` (o ruta autorizada disponible).
   - `CAJERO` → `/caja` (o ruta operativa autorizada).
   - `COCINA` → `/cocina`.
+- Si la URL de login incluye `next`, lo usa solo si es una ruta local y `puedeAccederRuta` autoriza ese destino para el usuario; si no, usa la ruta inicial por rol.
 - Roles no web (`MESERO`, `DELIVERY`, `CLIENTE`) reciben mensaje de canal móvil y la sesión se revoca.
-- Si ya hay sesión autenticada en `/login`, se redirige a la ruta inicial.
+- Si ya hay sesión autenticada en `/login`, se redirige a `next` si es local y está autorizada, o a la ruta inicial.
 
 ### 4.2 Sesión y guardas
 
-- `AuthGuard` inicializa/sincroniza sesión, redirige anónimos a `/login`, muestra estados de comprobación/error, y bloquea rutas no autorizadas por canal/rol/permiso usando `puedeAccederRuta`.
+- `AuthGuard` inicializa/sincroniza sesión, redirige anónimos a `/login?next=<ruta actual>`, muestra estados de comprobación/error y bloquea rutas no autorizadas por canal/rol/permiso usando `puedeAccederRuta`.
+- Si `/auth/me` o la renovación de sesión responde **401**, el estado local y los datos privados en caché se limpian. Tras volver a iniciar sesión, se restaura la ruta solicitada solo si es local y sigue autorizada; en otro caso se usa la ruta inicial del rol.
+- Los errores temporales de red o límite de consultas conservan el estado de reintento, con acciones para volver a comprobar la sesión o iniciar sesión manualmente.
 - `session.ts` maneja sesión en navegador, refresh, coordinación entre pestañas y revocación.
 - `client.ts` agrega bearer token, reintenta 401 con refresh una vez y cancela respuestas obsoletas.
 - Cambios de rol/permisos/estado desde administración invalidan sesiones anteriores (versión de sesión en JWT + revocación de refresh tokens). El usuario debe iniciar sesión nuevamente; el acceso se recalcula por rol vigente y permisos efectivos, no por canal de registro.
@@ -157,9 +160,10 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 ### 7.1 Acceso
 
 1. Usuario entra a `/login`.
-2. Credenciales válidas + rol web habilitado → redirección a ruta inicial por rol.
+2. Credenciales válidas + rol web habilitado → ruta `next` local y autorizada, si existe; de lo contrario, ruta inicial por rol.
 3. Rol no web → mensaje y revocación de sesión.
-4. Sesión activa en `/login` → redirección a ruta inicial.
+4. Sesión activa en `/login` → ruta `next` autorizada, si existe, o ruta inicial por rol.
+5. Sesión caducada o revocada → se limpia localmente y se vuelve a `/login?next=<ruta actual>`; tras autenticar, solo se recupera el destino si es local y el usuario tiene permiso.
 
 ### 7.2 Cocina
 
