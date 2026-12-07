@@ -86,7 +86,7 @@ export default function LoginForm() {
       <div
         className="login-brand-panel"
         style={{
-          background: 'linear-gradient(180deg, rgba(10,10,10,.1), rgba(10,10,10,.24)), url("/login-counter.png") center / cover',
+          background: '#171412',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -98,10 +98,10 @@ export default function LoginForm() {
       >
         <div className="login-brand-lockup" style={{ width:400, maxWidth:'100%', position:'relative' }}>
           <Image
-            src="/login-logo-propuesta.png"
+            src="/estacion-burger-identidad.png"
             alt="Estación Burger"
-            width={1678}
-            height={937}
+            width={512}
+            height={512}
             className="login-logo"
             style={{ width:'100%', height:'auto', display:'block' }}
             priority
@@ -133,10 +133,10 @@ export default function LoginForm() {
         <div style={{ display:'flex', justifyContent:'center', margin:'0 0 12px' }} className="login-mobile-logo">
           <div style={{ width:320, maxWidth:'100%' }}>
             <Image
-              src="/Estacion-Burger-Logo.png"
+              src="/estacion-burger-identidad.png"
               alt="Estación Burger"
-              width={1678}
-              height={937}
+              width={512}
+              height={512}
               style={{ width:'100%', height:'auto', display:'block' }}
               priority
             />
