@@ -10,6 +10,7 @@ import { errMsg } from '@/shared/lib/utils'
 import toast from 'react-hot-toast'
 import { Eye, EyeOff, UserRound, LockKeyhole } from 'lucide-react'
 import type { UserInfo } from '../types'
+import SessionLoading from './SessionLoading'
 
 function destinoTrasLogin(user: UserInfo | null) {
   const destinoInicial = resolverRutaInicial(user)
@@ -64,7 +65,7 @@ export default function LoginForm() {
   }
 
   if (status === 'unknown' || status === 'checking' || (status === 'authenticated' && user)) {
-    return <div role="status" style={{ padding: 32, color: 'var(--muted)' }}>Comprobando sesión…</div>
+    return <SessionLoading />
   }
 
   return (
