@@ -37,7 +37,7 @@ Rate limit: `POST /login`, `/refresh`, `/solicitar-recuperacion` y `/restablecer
 | pagos/facturación/caja | `/api/v1/cuentas/{id}/cobros`, `/api/v1/cajas` | `pagos:cobrar`, `facturacion:emitir`, `caja:apertura/movimientos/cierre` |
 | finanzas/reportes/auditoria | `/api/v1/finanzas`, `/api/v1/reportes`, `/api/v1/auditoria` | `finanzas:ver`, `reportes:ver`, `auditoria:ver` |
 | menú público | `GET /api/v1/menu` (sin auth, QR) | — |
-| salud | `GET /actuator/health` | — |
+| salud | `GET /api/health` (vida), `GET /api/ready` (PostgreSQL: 200/503), `GET /actuator/health` | — |
 | docs | `GET /v3/api-docs`, `GET /swagger-ui.html` | — |
 
 ### Mesas y zonas

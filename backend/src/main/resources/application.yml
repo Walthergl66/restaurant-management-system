@@ -51,6 +51,12 @@ spring:
     problemdetails:
       enabled: true
 
+logging:
+  pattern:
+    # Cada línea lleva el identificador de correlación de la petición
+    # (X-Correlation-ID, ver CorrelationIdFilter); vacío fuera de una petición.
+    correlation: "[cid=%X{correlationId:-}] "
+
 server:
   port: ${SERVER_PORT:8080}
   error:
@@ -82,6 +88,12 @@ management:
       show-details: never
 
 app:
+  # Identifica la réplica en /api/health, /api/ready y en los logs, para saber
+  # qué instancia respondió detrás de un balanceador. Por defecto, el hostname.
+  instance-id: ${INSTANCE_ID:${HOSTNAME:local}}
+  salud:
+    # Tiempo máximo de la comprobación de PostgreSQL en /api/ready.
+    ready-timeout-ms: ${READY_TIMEOUT_MS:2000}
   cors:
     # Sin valor por defecto a propósito: una instancia sin perfil no acepta
     # orígenes de navegador (fail-closed). El perfil 'dev' lo abre a '*' y
