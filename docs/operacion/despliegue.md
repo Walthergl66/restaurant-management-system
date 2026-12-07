@@ -82,6 +82,7 @@ se niega a arrancar si faltan las obligatorias (placeholders sin default en
 | `DB_USER` | Usuario de PostgreSQL. |
 | `DB_PASSWORD` | Contraseña de PostgreSQL. |
 | `CORS_ALLOWED_ORIGINS` | Lista separada por comas de orígenes permitidos para navegador, p.ej. `https://app.midominio.com,https://admin.midominio.com`. No usar `*` ni localhost en producción. |
+| `APP_ZONA_HORARIA` | Zona horaria IANA del negocio; define el corte de día en reportes y ventas diarias. Por defecto `America/Guayaquil`. |
 | `BREVO_API_KEY` | Clave de la API transaccional de Brevo (envío de códigos de verificación y recuperación de contraseña). |
 | `BREVO_REMITENTE_EMAIL` | Remitente verificado en la cuenta de Brevo; si no está verificado la API responde 400 y el correo no sale. |
 

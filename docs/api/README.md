@@ -210,6 +210,8 @@ arranque.
   recibido por el cajero, por el monto realmente recibido y en la fecha en que se pagó). El efectivo aún por rendir no
   cuenta, ni tampoco un efectivo recibido en 0 (dinero perdido). En el reporte de ventas cada pedido de la app cobrado cuenta como una venta, y entra en el total, el desglose
   por método y el desglose por día. El desglose **por producto** todavía no incluye los pedidos de la app (pendiente).
+  El desglose **por día** corta el día en la zona horaria del negocio (`app.zona-horaria`, variable `APP_ZONA_HORARIA`,
+  por defecto `America/Guayaquil`), no en UTC.
 
 ### Domicilio en efectivo: cobro contra entrega y rendición al cajero
 

@@ -91,6 +91,8 @@ app:
   # Identifica la réplica en /api/health, /api/ready y en los logs, para saber
   # qué instancia respondió detrás de un balanceador. Por defecto, el hostname.
   instance-id: ${INSTANCE_ID:${HOSTNAME:local}}
+  # Zona horaria del negocio: define el corte de día en reportes y ventas diarias.
+  zona-horaria: ${APP_ZONA_HORARIA:America/Guayaquil}
   salud:
     # Tiempo máximo de la comprobación de PostgreSQL en /api/ready.
     ready-timeout-ms: ${READY_TIMEOUT_MS:2000}
