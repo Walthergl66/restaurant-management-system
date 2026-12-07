@@ -124,10 +124,15 @@ En anchos de hasta 1150 px, las tarjetas operativas y analíticas pasan a una co
 y las métricas se organizan en dos columnas para mantener espacio legible junto a la
 navegación lateral.
 
-El encabezado del área autenticada abarca el ancho de la ventana e integra el logo,
-la marca tipográfica “Kitchen pass”, el contexto de la ruta activa y el menú de cuenta.
+El encabezado del área autenticada son dos tarjetas flotantes separadas del borde y
+entre sí: una contiene solo la hamburguesa del logo (`public/estacion-burger-icono.png`,
+recortada del logo aprobado) y la otra el nombre “Estación Burger” en la marca
+tipográfica, el contexto de la ruta activa y el menú de cuenta. En escritorio, la tarjeta
+del logo mide lo mismo que la barra lateral en el flujo: el riel de 76 px en modo
+automática (también mientras la barra se despliega con el cursor, para que el encabezado
+no se mueva) y el ancho completo al fijarla.
 El logo transparente aprobado de `public/estacion-burger-identidad.png` es el logo común
-del encabezado, el acceso, los shells de caja y cocina y la animación de comprobación
+del acceso, los shells de caja y cocina y la animación de comprobación
 de sesión; también genera el favicon. La app Expo incluye la misma imagen aprobada
 en `mobile/assets/estacion-burger-identidad.png` para sus accesos, encabezados e
 iconografía de aplicación.
@@ -146,7 +151,8 @@ La altura del encabezado usa límites fluidos: en escritorio amplio varía entre
 mide 88 px y en móvil conserva 82 px. El título y los controles de cuenta reducen su
 escala para mantener el encabezado compacto; el logo usa casi toda la altura
 disponible para permanecer reconocible.
-El menú de cuenta ofrece perfil, configuración informativa y cierre de sesión. El
+El menú de cuenta ofrece perfil, configuración y cierre de sesión. En Configuración se
+elige el modo de la barra lateral en escritorio. El
 encabezado y los controles de cuenta están disponibles en todas las rutas autenticadas;
 Escape cierra el menú y devuelve el foco al control que lo abre.
 El encabezado se superpone al contenido: la página comienza debajo de él y se desplaza
@@ -157,11 +163,19 @@ recuperarlo. La navegación lateral acompaña el espacio recuperado. Si se abre 
 navegación móvil, el encabezado permanece visible. Mientras está oculto no acepta
 interacción, y su transición se desactiva cuando el sistema solicita movimiento reducido.
 
-La navegación lateral adapta su presentación al ancho disponible. Por encima de
-900 px inicia plegada como una columna de iconos de 76 px. Al acercar el cursor o
-llevar el foco de teclado sobre la barra, se expande; al alejar el cursor o mover el
-foco fuera, vuelve a plegarse. El control del encabezado también permite alternar
-su estado. Entre 681 y 900 px se muestra directamente la columna compacta. Hasta
+La navegación lateral es una tarjeta flotante separada del encabezado y del borde de la
+ventana; cuando el encabezado se oculta, sube hasta el borde superior. El ítem activo
+lleva una franja naranja. Por encima de 900 px el usuario elige uno de dos modos, que se
+guarda en el navegador (`localStorage`, clave `estacion-burger:sidebar-mode`) y se
+sincroniza entre pestañas:
+
+- **Automática** (predeterminado): columna de iconos de 76 px; al acercar el cursor o
+  llevar el foco de teclado se despliega sobre el contenido sin desplazarlo, y al alejarse
+  vuelve a plegarse.
+- **Fijada**: siempre abierta con etiquetas; el contenido se ajusta a su ancho.
+
+El modo se cambia con el botón “Fijar barra / Soltar barra” al pie de la barra o desde
+Cuenta → Configuración. Entre 681 y 900 px se muestra directamente la columna compacta. Hasta
 680 px la barra queda fuera del área visible y el botón de menú del encabezado abre
 un panel superpuesto con las etiquetas; se cierra al elegir una ruta, tocar el fondo
 oscurecido o pulsar Escape. El panel móvil aparece debajo del encabezado y permite
