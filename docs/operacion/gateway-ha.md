@@ -74,16 +74,16 @@ un monitor consultaba la API cada segundo.
 | Momento | Hora UTC | Qué se observó |
 |---|---|---|
 | Parada del primario | 22:01:26 | Apagado ordenado de Spring en 0,04 s; la réplica deja de existir en el DNS de Docker. |
-| Ventana de error | 22:01:27–22:01:35 | Las peticiones que llegan al gateway reciben **502** tras ≈6 s (`dial tcp: lookup backend-a: i/o timeout`). La web `/login` sigue respondiendo. |
-| Conmutación | 22:01:35,7 | Segundo fallo del chequeo activo: Caddy retira el primario y todo va al secundario. |
-| Servicio degradado estable | 22:01:35–22:02:24 | Todas las peticiones responden 200 desde el secundario, incluidos login y escrituras. |
+| Ventana de error | 22:01:27–22:01:33 | Una petición a la API recibe **502** tras ≈6 s (`dial tcp: lookup backend-a: i/o timeout`); el monitor registra su primer fallo a las 22:01:27. La web `/login` sigue respondiendo. |
+| Conmutación | 22:01:34 | Primera respuesta 200 desde el secundario (1,6 s). El log de Caddy registra fallos del chequeo activo a las 22:01:32,1 y 22:01:35,7. |
+| Servicio degradado estable | 22:01:35–22:02:23 | Todas las peticiones responden 200 desde el secundario, incluidos login y escrituras. |
 | Arranque del primario | 22:02:00 → 22:02:17 | Spring arranca en 14,9 s y Flyway valida 41 migraciones sin aplicar nada. |
 | Vuelta al primario | 22:02:24 | Dos chequeos sanos seguidos: `host is up` y el tráfico vuelve al primario, sin errores. |
 
-La ventana de error ocurre porque `lb_policy first` sin chequeo pasivo sigue
-eligiendo el primario hasta que el chequeo activo lo marca caído (2 fallos cada
-5 s). Además, la resolución DNS del contenedor detenido tarda varios segundos
-y consume `lb_try_duration` antes de probar el secundario. El token emitido por
+La causa observada en el log es la resolución DNS del nombre del contenedor
+detenido: agota el tiempo (`lookup backend-a: i/o timeout`) y consume los 5 s
+de `lb_try_duration` antes de que Caddy pruebe el secundario. Con
+`lb_policy first` el primario sigue siendo la primera opción hasta que se retira. El token emitido por
 una réplica es válido en la otra, así que los usuarios conectados no pierden la
 sesión.
 
