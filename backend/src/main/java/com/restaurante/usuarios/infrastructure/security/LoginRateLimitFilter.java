@@ -45,7 +45,9 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
             return;
         }
-        if ("POST".equalsIgnoreCase(request.getMethod())
+        if (("PATCH".equalsIgnoreCase(request.getMethod())
+                && "/api/v1/usuarios/me/password".equals(request.getRequestURI()))
+                || "POST".equalsIgnoreCase(request.getMethod())
                 && ("/api/v1/auth/login".equals(request.getRequestURI())
                 || "/api/v1/auth/refresh".equals(request.getRequestURI())
                 || "/api/v1/auth/solicitar-recuperacion".equals(request.getRequestURI())

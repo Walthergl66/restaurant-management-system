@@ -269,6 +269,29 @@ public class UsuarioService implements Usuarios {
     }
 
     /**
+     * Cambio de la contraseña de la propia cuenta (cualquier rol). Exige la
+     * contraseña actual y revoca todas las sesiones, incluida la que hace la
+     * petición: el cliente debe iniciar sesión de nuevo.
+     */
+    public void cambiarPasswordPropia(String username, String passwordActual, String nuevaPassword) {
+        Usuario usuario = usuarioRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario no encontrado"));
+        if (!passwordEncoder.matches(passwordActual, usuario.getPasswordHash())) {
+            throw new BusinessRuleException("La contraseña actual no es correcta");
+        }
+        if (passwordEncoder.matches(nuevaPassword, usuario.getPasswordHash())) {
+            throw new BusinessRuleException("La nueva contraseña debe ser distinta de la actual");
+        }
+        usuario.cambiarPasswordHash(passwordEncoder.encode(nuevaPassword));
+        invalidarSesiones(usuario);
+        try {
+            auditoriaService.registrar(username, "PASSWORD_CAMBIADA", "USUARIO",
+                    username, "{\"accion\":\"CAMBIO_PROPIO\"}", "USUARIOS");
+        } catch (Exception ignored) {
+        }
+    }
+
+    /**
      * Borrado definitivo del usuario (distinto de la baja lógica vía
      * {@link #actualizar}). Borra la fila: refresh tokens, verificaciones y
      * recuperaciones caen en cascada. Si el usuario tiene perfil de cliente

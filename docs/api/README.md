@@ -14,12 +14,13 @@ Base URL: `http://localhost:8080/api/v1` (prod) o `http://localhost:8080` (dev, 
 - `POST /api/v1/auth/verificar-email` → `{username, codigo}` → tokens si el código es válido
 - `POST /api/v1/auth/solicitar-recuperacion` → `{username}`; envía un código numérico de recuperación al correo si la cuenta existe (vigencia 30 min)
 - `POST /api/v1/auth/restablecer-password` → `{token, nuevaPassword}`; `token` debe contener exactamente 8 dígitos numéricos y se puede usar una sola vez
+- `PATCH /api/v1/usuarios/me/password` → `{passwordActual, nuevaPassword}` (autenticado, cualquier rol): cambia la contraseña propia; 422 si la actual no coincide o la nueva es igual a la actual, 400 si la nueva no cumple la política. Responde 204 y **revoca todas las sesiones** (también la actual: hay que iniciar sesión de nuevo). Registra `PASSWORD_CAMBIADA` en auditoría.
 
 Header: `Authorization: Bearer <accessToken>`.
 
 Errores de `POST /api/v1/auth/login`: `401 no-autenticado` ("Usuario o contraseña incorrectos") tanto si el usuario no existe como si la contraseña no coincide, para no revelar qué cuentas existen; `403 cuenta-inactiva` si la contraseña es correcta pero la cuenta está desactivada; `403 correo-no-verificado` si falta verificar el correo; `400 validacion` si faltan campos.
 
-Rate limit: `POST /login`, `/refresh`, `/solicitar-recuperacion` y `/restablecer-password` → 5/min por IP (429 `urn:problem:restaurante:rate-limit`), deshabilitado en `test`.
+Rate limit: `POST /login`, `/refresh`, `/solicitar-recuperacion`, `/restablecer-password` y `PATCH /usuarios/me/password` → 5/min por IP (429 `urn:problem:restaurante:rate-limit`), deshabilitado en `test`.
 
 ## Módulos
 
