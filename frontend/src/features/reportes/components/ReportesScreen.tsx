@@ -124,7 +124,7 @@ export default function ReportesScreen() {
 
       <QueryBoundary queries={[ventasQuery]} label="las ventas del período">
             {/* kpis */}
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(170px,1fr))', gap:12 }}>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))', gap:12 }}>
               {[
                 { label:'Cobrado',   value: fmt(rep?.total),                 color:'var(--yellow)'  },
                 { label:'Total pedidos',  value: String(rep?.numeroVentas??0),     color:'var(--fuchsia)' },

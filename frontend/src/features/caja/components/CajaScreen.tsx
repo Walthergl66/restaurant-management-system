@@ -46,7 +46,7 @@ export default function CajaScreen() {
         ? <p style={{ color:'var(--dim)', padding:16 }}>Cargando…</p>
         : caja
           ? (
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(180px,1fr))', gap:12 }}>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))', gap:12 }}>
               {[
                 { label:'Apertura inicial', value: fmt(caja.aperturaInicial), color:'var(--yellow)' },
                 { label:'Esperado cierre',  value: fmt(caja.cierreEsperado), color:'var(--success)' },

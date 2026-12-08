@@ -29,7 +29,7 @@ export default function CuentasScreen() {
       <h1 style={{ fontSize:20, fontWeight:800 }}>Cuentas de mesa</h1>
 
       {/* kpis */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))', gap:12 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))', gap:12 }}>
         {[
           { label:'Abiertas',       value: String(abiertas.length),                                            color:'var(--fuchsia)' },
           { label:'Cerradas',       value: String(cerradas.length),                                            color:'var(--muted)'   },
