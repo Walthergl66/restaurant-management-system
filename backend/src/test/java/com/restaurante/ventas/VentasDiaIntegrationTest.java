@@ -139,14 +139,15 @@ class VentasDiaIntegrationTest extends AbstractIntegracionApi {
         cobrarCuenta(cuentaAbiertaDe(mesaId), "7.00");
         Dia antes = dia(hoy);
 
+        // El cobro ya completó el pedido: reenviar el evento no vuelve a sumarlo.
         Instant ahora = Instant.now();
         for (int i = 0; i < 2; i++) {
             transaccion.executeWithoutResult(s -> publisher.publishEvent(new PedidoCompletado(codigo, ahora)));
         }
 
         Dia despues = dia(hoy);
-        assertEquals(0, new BigDecimal("7.00").compareTo(despues.total.subtract(antes.total)));
-        assertEquals(1, despues.numeroPedidos - antes.numeroPedidos);
+        assertEquals(0, BigDecimal.ZERO.compareTo(despues.total.subtract(antes.total)));
+        assertEquals(0, despues.numeroPedidos - antes.numeroPedidos);
     }
 
     @Test

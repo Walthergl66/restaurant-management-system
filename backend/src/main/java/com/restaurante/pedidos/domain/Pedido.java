@@ -163,14 +163,18 @@ public class Pedido extends AuditableEntity {
     }
 
     /**
-     * Registra el cobro de la cuenta. Idempotente. Un pedido ya LISTO se entrega en este
-     * mismo instante; uno aún en cocina sigue su curso y se completará al entregarse. Un pedido
+     * Registra el cobro de la cuenta. Idempotente. Cobrar la cuenta da por servido el pedido:
+     * uno CONFIRMADO, EN_PREPARACION o LISTO pasa a ENTREGADO en este mismo instante y se
+     * completa. Un pedido
      * ENTREGADO sin instante de entrega (datos anteriores a entregado_at) toma el del cobro.
      * Devuelve true si con este cobro el pedido quedó completado.
      */
     public boolean marcarCobrado(Instant ahora) {
         if (cobradoAt == null) {
             this.cobradoAt = ahora;
+        }
+        if (estado == EstadoPedido.CONFIRMADO || estado == EstadoPedido.EN_PREPARACION) {
+            this.estado = EstadoPedido.LISTO;
         }
         if (estado == EstadoPedido.LISTO) {
             return entregar(ahora);

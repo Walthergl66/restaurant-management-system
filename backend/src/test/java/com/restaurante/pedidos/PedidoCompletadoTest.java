@@ -58,27 +58,25 @@ class PedidoCompletadoTest {
     }
 
     @Test
-    void cobrarEnPreparacionNoEntrega() {
+    void cobrarEnPreparacionLoEntregaYCompleta() {
         Pedido pedido = confirmado();
         pedido.marcarEnPreparacion();
 
-        assertFalse(pedido.marcarCobrado(T1));
+        assertTrue(pedido.marcarCobrado(T1));
 
-        assertEquals(EstadoPedido.EN_PREPARACION, pedido.getEstado());
-        assertNull(pedido.getCompletadoAt());
+        assertEquals(EstadoPedido.ENTREGADO, pedido.getEstado());
+        assertEquals(T1, pedido.getCompletadoAt());
         assertTrue(pedido.isCobrado());
     }
 
     @Test
-    void entregarDespuesDeCobroCompletaConInstanteDeEntrega() {
+    void cobrarConfirmadoLoEntregaYCompleta() {
         Pedido pedido = confirmado();
-        pedido.marcarEnPreparacion();
-        pedido.marcarCobrado(T1);
-        pedido.marcarListo();
 
-        assertTrue(pedido.entregar(T2));
+        assertTrue(pedido.marcarCobrado(T1));
 
-        assertEquals(T2, pedido.getCompletadoAt());
+        assertEquals(EstadoPedido.ENTREGADO, pedido.getEstado());
+        assertEquals(T1, pedido.getCompletadoAt());
     }
 
     @Test
