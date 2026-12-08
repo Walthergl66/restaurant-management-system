@@ -1265,11 +1265,18 @@ svg.spin { animation: spin .9s linear infinite; }
 .usuarios-tabs { display:flex; gap:4px; padding:4px; background:var(--surface); border:1px solid var(--border); border-radius:12px; }
 .usuarios-tabs button { padding:8px 22px; border:0; border-radius:9px; background:transparent; color:var(--muted); font-size:13px; font-weight:700; cursor:pointer; }
 .usuarios-tabs button.active { background:var(--yellow); color:#000; }
-.usuarios-filtro { position:relative; display:flex; align-items:center; gap:8px; padding:0 12px; min-height:44px; background:var(--surface); border:1px solid var(--border); border-radius:12px; color:var(--muted); cursor:pointer; }
-.usuarios-filtro:focus-within { border-color:var(--yellow); box-shadow:0 0 0 3px rgba(245,166,35,.25); }
-.usuarios-filtro select { appearance:none; border:0; background:transparent; padding:10px 22px 10px 0; font:inherit; font-size:14px; font-weight:700; color:var(--text); cursor:pointer; outline:none; min-width:170px;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23655b52' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 2px center; }
-.usuarios-filtro select option, .usuarios-filtro select optgroup { background:#fff8ee; color:#1f1710; }
+.filtro-rol { position:relative; }
+.filtro-rol-boton { display:flex; align-items:center; gap:10px; min-height:44px; padding:0 14px; background:var(--surface); border:1px solid var(--border); border-radius:12px; color:var(--text); font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+.filtro-rol-boton:hover { border-color:#c9b79f; }
+.filtro-rol-boton:focus-visible, .filtro-rol-boton[aria-expanded="true"] { outline:none; border-color:var(--yellow); box-shadow:0 0 0 3px rgba(245,166,35,.25); }
+.filtro-rol-boton svg:first-child { color:var(--muted); }
+.filtro-rol-boton span { min-width:120px; text-align:left; }
+.filtro-rol-boton svg.girada { transform:rotate(180deg); }
+.filtro-rol-lista { position:absolute; right:0; top:calc(100% + 8px); z-index:30; width:min(280px, calc(100vw - 32px)); max-height:min(70vh, 420px); overflow-y:auto; padding:8px; background:#fff8ee; border:1px solid #e2cfb5; border-radius:14px; box-shadow:0 16px 40px rgba(0,0,0,.35); }
+.filtro-rol-grupo { margin:10px 8px 4px; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#8a6a3a; }
+.filtro-rol-lista button { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; padding:9px 12px; border:0; border-radius:9px; background:transparent; color:#1f1710; font:inherit; font-size:14px; font-weight:600; text-align:left; cursor:pointer; }
+.filtro-rol-lista button:hover, .filtro-rol-lista button:focus-visible { background:#f3e0bd; outline:none; }
+.filtro-rol-lista button.activa { background:#f5a623; color:#17120c; font-weight:800; }
 
 /* Roles: lista simple con lo que hace cada uno. */
 .roles-lista { display:flex; flex-direction:column; gap:26px; }

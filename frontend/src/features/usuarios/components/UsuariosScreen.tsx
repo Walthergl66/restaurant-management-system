@@ -4,6 +4,7 @@ import { Plus, Pencil, Trash2, Shield, UserCheck, UserX, KeyRound, Filter } from
 import { useUsuarios, useRoles, useTaxonomiaRoles, useEliminarUsuario, useCambiarEstadoUsuario } from '../hooks'
 import type { UsuarioAdminResponse } from '../types'
 import UsuarioModal from './UsuarioModal'
+import FiltroRol, { type GrupoRol } from './FiltroRol'
 import CambiarPasswordModal from './CambiarPasswordModal'
 import ConfirmDialog from '@/shared/ui/ConfirmDialog'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
@@ -30,6 +31,12 @@ export default function UsuariosScreen() {
 
   const queries = tab === 'usuarios' ? [usuariosQuery, taxonomiaQuery] : [taxonomiaQuery]
 
+  const gruposRol: GrupoRol[] = taxonomia?.categorias.length
+    ? taxonomia.categorias
+        .map(c => ({ titulo: c.descripcion, opciones: c.roles.filter(r => !esRolTecnico(r.codigo)).map(r => ({ valor: r.codigo, etiqueta: etiquetaRol(r.codigo) })) }))
+        .filter(g => g.opciones.length > 0)
+    : [{ titulo: 'Roles', opciones: roles.filter(r => !esRolTecnico(r.codigo)).map(r => ({ valor: r.codigo, etiqueta: etiquetaRol(r.codigo) })) }]
+
   const usuariosVisibles = usuarios.filter(u => filtroRol === 'TODOS' || u.rol === filtroRol)
 
   return (
@@ -49,23 +56,7 @@ export default function UsuariosScreen() {
           ))}
         </div>
         {tab === 'usuarios' && (
-          <label className="usuarios-filtro">
-            <Filter size={15} aria-hidden="true" />
-            <select value={filtroRol} onChange={e => setFiltroRol(e.target.value)} aria-label="Filtrar por rol">
-              <option value="TODOS">Todos los roles</option>
-              {taxonomia?.categorias.length
-                ? taxonomia.categorias.map(categoria => {
-                    const visibles = categoria.roles.filter(r => !esRolTecnico(r.codigo))
-                    if (!visibles.length) return null
-                    return (
-                      <optgroup key={categoria.codigo} label={categoria.descripcion}>
-                        {visibles.map(r => <option key={r.id} value={r.codigo}>{etiquetaRol(r.codigo)}</option>)}
-                      </optgroup>
-                    )
-                  })
-                : roles.filter(r => !esRolTecnico(r.codigo)).map(r => <option key={r.id} value={r.codigo}>{etiquetaRol(r.codigo)}</option>)}
-            </select>
-          </label>
+          <FiltroRol valor={filtroRol} grupos={gruposRol} onChange={setFiltroRol} />
         )}
       </div>
 
