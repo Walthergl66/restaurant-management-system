@@ -132,7 +132,7 @@ export default function CajeroNuevoPedidoScreen() {
                       <button key={p.id} onClick={() => add(p)} style={{ textAlign: 'left', background: '#F3E9DB', border: '1px solid #DDCDB9', borderRadius: 14, padding: 12, cursor: 'pointer', display: 'grid', gap: 6 }}>
                         <div style={{ fontWeight: 800, color: '#191715', fontSize: 14 }}>{p.nombre}</div>
                         <div style={{ fontSize: 12, color: '#66584B', minHeight: 32 }}>{p.descripcion || p.categoriaNombre || 'Producto disponible'}</div>
-                        <div style={{ fontWeight: 900, color: '#D60865' }}>{fmt(p.precio)}</div>
+                        <div style={{ fontWeight: 900, color: '#B0064F' }}>{fmt(p.precio)}</div>
                       </button>
                     ))}
                   </div>

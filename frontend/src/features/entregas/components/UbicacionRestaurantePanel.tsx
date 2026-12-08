@@ -171,7 +171,7 @@ function FormularioUbicacion({ config }: { config: ConfigRestauranteResumen }) {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-        <h2 style={{ fontSize: 16, fontWeight: 800, margin: 0 }}>Ubicación y cobertura a domicilio</h2>
+        <h2 className="section-title" style={{ margin: 0 }}>Ubicación y cobertura a domicilio</h2>
         {tieneCambios && <span className="badge badge-pendiente">Cambios pendientes de guardar</span>}
       </div>
 

@@ -1,6 +1,6 @@
 'use client'
 import api from '@/shared/api/client'
-import type { ReporteVentas, ResumenFinanzas, RangoFechas } from './types'
+import type { ReporteVentas, ResumenFinanzas, RangoFechas, VentaDia, VentaDiaDetalle } from './types'
 
 function rangoIso({ desde, hasta }: RangoFechas) {
   return {
@@ -16,5 +16,15 @@ export async function obtenerReporteVentas(rango: RangoFechas): Promise<ReporteV
 
 export async function obtenerResumenFinanzas(rango: RangoFechas): Promise<ResumenFinanzas> {
   const { data } = await api.get('/finanzas/resumen', { params: rangoIso(rango) })
+  return data
+}
+
+export async function listarVentasDias(desde: string, hasta: string): Promise<VentaDia[]> {
+  const { data } = await api.get('/ventas/dias', { params: { desde, hasta } })
+  return data
+}
+
+export async function obtenerVentaDia(fecha: string): Promise<VentaDiaDetalle> {
+  const { data } = await api.get(`/ventas/dias/${fecha}`)
   return data
 }

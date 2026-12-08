@@ -6,7 +6,6 @@ import Image from 'next/image'
 import { useAuthStore } from '../store'
 import { SoloMovilError } from '../acceso'
 import { puedeAccederRuta, resolverRutaInicial } from '@/shared/lib/rbac'
-import { errMsg } from '@/shared/lib/utils'
 import toast from 'react-hot-toast'
 import { Eye, EyeOff, UserRound, LockKeyhole } from 'lucide-react'
 import type { UserInfo } from '../types'
@@ -24,6 +23,46 @@ function destinoTrasLogin(user: UserInfo | null) {
   const destino = new URL(solicitado, window.location.origin)
   if (destino.origin !== window.location.origin || !puedeAccederRuta(user, destino.pathname)) return destinoInicial
   return `${destino.pathname}${destino.search}${destino.hash}`
+}
+
+type ProblemaLogin = { type?: string; detail?: string; fieldErrors?: Record<string, string> }
+
+const PROBLEMA = 'urn:problem:restaurante:'
+
+/**
+ * Traduce el fallo del login a un mensaje que dice qué falló realmente. Se apoya en el
+ * `type` del ProblemDetail del backend; una respuesta sin ese `type` no viene del backend
+ * (p. ej. el proxy de Next cuando la API está caída). En el login un 401 nunca es una
+ * sesión expirada.
+ */
+function mensajeErrorLogin(err: unknown) {
+  if (!axios.isAxiosError(err)) return 'No se pudo iniciar sesión por un error inesperado. Intenta nuevamente.'
+  if (!err.response) {
+    if (err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT') return 'El servidor tardó demasiado en responder. Intenta nuevamente.'
+    return 'No hay conexión con el servidor. Revisa tu conexión a internet e intenta nuevamente.'
+  }
+  const status = err.response.status
+  const data = (typeof err.response.data === 'object' ? err.response.data : undefined) as ProblemaLogin | undefined
+  const tipo = data?.type?.startsWith(PROBLEMA) ? data.type.slice(PROBLEMA.length) : undefined
+
+  if (!tipo && status >= 500) return 'El servidor no está disponible en este momento. Intenta nuevamente en unos minutos.'
+  if (status === 502 || status === 503 || status === 504) return 'El servidor no está disponible en este momento. Intenta nuevamente en unos minutos.'
+  if (status >= 500) return 'Ocurrió un error en el servidor al iniciar sesión. Intenta nuevamente o avisa al administrador.'
+
+  switch (tipo) {
+    case 'no-autenticado': return 'Usuario o contraseña incorrectos'
+    case 'cuenta-inactiva': return data?.detail || 'Tu cuenta está desactivada. Contacta a un administrador.'
+    case 'correo-no-verificado': return data?.detail || 'Debes verificar tu correo antes de iniciar sesión.'
+    case 'rate-limit': return 'Demasiados intentos. Espera un minuto antes de reintentar.'
+    case 'validacion': {
+      const campos = data?.fieldErrors ? Object.values(data.fieldErrors) : []
+      return campos.length > 0 ? campos.join('. ') : 'Revisa el usuario y la contraseña ingresados.'
+    }
+  }
+  if (status === 401) return 'Usuario o contraseña incorrectos'
+  if (status === 403) return data?.detail || 'Tu cuenta no puede iniciar sesión todavía.'
+  if (status === 429) return 'Demasiados intentos. Espera un minuto antes de reintentar.'
+  return `No se pudo iniciar sesión (error ${status}). Intenta nuevamente.`
 }
 
 export default function LoginForm() {
@@ -56,8 +95,7 @@ export default function LoginForm() {
       if (err instanceof SoloMovilError) {
         setError(err.message)
       } else if (!axios.isCancel(err)) {
-        const temporary = axios.isAxiosError(err) && (!err.response || err.response.status >= 500)
-        setError(temporary ? 'No se pudo iniciar sesión. Revisa la conexión e intenta nuevamente.' : errMsg(err, 'Credenciales incorrectas'))
+        setError(mensajeErrorLogin(err))
       }
     } finally {
       setLoading(false)

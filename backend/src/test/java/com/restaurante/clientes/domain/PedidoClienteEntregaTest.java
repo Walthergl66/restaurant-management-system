@@ -4,6 +4,8 @@ import com.restaurante.shared.domain.Money;
 import com.restaurante.shared.domain.exception.BusinessRuleException;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -23,15 +25,15 @@ class PedidoClienteEntregaTest {
     @Test
     void unRetiroListoPasaAEntregado() {
         PedidoCliente pedido = listo("RETIRAR");
-        pedido.entregarEnMostrador();
+        pedido.entregarEnMostrador(Instant.now());
         assertEquals(EstadoPedidoCliente.ENTREGADO, pedido.getEstado());
     }
 
     @Test
     void entregarDosVecesNoCambiaNadaNiFalla() {
         PedidoCliente pedido = listo("RETIRAR");
-        pedido.entregarEnMostrador();
-        pedido.entregarEnMostrador();
+        pedido.entregarEnMostrador(Instant.now());
+        pedido.entregarEnMostrador(Instant.now());
         assertEquals(EstadoPedidoCliente.ENTREGADO, pedido.getEstado());
     }
 
@@ -41,7 +43,7 @@ class PedidoClienteEntregaTest {
         pedido.agregarLinea(new PedidoClienteLinea(10L, "Hamburguesa", Money.of("5.00"), 1, null));
         pedido.confirmar("idem-2", Money.ZERO);
 
-        assertThrows(BusinessRuleException.class, pedido::entregarEnMostrador);
+        assertThrows(BusinessRuleException.class, () -> pedido.entregarEnMostrador(Instant.now()));
         assertEquals(EstadoPedidoCliente.CONFIRMADO, pedido.getEstado());
     }
 
@@ -49,7 +51,7 @@ class PedidoClienteEntregaTest {
     void unDomicilioNoSeEntregaEnElMostrador() {
         PedidoCliente pedido = listo("DOMICILIO");
 
-        BusinessRuleException error = assertThrows(BusinessRuleException.class, pedido::entregarEnMostrador);
+        BusinessRuleException error = assertThrows(BusinessRuleException.class, () -> pedido.entregarEnMostrador(Instant.now()));
         assertEquals("El domicilio lo entrega el repartidor", error.getMessage());
         assertEquals(EstadoPedidoCliente.LISTO, pedido.getEstado());
     }

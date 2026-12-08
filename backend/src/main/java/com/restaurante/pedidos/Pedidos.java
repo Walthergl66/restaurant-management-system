@@ -68,6 +68,19 @@ public interface Pedidos {
     List<PedidoResumen> pedidosConfirmadosDeCuenta(Long cuentaId);
 
     /**
+     * Registra el cobro de la cuenta en cada pedido confirmado (no borrador ni
+     * anulado): los que ya están LISTOS se entregan y completan en ese instante;
+     * los que siguen en cocina se completarán al entregarse. Publica
+     * {@link PedidoCompletado} por cada pedido que quede completado.
+     */
+    void marcarCobradosDeCuenta(Long cuentaId);
+
+    /**
+     * True si el pedido ya fue cobrado (su cuenta se cobró).
+     */
+    boolean estaCobrado(String pedidoCodigo);
+
+    /**
      * True si la mesa tiene otro pedido no anulado distinto del indicado.
      */
     boolean hayOtroPedidoEnMesa(Long mesaId, String pedidoCodigo);

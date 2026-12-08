@@ -46,9 +46,10 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 
 - Envuelve con `Providers` + `AuthGuard`.
 - Renderiza `Sidebar`, `TopBar` y contenido principal.
-- Sidebar colapsable/responsive; TopBar con marca, subtítulo por ruta, menú de cuenta y logout.
-- El TopBar y los shells comparten el arte cuadrado aprobado `frontend/public/estacion-burger-identidad.png`.
-- La TopBar sigue la dirección de desplazamiento del contenido principal: se oculta al acumular 12 px de desplazamiento hacia abajo y reaparece al acumular 12 px hacia arriba o cerca del inicio. Al ocultarla, reajusta la referencia tras cambios de altura del viewport para evitar que la expansión del área de scroll revierta el estado y cause parpadeo. Al abrir la navegación móvil permanece visible; cuando está oculta queda inerte. El panel lateral y su fondo se ajustan al espacio disponible y las transiciones respetan `prefers-reduced-motion`.
+- Sidebar y TopBar son tarjetas flotantes separadas (margen `--sidebar-gap`). La TopBar tiene una tarjeta solo con la hamburguesa del logo (`frontend/public/estacion-burger-icono.png`) y otra con el nombre “Estación Burger”, menú de cuenta y logout; no repite el título de la pantalla. En escritorio la tarjeta del logo toma el ancho que la barra ocupa en el flujo (`--brand-width`: riel en `automatica`, ancho completo en `fijada`).
+- Modo de la barra lateral en escritorio (`useSidebarMode`, guardado en `localStorage` como `estacion-burger:sidebar-mode`): `automatica` (predeterminado; riel de 76 px que se despliega sobre el contenido con el cursor o el foco, sin moverlo) o `fijada` (siempre abierta; el `.sidebar-slot` reserva su ancho). Se cambia con el botón de pin al pie del `Sidebar` o en Cuenta → Configuración. De 681 a 900 px se usa el riel compacto y hasta 680 px el cajón móvil.
+- Los shells comparten el arte cuadrado aprobado `frontend/public/estacion-burger-identidad.png`; la TopBar usa su recorte de la hamburguesa.
+- La TopBar se superpone al contenido principal: el contenido comienza debajo de ella y se desplaza por detrás. Se oculta al bajar cuando el contenido ya superó la altura del encabezado (con 8 px de histéresis) y reaparece al subir o cerca del inicio. Como el área de scroll conserva su altura al alternar el encabezado, mostrarlo u ocultarlo no desplaza el contenido; el listener se registra sobre el contenedor cuando el shell autenticado se monta. La navegación lateral acompaña el espacio recuperado. Al abrir la navegación móvil permanece visible; cuando está oculta queda inerte. El panel lateral y su fondo se ajustan al espacio disponible y las transiciones respetan `prefers-reduced-motion`.
 
 **Navegación administrativa** (`Sidebar.tsx`):
 - Operación: Resumen, Pedidos, Comandas, Mesas, Entregas.
@@ -85,6 +86,7 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
   - `COCINA` → `/cocina`.
 - Si la URL de login incluye `next`, lo usa solo si es una ruta local y `puedeAccederRuta` autoriza ese destino para el usuario; si no, usa la ruta inicial por rol.
 - Roles no web (`MESERO`, `DELIVERY`, `CLIENTE`) reciben mensaje de canal móvil y la sesión se revoca.
+- Errores del login (`mensajeErrorLogin` en `LoginForm.tsx`), según el `type` del ProblemDetail: `no-autenticado` (401) → “Usuario o contraseña incorrectos”, nunca sesión expirada; `cuenta-inactiva` y `correo-no-verificado` (403) → detalle del backend; `rate-limit` (429) → esperar antes de reintentar; `validacion` (400) → errores de campo. Sin respuesta → sin conexión o tiempo agotado; un 5xx sin `type` del backend (p. ej. el proxy de Next con la API caída) o un 502/503/504 → servidor no disponible; un 5xx del backend → error del servidor. El aviso de sesión expirada queda solo para peticiones con una sesión ya iniciada.
 - Si ya hay sesión autenticada en `/login`, se redirige a `next` si es local y está autorizada, o a la ruta inicial.
 
 ### 4.2 Sesión y guardas
@@ -135,8 +137,8 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 
 | Ruta | Pantalla | Qué ofrece | Control de acceso visible |
 |---|---|---|---|
-| `/dashboard` | `DashboardScreen` | Resumen operativo, ventas, caja y hasta ocho pedidos recientes de salón y de la app. | Roles `ADMIN`,`CAJERO`. |
-| `/pedidos` | `PedidosScreen` | Monitor de salón y app, con filtros por estado y búsqueda por código, mesa u origen. | `pedidos:ver`, roles admin/cajero. |
+| `/dashboard` | `DashboardScreen` | Resumen operativo, ventas de hoy y de ayer (pedidos completados, `/ventas/dias`; $0.00 si no hay fila), caja y hasta ocho pedidos recientes de salón y de la app. | Roles `ADMIN`,`CAJERO`. |
+| `/pedidos` | `PedidosScreen` | Monitor de salón y app, con filtros por estado y búsqueda por código, mesa u origen; la insignia **Completado** (reutiliza el estilo de Entregado, contraste AA) reemplaza a Entregado cuando el pedido trae `completadoAt`. | `pedidos:ver`, roles admin/cajero. |
 | `/pedidos/[codigo]` | `PedidoDetalle` | Detalle de un pedido de salón. | `pedidos:ver`, roles admin/cajero. |
 | `/pedidos/app/[codigo]` | `PedidoDetalle` | Detalle web de un pedido de retiro o domicilio de la app. | `pedidos:ver`, roles admin/cajero. |
 | `/comandas` | `ComandasScreen` | Monitor administrativo de comandas, reimpresión. | `comandas:ver`; reimprimir `comandas:reenviar`. |
@@ -147,7 +149,7 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 | `/productos` | `ProductosScreen` | Catálogo: productos, categorías, áreas, extras. | `catalogo:ver`; mutaciones `catalogo:gestionar`. |
 | `/usuarios` | `UsuariosScreen` | Usuarios y roles, asignación de roles humanos (incluye crear repartidores con celular), cambio de contraseña por el administrador, permisos por usuario. | `usuarios:ver`; operaciones reforzadas por backend. |
 | `/anulaciones` | `AnulacionesScreen` | Solicitudes de anulación, aprobar/rechazar. | `anulaciones:solicitar`/`anulaciones:aprobar`. |
-| `/reportes` | `ReportesScreen` | Reportes y finanzas por rango. | `reportes:ver`. |
+| `/reportes` | `ReportesScreen` | Reportes y finanzas por rango: KPI y gráfica de **Cobrado** (cobros), panel **Ventas por día** (pedidos completados, con detalle por día vía `/ventas/dias`) y top de productos. | `reportes:ver`. |
 | `/entregas` | `EntregasScreen` | Ubicación, cobertura por radio o zonas dibujadas en el mapa, repartidores, asignaciones, seguimiento y confirmaciones. | `delivery:asignaciones-gestionar` y permisos delivery específicos. |
 | `/auditoria` | `AuditoriaScreen` | Consulta de auditoría con filtros. | `auditoria:ver`. |
 

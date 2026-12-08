@@ -96,6 +96,7 @@ se niega a arrancar si faltan las obligatorias (placeholders sin default en
 | `JWT_REFRESH_EXPIRATION_MS` | `604800000` | Refresh token: 7 días. |
 | `BREVO_REMITENTE_NOMBRE` | `Estación Burger` | Nombre visible del remitente y de la marca en el correo. |
 | `BREVO_TIMEOUT` | `5s` | Timeout de conexión y de la petición a Brevo. |
+| `APP_ZONA_HORARIA` | `America/Guayaquil` | Zona horaria IANA del negocio; define el corte de día en reportes y ventas diarias. Las migraciones V42/V43 usan `America/Guayaquil` fija. |
 
 ## Cómo suministrar los secretos
 

@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BarChart3,
   Coins,
+  CalendarClock,
   CreditCard,
   Sandwich,
   ShoppingBag,
@@ -16,7 +17,7 @@ import { BarChart, Bar, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 
 import { fmt, ESTADO_PEDIDO } from '@/shared/lib/utils'
 import { origenPedido, rutaPedido } from '@/features/pedidos'
 import { useMesas } from '@/features/mesas'
-import { useReporte, useReporteSemana, usePedidos, useCaja } from '../hooks'
+import { useReporte, useVentasSemana, useVentasHoy, useVentasAyer, usePedidos, useCaja } from '../hooks'
 import QueryBoundary from '@/shared/ui/QueryBoundary'
 import styles from './VentasDashboard.module.css'
 
@@ -29,24 +30,29 @@ function etiquetaDia(fecha: string): string {
 
 export default function VentasDashboard() {
   const reporteQuery = useReporte()
-  const semanaQuery = useReporteSemana()
+  const semanaQuery = useVentasSemana()
+  const ventasHoyQuery = useVentasHoy()
+  const ventasAyerQuery = useVentasAyer()
   const pedidosQuery = usePedidos()
   const { data: mesas = [] } = useMesas()
   const cajaQuery = useCaja()
   const { data: reporte, isLoading: loadR } = reporteQuery
+  const { data: ventasHoy, isLoading: loadHoy } = ventasHoyQuery
+  const { data: ventasAyer, isLoading: loadAyer } = ventasAyerQuery
   const { data: semana, isLoading: loadSemana } = semanaQuery
   const { data: pedidos = [], isLoading: loadP } = pedidosQuery
   const { data: caja, isLoading: loadCaja } = cajaQuery
 
-  const porDia = semana?.porDia ?? []
+  const porDia = semana ?? []
   const maxMonto = porDia.reduce((max, d) => Math.max(max, d.total), 0)
+  const hayVentasSemana = maxMonto > 0
   const chartData = porDia.map(d => ({
     fecha: etiquetaDia(d.fecha),
     monto: d.total,
     peak: maxMonto > 0 && d.total === maxMonto,
   }))
   const topProductos = reporte?.porProducto?.slice(0, 4) ?? []
-  const ticketPromedio = reporte && reporte.numeroVentas > 0 ? reporte.total / reporte.numeroVentas : 0
+  const ticketPromedio = ventasHoy && ventasHoy.numeroPedidos > 0 ? ventasHoy.total / ventasHoy.numeroPedidos : 0
 
   return (
     <div className={styles.dashboard}>
@@ -109,11 +115,12 @@ export default function VentasDashboard() {
         </QueryBoundary>
       </section>
 
-      <QueryBoundary queries={[reporteQuery]} label="las ventas de hoy">
+      <QueryBoundary queries={[ventasHoyQuery, ventasAyerQuery, reporteQuery]} label="las ventas de hoy y de ayer y los métodos de pago">
         <section className={styles.metrics} aria-label="Ventas del día">
-          <div><Coins aria-hidden="true" /><span>Ventas de hoy</span><strong>{loadR ? '…' : fmt(reporte?.total)}</strong></div>
-          <div><ShoppingBag aria-hidden="true" /><span>Ventas realizadas</span><strong>{loadR ? '…' : reporte?.numeroVentas ?? 0}</strong></div>
-          <div><Ticket aria-hidden="true" /><span>Ticket promedio</span><strong>{loadR ? '…' : fmt(ticketPromedio)}</strong></div>
+          <div><Coins aria-hidden="true" /><span>Ventas de hoy</span><strong>{loadHoy ? '…' : fmt(ventasHoy?.total ?? 0)}</strong></div>
+          <div><CalendarClock aria-hidden="true" /><span>Ayer</span><strong>{loadAyer ? '…' : fmt(ventasAyer?.total ?? 0)}</strong></div>
+          <div><ShoppingBag aria-hidden="true" /><span>Ventas realizadas</span><strong>{loadHoy ? '…' : ventasHoy?.numeroPedidos ?? 0}</strong></div>
+          <div><Ticket aria-hidden="true" /><span>Ticket promedio</span><strong>{loadHoy ? '…' : fmt(ticketPromedio)}</strong></div>
           <div><CreditCard aria-hidden="true" /><span>Métodos de pago</span><strong>{loadR ? '…' : reporte?.porMetodo?.length ?? 0}</strong></div>
         </section>
       </QueryBoundary>
@@ -124,7 +131,7 @@ export default function VentasDashboard() {
             <div className={styles.panelHeader}><h2>Ventas de los últimos 7 días</h2></div>
             {loadSemana
               ? <p className={styles.empty}>Cargando…</p>
-              : chartData.length === 0
+              : !hayVentasSemana
                 ? <div className={styles.emptyState}>
                     <BarChart3 size={64} />
                     <strong>Aún no hay ventas registradas</strong>

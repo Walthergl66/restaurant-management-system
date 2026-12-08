@@ -13,6 +13,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -55,6 +56,16 @@ public class Pedido extends AuditableEntity {
 
     @Column(length = 500)
     private String notas;
+
+    @Column(name = "entregado_at")
+    private Instant entregadoAt;
+
+    @Column(name = "cobrado_at")
+    private Instant cobradoAt;
+
+    /** Instante en que el pedido quedó entregado y cobrado; se fija una sola vez. */
+    @Column(name = "completado_at")
+    private Instant completadoAt;
 
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
@@ -134,15 +145,49 @@ public class Pedido extends AuditableEntity {
         this.estado = EstadoPedido.LISTO;
     }
 
-    /** Idempotente: entregar un pedido ya entregado no cambia nada (reintentos del mesero). */
-    public void entregar() {
-        if (estado == EstadoPedido.ENTREGADO) {
-            return;
+    /**
+     * Idempotente: entregar un pedido ya entregado no cambia nada (reintentos del mesero).
+     * Devuelve true si con esta entrega el pedido quedó completado (ya estaba cobrado).
+     */
+    public boolean entregar(Instant ahora) {
+        if (estado != EstadoPedido.ENTREGADO) {
+            if (estado != EstadoPedido.LISTO) {
+                throw new BusinessRuleException("Solo un pedido listo puede entregarse (estado actual: " + estado + ")");
+            }
+            this.estado = EstadoPedido.ENTREGADO;
         }
-        if (estado != EstadoPedido.LISTO) {
-            throw new BusinessRuleException("Solo un pedido listo puede entregarse (estado actual: " + estado + ")");
+        if (entregadoAt == null) {
+            this.entregadoAt = ahora;
         }
-        this.estado = EstadoPedido.ENTREGADO;
+        return completarSiCorresponde();
+    }
+
+    /**
+     * Registra el cobro de la cuenta. Idempotente. Un pedido ya LISTO se entrega en este
+     * mismo instante; uno aún en cocina sigue su curso y se completará al entregarse. Un pedido
+     * ENTREGADO sin instante de entrega (datos anteriores a entregado_at) toma el del cobro.
+     * Devuelve true si con este cobro el pedido quedó completado.
+     */
+    public boolean marcarCobrado(Instant ahora) {
+        if (cobradoAt == null) {
+            this.cobradoAt = ahora;
+        }
+        if (estado == EstadoPedido.LISTO) {
+            return entregar(ahora);
+        }
+        if (estado == EstadoPedido.ENTREGADO && entregadoAt == null) {
+            // Pedido entregado antes de existir entregado_at: su entrega se fija en el cobro.
+            this.entregadoAt = ahora;
+        }
+        return completarSiCorresponde();
+    }
+
+    private boolean completarSiCorresponde() {
+        if (completadoAt != null || entregadoAt == null || cobradoAt == null) {
+            return false;
+        }
+        this.completadoAt = entregadoAt.isAfter(cobradoAt) ? entregadoAt : cobradoAt;
+        return true;
     }
 
     /**
@@ -212,6 +257,14 @@ public class Pedido extends AuditableEntity {
 
     public EstadoPedido getEstado() {
         return estado;
+    }
+
+    public Instant getCompletadoAt() {
+        return completadoAt;
+    }
+
+    public boolean isCobrado() {
+        return cobradoAt != null;
     }
 
     public Optional<String> getNotas() {

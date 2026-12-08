@@ -137,6 +137,7 @@ public class CobroPedidoAppService implements EstadoCobroPedido, CobrosPedidoApp
         }
         boolean afectaEfectivo = "EFECTIVO".equals(m);
         cajas.registrarIngreso(caja.id(), "Pedido app " + codigo, pedido.total(), m, null, afectaEfectivo);
+        clientes.marcarCobrado(pedido.pedidoClienteId());
         auditar("COBRO_PEDIDO_APP", cobro, Map.of("codigo", codigo, "metodo", m, "monto", pedido.total().toPlainString(),
                 "actor", cajero));
         return CobroRegistrado.de(cobro, codigo);
@@ -174,17 +175,21 @@ public class CobroPedidoAppService implements EstadoCobroPedido, CobrosPedidoApp
         if (cobros.findByPedidoClienteId(pedidoClienteId).isPresent()) {
             return;
         }
+        CobroPedidoApp cobro;
         try {
-            CobroPedidoApp cobro = cobros.saveAndFlush(CobroPedidoApp.contraEntrega(
+            cobro = cobros.saveAndFlush(CobroPedidoApp.contraEntrega(
                     pedidoClienteId, Money.of(pedido.total()), repartidorId, repartidorUsername));
-            auditar("COBRO_CONTRA_ENTREGA", cobro, Map.of("codigo", pedido.codigo(), "monto", pedido.total().toPlainString(),
-                    "repartidor", repartidorUsername));
         } catch (DataIntegrityViolationException e) {
             // Idempotencia ante carrera: si ya existe cobro para el pedido, no duplicar ni fallar.
             if (cobros.findByPedidoClienteId(pedidoClienteId).isEmpty()) {
                 throw e;
             }
+            return;
         }
+        // Fuera del try: un fallo al completar el pedido o guardar su venta no se confunde con la carrera.
+        clientes.marcarCobrado(pedidoClienteId);
+        auditar("COBRO_CONTRA_ENTREGA", cobro, Map.of("codigo", pedido.codigo(), "monto", pedido.total().toPlainString(),
+                "repartidor", repartidorUsername));
     }
 
     @Override

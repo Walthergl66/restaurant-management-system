@@ -45,7 +45,7 @@ export default function AuditoriaScreen() {
           />
         </div>
         <input type="date" value={desde} onChange={e => setDesde(e.target.value)} className="input" style={{ width: 148, fontSize: 13 }} />
-        <span style={{ alignSelf: 'center', fontSize: 12, color: 'var(--muted)' }}>a</span>
+        <span className="section-hint" style={{ alignSelf: 'center' }}>a</span>
         <input type="date" value={hasta} onChange={e => setHasta(e.target.value)} className="input" style={{ width: 148, fontSize: 13 }} />
         <input placeholder="Filtrar entidad…" value={entidad} onChange={e => setEntidad(e.target.value)} className="input" style={{ width: 160, fontSize: 13 }} />
       </div>

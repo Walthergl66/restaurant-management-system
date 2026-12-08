@@ -17,6 +17,8 @@ Base URL: `http://localhost:8080/api/v1` (prod) o `http://localhost:8080` (dev, 
 
 Header: `Authorization: Bearer <accessToken>`.
 
+Errores de `POST /api/v1/auth/login`: `401 no-autenticado` ("Usuario o contraseña incorrectos") tanto si el usuario no existe como si la contraseña no coincide, para no revelar qué cuentas existen; `403 cuenta-inactiva` si la contraseña es correcta pero la cuenta está desactivada; `403 correo-no-verificado` si falta verificar el correo; `400 validacion` si faltan campos.
+
 Rate limit: `POST /login`, `/refresh`, `/solicitar-recuperacion` y `/restablecer-password` → 5/min por IP (429 `urn:problem:restaurante:rate-limit`), deshabilitado en `test`.
 
 ## Módulos
@@ -34,8 +36,9 @@ Rate limit: `POST /login`, `/refresh`, `/solicitar-recuperacion` y `/restablecer
 | cuentas | `/api/v1/cuentas` | `cuentas:ver/gestionar` |
 | pagos/facturación/caja | `/api/v1/cuentas/{id}/cobros`, `/api/v1/cajas` | `pagos:cobrar`, `facturacion:emitir`, `caja:apertura/movimientos/cierre` |
 | finanzas/reportes/auditoria | `/api/v1/finanzas`, `/api/v1/reportes`, `/api/v1/auditoria` | `finanzas:ver`, `reportes:ver`, `auditoria:ver` |
+| ventas | `/api/v1/ventas/dias`, `/api/v1/ventas/dias/{fecha}` | `reportes:ver` |
 | menú público | `GET /api/v1/menu` (sin auth, QR) | — |
-| salud | `GET /actuator/health` | — |
+| salud | `GET /api/health` (vida), `GET /api/ready` (PostgreSQL: 200/503), `GET /actuator/health` | — |
 | docs | `GET /v3/api-docs`, `GET /swagger-ui.html` | — |
 
 ### Mesas y zonas
@@ -94,6 +97,9 @@ Mesas (`/api/v1/mesas`):
 - `POST /api/v1/pedidos/{codigo}/entregar` (`pedidos:entregar`): el mesero marca **servido** un pedido que
   cocina dejó `LISTO`. Pasa a `ENTREGADO`; repetir la llamada responde 200 sin cambios; si el pedido no
   está `LISTO` responde **422**.
+- La respuesta de pedido incluye `completadoAt` (instante en que el pedido quedó entregado **y** cobrado; `null`
+  mientras falte alguna de las dos cosas). Al cobrar la cuenta, los pedidos `LISTO` pasan a `ENTREGADO` y se
+  completan en ese instante; los que siguen en cocina se completan al entregarse.
 
 ### Comandas para la cocina
 
@@ -177,8 +183,10 @@ Mesero o cocina entregan al cliente su pedido de retiro, **sin PIN** (el cliente
   incluidos `ENVIADO`, `ENTREGADO` y `ANULADO`. El detalle devuelve **404** para un pedido inexistente
   o borrador.
 - Las respuestas usan `PedidoClienteSPI`: código, estado, método de pago y entrega, importes, líneas
-  con producto y extras, fechas de creación/actualización y versión. No incluyen `clienteId`,
-  `direccionId` ni PIN de entrega.
+  con producto y extras, fechas de creación/actualización, versión y `completadoAt` (instante en que el pedido
+  quedó entregado **y** cobrado, lo que ocurra al final; `null` mientras falte alguna de las dos cosas y no cambia
+  después; la rendición del efectivo de un domicilio no lo mueve). No incluyen `clienteId`, `direccionId` ni PIN
+  de entrega.
 - El monitor web combina este origen con los pedidos de salón. En `/pedidos` muestra ambos canales y
   sus filtros; el dashboard usa el mismo listado combinado y muestra sus ocho primeros resultados.
 
@@ -196,7 +204,9 @@ arranque.
 - **Cuenta** (`GET /cuentas`, `GET /cuentas/{id}`): incluye `atendidoPor`, el usuario que abrió la cuenta (el mesero que
   atendió la mesa); la web lo muestra como "Atendió".
 - **Cobro de una cuenta en caja** (`POST /cuentas/{id}/cobros`): un método no habilitado responde **422** ("El
-  método de pago TARJETA aún no está disponible…"), antes de consultar la cuenta.
+  método de pago TARJETA aún no está disponible…"), antes de consultar la cuenta. El cobro marca como cobrados los
+  pedidos de la cuenta: si cocina o el mesero cambian uno de ellos al mismo tiempo, responde **409** y basta con
+  reintentarlo.
 - **Pedidos de la app** (`POST /clientes/pedidos`): `metodoPago` debe ser uno de los habilitados; si no, **422**. La
   lista también llega a la app en `GET /clientes/entrega/condiciones` (`metodosPagoHabilitados`), que muestra la
   tarjeta como "Próximamente".
@@ -208,6 +218,16 @@ arranque.
   recibido por el cajero, por el monto realmente recibido y en la fecha en que se pagó). El efectivo aún por rendir no
   cuenta, ni tampoco un efectivo recibido en 0 (dinero perdido). En el reporte de ventas cada pedido de la app cobrado cuenta como una venta, y entra en el total, el desglose
   por método y el desglose por día. El desglose **por producto** todavía no incluye los pedidos de la app (pendiente).
+  El desglose **por día** corta el día en la zona horaria del negocio (`app.zona-horaria`, variable `APP_ZONA_HORARIA`,
+  por defecto `America/Guayaquil`), no en UTC.
+- **Ventas por día** (`GET /ventas/dias?desde=YYYY-MM-DD&hasta=YYYY-MM-DD`, `GET /ventas/dias/{fecha}`, permiso
+  `reportes:ver`): un pedido cuenta como venta cuando queda **completado** (entregado y cobrado), en el día local del
+  negocio (`app.zona-horaria`) de su `completadoAt`. El monto de mesa es la suma de las líneas menos las anulaciones
+  aprobadas; el de la app, el total del pedido. La lista devuelve `fecha`, `total`, `totalMesa`, `totalApp` y
+  `numeroPedidos` por día, del más reciente al más antiguo, sin los días sin ventas. El detalle agrega `pedidos`
+  (`origen` MESA o APP, `codigo`, `monto`, `completadoAt`) y responde **404** si el día no tuvo ventas. Cada pedido se
+  cuenta una sola vez y su venta no cambia después. Es independiente del reporte `GET /reportes/ventas`, que cuenta lo
+  cobrado por fecha de pago.
 
 ### Domicilio en efectivo: cobro contra entrega y rendición al cajero
 

@@ -93,6 +93,15 @@ respaldo (pídelo a quien administra la BD; procedimiento pendiente de definir) 
 | `V30__indice_numero_comanda.sql` | Añade un índice por `numero_comanda` para la búsqueda de comandas del agente de impresión. |
 | `V31__indice_outbox_agregado.sql` | Añade un índice para consultar órdenes de impresión por tipo y agregado. |
 | `V32__comandas_timestamps_cocina.sql` | Añade timestamps de inicio de preparación y fin, e índice de recepción de comandas para cocina/FIFO. |
+| `V39__pedidos_completado.sql` | Añade `entregado_at`, `cobrado_at` y `completado_at` a `operaciones.pedidos` (pedidos de mesa). |
+| `V40__pedidos_clientes_completado.sql` | Añade las mismas columnas a `comercial.pedidos_clientes` (pedidos de la app). |
+| `V41__ventas_dia.sql` | Crea `tesoreria.ventas_completadas` (una venta por pedido, única por origen y referencia) y `tesoreria.ventas_dia` (acumulado por día local). |
+| `V42__ventas_backfill.sql` | Recalcula las ventas de los pedidos anteriores. Mesa: el cobro es el último pago de la cuenta; los pedidos **`LISTO`** de cuentas ya cobradas **pasan a `ENTREGADO`** en ese instante, y la entrega de los ya entregados sale de `updated_at`. App: la entrega sale de `actualizado_at`. Inserta las ventas y recalcula `ventas_dia`. |
+| `V43__ventas_backfill_correcciones.sql` | Corrige V42: los domicilios en efectivo se fechan al cobrar (creación del cobro), no en la rendición a caja; los pedidos `ENTREGADO` sin `entregado_at` toman `updated_at`/`actualizado_at`; todo pedido vivo de una cuenta con pagos o con cobro de la app queda cobrado (así se completa al entregarse y ya no admite anulaciones); completa lo entregado y cobrado, guarda sus ventas y recalcula `ventas_dia` (borra los días que quedaron sin ventas). |
+
+V42 y V43 fechan las ventas con la zona **`America/Guayaquil` fija**, sin leer `APP_ZONA_HORARIA`: si el negocio
+usa otra zona, revisa las ventas históricas. El instante de entrega de los pedidos anteriores es aproximado (la base no
+lo guardaba): se usa la última actualización del pedido.
 
 Una migración ya aplicada no se edita: si hay que corregirla, se restaura la base desde el respaldo o se
 crea una versión nueva.
@@ -101,6 +110,28 @@ crea una versión nueva.
 
 Compose define healthchecks HTTP para backend y web. El backend expone Actuator según perfiles; producción documenta health/probes.
 
+### Sondas y correlación
+
+| Sonda | Comprueba | Respuesta | Acción sugerida |
+|---|---|---|---|
+| `GET /api/health` | Que el proceso atiende HTTP; no consulta dependencias. | 200 `{"status":"UP","instance_id":…}` | Sin respuesta o tiempo agotado: reiniciar o retirar la instancia. |
+| `GET /api/ready` | `SELECT 1` en PostgreSQL con límite `READY_TIMEOUT_MS` (2000 ms). | 200 `READY` o 503 `NOT_READY` con `checks.database=DOWN`, sin errores internos. | 503: no enviar tráfico a la instancia y revisar la base; no reiniciar el proceso. |
+
+Ambas son públicas (solo `GET`) e incluyen `instance_id` (`INSTANCE_ID` o, si falta, el hostname) para
+identificar la réplica que respondió detrás de un proxy.
+
+Cada petición lleva un identificador `X-Correlation-ID`: se reutiliza el que envía el cliente o el
+proxy si tiene de 8 a 64 caracteres `[A-Za-z0-9._-]`, y si no se genera un UUID. Se devuelve en la
+respuesta y aparece en cada línea de log como `[cid=…]`. Al terminar cada petición bajo `/api/` se
+registra `http method=… ruta=… estado=… duracion_ms=… instancia=…`; no se registran encabezados,
+cuerpos ni parámetros. Las alertas sobre estas sondas siguen pendientes de definir con operaciones.
+
 ## Recuperación y operación pendiente
+
+La caída de una réplica del backend tiene un procedimiento de detección, diagnóstico, recuperación y
+prueba de extremo a extremo en el [manual de incidentes](manual-incidentes.md). En el laboratorio del
+7 de diciembre de 2026 el gateway conmutó en unos 9 s, con unos 8 s de respuestas 502, y la réplica
+restaurada volvió al servicio 24 s después de arrancarla. Son mediciones de laboratorio, no objetivos
+acordados.
 
 No se encontró procedimiento automatizado de respaldo remoto, RPO/RTO, rotación de secretos, alertas ni política de actualización/rollback. Acordarlos con operaciones antes de considerar el runbook completo.

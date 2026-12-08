@@ -7,6 +7,7 @@ import com.restaurante.pagos.Pagos;
 import com.restaurante.pagos.Pagos.PagoRegistro;
 import com.restaurante.pedidos.Pedidos;
 import com.restaurante.pedidos.Pedidos.VentaProducto;
+import com.restaurante.shared.ZonaNegocio;
 import com.restaurante.shared.domain.Money;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,12 +34,15 @@ public class ReportesService {
     private final CobrosPedidoApp cobrosApp;
     private final Pedidos pedidos;
     private final Anulaciones anulaciones;
+    private final ZonaNegocio zonaNegocio;
 
-    public ReportesService(Pagos pagos, CobrosPedidoApp cobrosApp, Pedidos pedidos, Anulaciones anulaciones) {
+    public ReportesService(Pagos pagos, CobrosPedidoApp cobrosApp, Pedidos pedidos, Anulaciones anulaciones,
+                           ZonaNegocio zonaNegocio) {
         this.pagos = pagos;
         this.cobrosApp = cobrosApp;
         this.pedidos = pedidos;
         this.anulaciones = anulaciones;
+        this.zonaNegocio = zonaNegocio;
     }
 
     public ReporteVentas ventas(Instant desde, Instant hasta) {
@@ -52,7 +56,7 @@ public class ReportesService {
             total = total.add(pago.monto());
             cuentas.add(pago.cuentaId());
             porMetodo.merge(pago.metodo(), pago.monto(), BigDecimal::add);
-            porDia.merge(pago.fecha().truncatedTo(java.time.temporal.ChronoUnit.DAYS).toString(),
+            porDia.merge(zonaNegocio.fecha(pago.fecha()).toString(),
                     pago.monto(), BigDecimal::add);
         }
 
@@ -61,7 +65,7 @@ public class ReportesService {
         for (CobrosPedidoApp.CobroPagado cobro : cobrosPagados) {
             total = total.add(cobro.monto());
             porMetodo.merge(cobro.metodo(), cobro.monto(), BigDecimal::add);
-            porDia.merge(cobro.fecha().truncatedTo(java.time.temporal.ChronoUnit.DAYS).toString(),
+            porDia.merge(zonaNegocio.fecha(cobro.fecha()).toString(),
                     cobro.monto(), BigDecimal::add);
         }
 

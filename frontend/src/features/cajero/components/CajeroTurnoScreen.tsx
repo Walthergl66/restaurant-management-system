@@ -154,7 +154,7 @@ export default function CajeroTurnoScreen() {
                         <td>{c.cierreReal == null ? <span style={{ color: 'var(--muted)' }}>Sin arqueo</span> : fmt(c.cierreReal)}</td>
                         <td style={{ fontWeight: 700, color: c.diferencia == null ? 'var(--muted)' : c.diferencia === 0 ? '#1F7A4D' : c.diferencia < 0 ? '#B83232' : '#92400E' }}>{fmt(c.diferencia)}</td>
                         <td>{c.fondoRestante == null ? '?' : fmt(c.fondoRestante)}</td>
-                        <td><span style={{ fontSize: 11, fontWeight: 700, color: c.estado === 'ABIERTA' ? 'var(--yellow)' : 'var(--muted)' }}>{c.estado}</span></td>
+                        <td><span style={{ fontSize: 11, fontWeight: 700, color: c.estado === 'ABIERTA' ? '#8a5300' : 'var(--muted)' }}>{c.estado}</span></td>
                       </tr>
                     ))}
                   </tbody>

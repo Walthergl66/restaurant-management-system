@@ -36,6 +36,9 @@ import java.util.Map;
 @Transactional
 public class AnulacionService implements Anulaciones {
 
+    private static final String CUENTA_COBRADA =
+            "La cuenta de este pedido ya fue cobrada: registra una devolución en lugar de una anulación";
+
     private final AnulacionRepository anulacionRepository;
     private final Pedidos pedidos;
     private final ApplicationEventPublisher eventPublisher;
@@ -50,6 +53,11 @@ public class AnulacionService implements Anulaciones {
     public AnulacionResponse solicitar(String pedidoCodigo, Long lineaId, SolicitarAnulacionRequest request) {
         PedidoResumen pedido = pedidos.pedidoConfirmadoParaActualizar(pedidoCodigo)
                 .orElseThrow(() -> new NotFoundException("Pedido no encontrado: " + pedidoCodigo));
+        // Con la cuenta cobrada el dinero ya se recibió: se devuelve aparte, no se anula.
+        // Se comprueba después de tomar el lock del pedido para no leerlo antes de tiempo.
+        if (pedidos.estaCobrado(pedidoCodigo)) {
+            throw new BusinessRuleException(CUENTA_COBRADA);
+        }
         LineaResumen linea = pedido.lineas().stream()
                 .filter(l -> l.lineaId().equals(lineaId))
                 .findFirst()
@@ -106,6 +114,9 @@ public class AnulacionService implements Anulaciones {
         PedidoResumen pedido = pedidos.pedidoConfirmadoParaActualizar(anulacion.getPedidoCodigo())
                 .orElseThrow(() -> new NotFoundException(
                         "Pedido no encontrado: " + anulacion.getPedidoCodigo()));
+        if (pedidos.estaCobrado(anulacion.getPedidoCodigo())) {
+            throw new BusinessRuleException(CUENTA_COBRADA);
+        }
         int cantidadLinea = pedido.lineas().stream()
                 .filter(l -> l.lineaId().equals(anulacion.getLineaId()))
                 .map(LineaResumen::cantidad)

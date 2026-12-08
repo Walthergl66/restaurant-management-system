@@ -73,6 +73,18 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
         }
 
         @Test
+        void usuarioInexistenteRecibeElMismoErrorQueContrasenaIncorrecta() throws Exception {
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"username":"no_existe_login","password":"incorrecta"}
+                                    """))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.type").value("urn:problem:restaurante:no-autenticado"))
+                    .andExpect(jsonPath("$.detail").value("Usuario o contraseña incorrectos"));
+        }
+
+        @Test
         void rechazaPeticionesSinToken() throws Exception {
             mockMvc.perform(get("/api/v1/auth/me"))
                     .andExpect(status().isUnauthorized());

@@ -11,6 +11,7 @@ interface PedidoAppResponse {
   total: number
   creadoAt: string
   actualizadoAt: string
+  completadoAt?: string | null
   lineas: {
     productoId: number
     nombre: string
@@ -29,6 +30,7 @@ function comoPedidoMonitor(pedido: PedidoAppResponse): PedidoMonitor {
     total: pedido.total,
     createdAt: pedido.creadoAt,
     updatedAt: pedido.actualizadoAt,
+    completadoAt: pedido.completadoAt ?? null,
     lineas: pedido.lineas.map((linea, id) => ({
       id,
       productoId: linea.productoId,

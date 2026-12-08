@@ -116,6 +116,10 @@ recientes por fecha de creación, ordenados de más nuevo a más antiguo. Combin
 de salón con pedidos de retiro y domicilio, e incluye estados como `ENTREGADO`,
 `ENVIADO` y `ANULADO`; en pedidos de la app no se muestran borradores. El origen se
 identifica como mesa, Retiro o Domicilio y el detalle abre la ruta correspondiente.
+"Ventas de hoy", "Ayer", "Ventas realizadas" y el ticket promedio salen de las
+ventas diarias de pedidos completados (`GET /ventas/dias`, hooks `useVentasHoy` y
+`useVentasAyer`, fecha local); un día sin ventas se muestra en $0.00 / 0. Los métodos de
+pago y los favoritos siguen saliendo de `/reportes/ventas` (cobros).
 Los datos se obtienen mediante hooks de reportes, pedidos y caja. Cada bloque maneja
 su propia carga, error y reintento, así que un fallo en una consulta no oculta los datos de las demás. Los
 estados vacíos se conservan y la autorización por permisos que envuelve la pantalla
@@ -124,21 +128,25 @@ En anchos de hasta 1150 px, las tarjetas operativas y analíticas pasan a una co
 y las métricas se organizan en dos columnas para mantener espacio legible junto a la
 navegación lateral.
 
-El encabezado del área autenticada abarca el ancho de la ventana e integra el logo,
-la marca tipográfica “Kitchen pass”, el contexto de la ruta activa y el menú de cuenta.
+El encabezado del área autenticada son dos tarjetas flotantes separadas del borde y
+entre sí: una contiene solo la hamburguesa del logo (`public/estacion-burger-icono.png`,
+recortada del logo aprobado) y la otra el nombre “Estación Burger” en la marca
+tipográfica y el menú de cuenta. No repite el nombre de la pantalla, porque cada pantalla
+ya muestra su propio título. En escritorio, la tarjeta
+del logo mide lo mismo que la barra lateral en el flujo: el riel de 76 px en modo
+automática (también mientras la barra se despliega con el cursor, para que el encabezado
+no se mueva) y el ancho completo al fijarla.
 El logo transparente aprobado de `public/estacion-burger-identidad.png` es el logo común
-del encabezado, el acceso, los shells de caja y cocina y la animación de comprobación
+del acceso, los shells de caja y cocina y la animación de comprobación
 de sesión; también genera el favicon. La app Expo incluye la misma imagen aprobada
 en `mobile/assets/estacion-burger-identidad.png` para sus accesos, encabezados e
 iconografía de aplicación.
-El subtítulo muestra “Resumen operativo” en `/dashboard`, “Detalle del pedido” en
-`/pedidos/[codigo]` y el nombre de la sección en las demás rutas autenticadas. Debajo,
-la navegación lateral
+Debajo, la navegación lateral
 agrupa accesos por Operación, Administración y Control con iconos y etiquetas; no
 repite el logo y conserva el filtrado por permisos. El espacio de trabajo compacta
 su composición en pantallas pequeñas. En escritorio amplio, el encabezado limita el
 espacio de sus zonas y trunca texto largo para ayudar a evitar solapamientos entre el
-título y el menú de cuenta. En el dashboard, los
+nombre y el menú de cuenta. En el dashboard, los
 pedidos recientes se presentan como tickets visuales y los bloques de operación y
 estadísticas usan iconografía para facilitar su lectura rápida.
 La altura del encabezado usa límites fluidos: en escritorio amplio varía entre 104 y
@@ -146,19 +154,31 @@ La altura del encabezado usa límites fluidos: en escritorio amplio varía entre
 mide 88 px y en móvil conserva 82 px. El título y los controles de cuenta reducen su
 escala para mantener el encabezado compacto; el logo usa casi toda la altura
 disponible para permanecer reconocible.
-El menú de cuenta ofrece perfil, configuración informativa y cierre de sesión. El
+El menú de cuenta ofrece perfil, configuración y cierre de sesión. En Configuración se
+elige el modo de la barra lateral en escritorio. El
 encabezado y los controles de cuenta están disponibles en todas las rutas autenticadas;
 Escape cierra el menú y devuelve el foco al control que lo abre.
-Al desplazarse hacia abajo dentro del contenido, el encabezado se oculta; vuelve al
-desplazarse hacia arriba o al acercarse al inicio. Si se abre la navegación móvil, el
-encabezado permanece visible. Mientras está oculto no acepta interacción, y su
-transición se desactiva cuando el sistema solicita movimiento reducido.
+El encabezado se superpone al contenido: la página comienza debajo de él y se desplaza
+por detrás. Al bajar se oculta cuando el contenido ya superó su altura; vuelve al
+desplazarse hacia arriba o al acercarse al inicio. Mostrarlo u ocultarlo no cambia la
+altura del área de desplazamiento, así que el contenido no salta ni se mueve al
+recuperarlo. La navegación lateral acompaña el espacio recuperado. Si se abre la
+navegación móvil, el encabezado permanece visible. Mientras está oculto no acepta
+interacción, y su transición se desactiva cuando el sistema solicita movimiento reducido.
 
-La navegación lateral adapta su presentación al ancho disponible. Por encima de
-900 px inicia plegada como una columna de iconos de 76 px. Al acercar el cursor o
-llevar el foco de teclado sobre la barra, se expande; al alejar el cursor o mover el
-foco fuera, vuelve a plegarse. El control del encabezado también permite alternar
-su estado. Entre 681 y 900 px se muestra directamente la columna compacta. Hasta
+La navegación lateral es una tarjeta flotante separada del encabezado y del borde de la
+ventana; cuando el encabezado se oculta, sube hasta el borde superior. El ítem activo
+lleva una franja naranja. Por encima de 900 px el usuario elige uno de dos modos, que se
+guarda en el navegador (`localStorage`, clave `estacion-burger:sidebar-mode`) y se
+sincroniza entre pestañas:
+
+- **Automática** (predeterminado): columna de iconos de 76 px; al acercar el cursor o
+  llevar el foco de teclado se despliega sobre el contenido sin desplazarlo, y al alejarse
+  vuelve a plegarse.
+- **Fijada**: siempre abierta con etiquetas; el contenido se ajusta a su ancho.
+
+El modo se cambia con el botón “Fijar barra / Soltar barra” al pie de la barra o desde
+Cuenta → Configuración. Entre 681 y 900 px se muestra directamente la columna compacta. Hasta
 680 px la barra queda fuera del área visible y el botón de menú del encabezado abre
 un panel superpuesto con las etiquetas; se cierra al elegir una ruta, tocar el fondo
 oscurecido o pulsar Escape. El panel móvil aparece debajo del encabezado y permite
@@ -171,6 +191,17 @@ magenta. Las superficies de trabajo, tarjetas, formularios y tablas usan una pal
 crema con texto oscuro; los títulos principales llevan tipografía manuscrita y
 subrayado ámbar. Los estados mantienen colores semánticos con tonos legibles sobre
 crema, y los avisos y estados vacíos siguen el mismo tratamiento de superficie.
+Todo texto cumple contraste WCAG AA (4.5:1, o 3:1 en texto grande) contra su fondo real.
+Los títulos y descripciones de sección que van directo sobre el fondo carbón, fuera de una
+tarjeta, usan las clases `section-title`, `section-hint` y `section-accent`, que en el shell
+toman tonos claros; no deben usar `var(--text)` ni `var(--muted)`, que son oscuros para
+las superficies crema. Sobre crema o blanco, rojos, fucsias, naranjas y morados usan sus
+variantes oscuras (por ejemplo `#b42318`, `#b8004f`, `#8a5300`, `#6b3fc9`).
+Las barras de filtros van en una sola fila que pasa a la siguiente línea solo cuando no
+hay espacio: en Productos, el buscador, la categoría, el estado y “Nuevo producto”
+(en Categorías, Áreas y Extras, el contador, el buscador y la acción); en Usuarios, las
+pestañas y el filtro de rol; en el historial de caja, las pestañas, el buscador y el
+rango de fechas. En móvil los selectores comparten fila cuando caben.
 El monitor de comandas conserva su distinción entre pendientes, en preparación y listos mediante
 acentos por estado dentro de paneles crema. El login mantiene su composición propia.
 
@@ -212,6 +243,11 @@ ruta solo si es local y el rol tiene permiso; en caso contrario abre la ruta ini
 del rol. Si la validación falla por un problema temporal de conexión o límite de
 consultas, permite reintentar sin descartar la sesión.
 
+El formulario de login indica qué falló realmente: usuario o contraseña incorrectos (401,
+nunca "sesión expirada"), cuenta desactivada o correo sin verificar (403, con el motivo del
+backend), demasiados intentos (429), datos inválidos (400), sin conexión o tiempo agotado,
+servidor no disponible (API caída o 502/503/504) o error interno del servidor.
+
 ### Pedidos y comandas en la web
 
 - **Pedidos** (`/pedidos`): monitor de solo lectura de salón y app, ordenado por fecha de creación. Admite filtros por estado y búsqueda por código, mesa u origen. Para salón consulta también el estado `ANULADO`. Para retiro y domicilio usa el [monitor de la API](../docs/api/README.md#monitor-administrativo-de-pedidos-de-la-app), que excluye borradores. Cada fila abre el detalle web correspondiente (`/pedidos/[codigo]` o `/pedidos/app/[codigo]`).
@@ -228,6 +264,12 @@ consultas, permite reintentar sin descartar la sesión.
   motivo) y entra a la caja abierta. El mesero lo ve en solo lectura.
 - **Mesas:** además de las zonas, cada mesa muestra su estado de servicio (Libre u Ocupada).
 - **Resumen** (`/dashboard`): panel de ventas para quien tiene el permiso `reportes:ver`.
+- **Reportes** (`/reportes`): el KPI de cobros se llama **Cobrado** (suma de cobros, de `/reportes/ventas`) y la
+  gráfica **Cobrado por día**. El panel **Ventas por día** lista, para el rango elegido, fecha, total, mesa, app y
+  número de pedidos completados (`GET /ventas/dias`); al pulsar un día se abren sus pedidos
+  (`GET /ventas/dias/{fecha}`: origen, código, monto y hora de completado).
+- **Pedidos** (`/pedidos`): un pedido con `completadoAt` (cobrado y entregado) muestra la insignia **Completado**
+  en lugar de **Entregado**; el filtro por estado no cambia.
 
 ---
 
@@ -313,6 +355,14 @@ etapa `dev` de `frontend/Dockerfile`, monta `frontend/` dentro del contenedor y
 conserva `node_modules` y `.next` en volúmenes Docker. Los cambios de código se
 reflejan con la recarga de Next.js; al cambiar dependencias, ejecuta
 `docker compose exec frontend npm ci` y reinicia el servicio frontend.
+
+La etapa `runtime` del mismo Dockerfile genera la imagen de producción
+(`output: 'standalone'`). El destino del rewrite `/api/*` se fija al construirla
+con el argumento `BACKEND_URL`, no al arrancarla. La imagen define
+`HOSTNAME=0.0.0.0` para que `server.js` escuche también en `localhost`; sin esa
+variable, Docker la rellena con el id del contenedor, el servidor solo atiende
+en la IP de la red y un healthcheck contra `http://localhost:3000` falla aunque
+la web funcione.
 
 Para conectar este frontend a dos backends mediante el gateway, sigue la
 [guía de gateway HA](../docs/operacion/gateway-ha.md). `FRONTEND_BACKEND_URL`

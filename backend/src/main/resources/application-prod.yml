@@ -87,4 +87,4 @@ logging:
     com.restaurante: INFO
     org.springframework.security: WARN
   pattern:
-    console: "%d{HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    console: "%d{HH:mm:ss} [%thread] %-5level [cid=%X{correlationId:-}] %logger{36} - %msg%n"

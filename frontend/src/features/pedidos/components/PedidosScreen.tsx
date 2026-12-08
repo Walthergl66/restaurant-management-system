@@ -93,7 +93,11 @@ export default function PedidosScreen() {
                       <td style={{ color:'var(--muted)' }}>{origenPedido(p, mesas)}</td>
                       <td style={{ color:'var(--muted)' }}>{p.lineas?.length ?? 0}</td>
                       <td style={{ fontWeight:700, color:'var(--yellow)' }}>{fmt(p.total)}</td>
-                      <td><span className={`badge ${ESTADO_PEDIDO[p.estado]?.badge ?? ''}`}>{ESTADO_PEDIDO[p.estado]?.label ?? p.estado}</span></td>
+                      <td>
+                        {p.completadoAt
+                          ? <span className="badge badge-entregado">Completado</span>
+                          : <span className={`badge ${ESTADO_PEDIDO[p.estado]?.badge ?? ''}`}>{ESTADO_PEDIDO[p.estado]?.label ?? p.estado}</span>}
+                      </td>
                       <td style={{ fontSize:12, color:'var(--muted)' }}>{p.createdAt ? format(new Date(p.createdAt),'dd/MM/yy HH:mm',{locale:es}) : '—'}</td>
                     </tr>
                   ))}

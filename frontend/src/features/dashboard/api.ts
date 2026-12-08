@@ -1,6 +1,6 @@
 'use client'
 import api from '@/shared/api/client'
-import type { ReporteVentas } from '@/features/reportes'
+import { listarVentasDias, type ReporteVentas, type VentaDia } from '@/features/reportes'
 import { listarPedidosMonitor, type PedidoMonitor } from '@/features/pedidos'
 import { obtenerCajaAbierta } from '@/features/caja'
 
@@ -32,11 +32,33 @@ export async function obtenerReporteAyer(): Promise<ReporteVentas> {
   return reporteEnRango(dia, dia)
 }
 
-export async function obtenerReporteSemana(): Promise<ReporteVentas> {
-  const hasta = new Date()
-  const desde = new Date()
-  desde.setDate(desde.getDate() - 6)
-  return reporteEnRango(fechaLocal(desde), fechaLocal(hasta))
+async function ventaDelDia(dia: string): Promise<VentaDia> {
+  const filas = await listarVentasDias(dia, dia)
+  return filas.find(f => f.fecha === dia)
+    ?? { fecha: dia, total: 0, totalMesa: 0, totalApp: 0, numeroPedidos: 0 }
+}
+
+export async function obtenerVentasHoy(): Promise<VentaDia> {
+  return ventaDelDia(fechaLocal(new Date()))
+}
+
+export async function obtenerVentasAyer(): Promise<VentaDia> {
+  const ayer = new Date()
+  ayer.setDate(ayer.getDate() - 1)
+  return ventaDelDia(fechaLocal(ayer))
+}
+
+/** Ventas completadas de los últimos 7 días (hoy incluido); un día sin ventas vale 0. */
+export async function obtenerVentasSemana(): Promise<VentaDia[]> {
+  const dias: string[] = []
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date()
+    d.setDate(d.getDate() - i)
+    dias.push(fechaLocal(d))
+  }
+  const filas = await listarVentasDias(dias[0], dias[dias.length - 1])
+  return dias.map(dia => filas.find(f => f.fecha === dia)
+    ?? { fecha: dia, total: 0, totalMesa: 0, totalApp: 0, numeroPedidos: 0 })
 }
 
 export async function listarPedidosRecientes(): Promise<PedidoMonitor[]> {

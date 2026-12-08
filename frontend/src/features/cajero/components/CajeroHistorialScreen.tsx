@@ -126,16 +126,14 @@ export default function CajeroHistorialScreen() {
                 <button key={t.id} onClick={() => setTab(t.id)} style={{ padding: '8px 12px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: 'pointer', border: tab === t.id ? '1px solid #E09A10' : '1px solid #DDCDB9', background: tab === t.id ? '#F5A719' : '#FFF9F0', color: tab === t.id ? '#191715' : '#66584B' }}>{t.label}</button>
               ))}
             </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginLeft: 'auto' }}>
+            <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 180 }}>
+              <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#8A7B6E' }} />
+              <input className="c-input" style={{ paddingLeft: 36 }} placeholder="Buscar por número, pedido o mesa" aria-label="Buscar por número, pedido o mesa" value={q} onChange={(e) => setQ(e.target.value)} />
+            </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {([['hoy','Hoy'],['ayer','Ayer'],['7d','7 días'],['30d','30 días'],['mes','Este mes'],['custom','Rango']] as [Range,string][]).map(([id,label]) => (
                 <button key={id} onClick={() => setRange(id)} style={{ padding: '7px 10px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: 'pointer', border: range === id ? '1px solid #E09A10' : '1px solid #DDCDB9', background: range === id ? '#FFF4DC' : '#FFF9F0', color: '#211A14' }}>{label}</button>
               ))}
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 12 }}>
-            <div style={{ position: 'relative', flex: '1 1 240px' }}>
-              <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#8A7B6E' }} />
-              <input className="c-input" style={{ paddingLeft: 36 }} placeholder="Buscar por número, pedido o mesa" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
             {range === 'custom' && (
               <>
@@ -163,7 +161,7 @@ function PedidosTab({ q, rows }: { q: { isLoading: boolean; isError: boolean; re
   if (rows.length === 0) return <CashierEmptyState title="No hay pedidos en el período seleccionado" description="Ajusta los filtros para consultar otro período." />
   return (
     <div className="table-scroll"><table className="c-table"><thead><tr><th>Código</th><th>Fecha</th><th>Mesa</th><th>Estado</th><th>Total</th></tr></thead><tbody>
-      {rows.map((p) => <tr key={p.codigo}><td style={{ fontWeight: 800, color: '#D60865' }}>#{codigoCorto(p.codigo)}</td><td style={{ color: '#66584B' }}>{p.createdAt ? format(new Date(p.createdAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td><td>{p.mesaId ?? '—'}</td><td>{p.estado}</td><td style={{ fontWeight: 800 }}>{fmt(p.total)}</td></tr>)}
+      {rows.map((p) => <tr key={p.codigo}><td style={{ fontWeight: 800, color: '#B0064F' }}>#{codigoCorto(p.codigo)}</td><td style={{ color: '#66584B' }}>{p.createdAt ? format(new Date(p.createdAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td><td>{p.mesaId ?? '—'}</td><td>{p.estado}</td><td style={{ fontWeight: 800 }}>{fmt(p.total)}</td></tr>)}
     </tbody></table></div>
   )
 }
@@ -177,7 +175,7 @@ function ComandasTab({ q, rows, puedeReimprimir, onReimprimir, reimprimiendoId }
       {rows.map((c) => (
         <tr key={c.id}>
           <td style={{ fontWeight: 800 }}>#{c.numeroComanda}</td>
-          <td style={{ color: '#D60865', fontWeight: 700 }}>{c.pedidoCodigo}</td>
+          <td style={{ color: '#B0064F', fontWeight: 700 }}>{c.pedidoCodigo}</td>
           <td style={{ color: '#66584B' }}>{etiquetaOrigen(c)}</td>
           <td>{c.estado}</td>
           <td style={{ color: c.impresion === 'FALLIDO' ? '#B83232' : c.impresion === 'PENDIENTE' ? '#92400E' : '#66584B' }}>{c.impresion ?? '—'}</td>

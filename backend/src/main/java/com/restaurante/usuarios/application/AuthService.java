@@ -1,6 +1,7 @@
 package com.restaurante.usuarios.application;
 
 import com.restaurante.shared.domain.exception.BusinessRuleException;
+import com.restaurante.shared.domain.exception.CuentaInactivaException;
 import com.restaurante.shared.domain.exception.EmailNoVerificadoException;
 import com.restaurante.shared.domain.exception.NotFoundException;
 import com.restaurante.shared.domain.exception.UnauthorizedException;
@@ -75,10 +76,14 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
-        Usuario usuario = usuarioRepository.findByUsernameAndActivoTrue(normalizarUsername(request.username()))
+        Usuario usuario = usuarioRepository.findByUsername(normalizarUsername(request.username()))
                 .orElseThrow(() -> new UnauthorizedException("Usuario o contraseña incorrectos"));
         if (!passwordEncoder.matches(request.password(), usuario.getPasswordHash())) {
             throw new UnauthorizedException("Usuario o contraseña incorrectos");
+        }
+        // Solo tras validar la contraseña se distingue la cuenta desactivada: no revela qué cuentas existen.
+        if (!usuario.isActivo()) {
+            throw new CuentaInactivaException("Tu cuenta está desactivada. Contacta a un administrador.");
         }
         if (!usuario.isEmailVerificado()) {
             throw new EmailNoVerificadoException("Debes verificar tu correo antes de iniciar sesión");

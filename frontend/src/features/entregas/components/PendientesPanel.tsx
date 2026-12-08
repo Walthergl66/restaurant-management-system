@@ -47,7 +47,7 @@ export default function PendientesPanel() {
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 800 }}>Pedidos listos para asignar</h2>
+      <h2 className="section-title">Pedidos listos para asignar</h2>
 
       {puedeGestionar && (
         <div className="inline-control" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
@@ -70,7 +70,7 @@ export default function PendientesPanel() {
             Asignar varios ({seleccion.length})
           </button>
           {habilitados.length === 0 && (
-            <span style={{ fontSize: 11, color: 'var(--muted)' }}>No hay repartidores habilitados</span>
+            <span className="section-hint" style={{ fontSize: 11 }}>No hay repartidores habilitados</span>
           )}
         </div>
       )}

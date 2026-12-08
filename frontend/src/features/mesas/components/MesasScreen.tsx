@@ -56,7 +56,7 @@ export default function MesasScreen() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <h1 style={{ fontSize: 20, fontWeight: 800 }}>Mesas</h1>
-          <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 4 }}>Identifica cada mesa por código, capacidad y zona.</p>
+          <p className="section-hint" style={{ marginTop: 4 }}>Identifica cada mesa por código, capacidad y zona.</p>
         </div>
         <button className="btn-fuchsia" onClick={() => abrirFormulario(null)}><Plus size={15} /> Nueva mesa</button>
       </div>
@@ -92,7 +92,7 @@ export default function MesasScreen() {
 
       {!isLoading && !isError && mesas.length > 0 && grupos.filter(g => g.mesas.length > 0).map(({ zona, mesas: mesasDeLaZona }) => (
         <section key={zona.id} style={{ display: 'flex', flexDirection: 'column', gap: 10 }} aria-label={`Zona ${zona.nombre}`}>
-          <h2 style={{ fontSize: 14, fontWeight: 800, color: 'var(--muted)', letterSpacing: 1, textTransform: 'uppercase' }}>
+          <h2 className="section-hint" style={{ fontSize: 14, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase' }}>
             {zona.nombre} · {mesasDeLaZona.length}
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 12 }}>

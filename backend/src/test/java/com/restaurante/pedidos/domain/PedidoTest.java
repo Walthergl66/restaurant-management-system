@@ -67,7 +67,7 @@ class PedidoTest {
         pedido.confirmar();
         pedido.marcarEnPreparacion();
         pedido.marcarListo();
-        pedido.entregar();
+        pedido.entregar(java.time.Instant.now());
 
         assertEquals(EstadoPedido.ENTREGADO, pedido.getEstado());
     }
@@ -79,7 +79,7 @@ class PedidoTest {
 
         assertThrows(BusinessRuleException.class, pedido::marcarListo);
         pedido.confirmar();
-        assertThrows(BusinessRuleException.class, pedido::entregar);
+        assertThrows(BusinessRuleException.class, () -> pedido.entregar(java.time.Instant.now()));
         assertThrows(BusinessRuleException.class, pedido::marcarListo);
         pedido.marcarEnPreparacion();
         assertThrows(BusinessRuleException.class, pedido::confirmar);
@@ -101,11 +101,11 @@ class PedidoTest {
         pedido.agregarLinea(10L, "Producto", Money.of("5.00"), 1, Set.of(), Set.of(), null);
         pedido.confirmar();
         pedido.marcarEnPreparacion();
-        assertThrows(BusinessRuleException.class, pedido::entregar, "aún en preparación");
+        assertThrows(BusinessRuleException.class, () -> pedido.entregar(java.time.Instant.now()), "aún en preparación");
         pedido.marcarListo();
 
-        pedido.entregar();
-        pedido.entregar();
+        pedido.entregar(java.time.Instant.now());
+        pedido.entregar(java.time.Instant.now());
 
         assertEquals(EstadoPedido.ENTREGADO, pedido.getEstado());
     }

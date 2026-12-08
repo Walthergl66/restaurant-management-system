@@ -34,7 +34,7 @@ export default function ComandasScreen() {
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:10 }}>
         <div>
           <h1 style={{ fontSize:20, fontWeight:800 }}>Comandas</h1>
-          <p style={{ color:'var(--muted)', fontSize:12, marginTop:4 }}>Monitor administrativo de preparación. La operación de cocina se gestiona en el entorno web de cocina o la app móvil, según el rol.</p>
+          <p className="section-hint" style={{ marginTop:4 }}>Monitor administrativo de preparación. La operación de cocina se gestiona en el entorno web de cocina o la app móvil, según el rol.</p>
         </div>
         <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
           {puedeAbrirCocina && <Link href="/cocina" className="btn-ghost"><ChefHat size={15}/> Abrir cocina</Link>}

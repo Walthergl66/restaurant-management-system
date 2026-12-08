@@ -18,7 +18,8 @@ public record PedidoClienteSPI(
         List<LineaSPI> lineas,
         Instant creadoAt,
         Instant actualizadoAt,
-        long version) {
+        long version,
+        Instant completadoAt) {
 
     public record LineaSPI(
             Long productoId,

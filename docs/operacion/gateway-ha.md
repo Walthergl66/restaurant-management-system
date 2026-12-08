@@ -63,6 +63,52 @@ de fallo. Los límites del pool Hikari son por instancia: el perfil `prod`
 configura hasta 20 conexiones por backend, así que revisa el presupuesto del
 servidor PostgreSQL antes de ejecutar ambos a la vez.
 
+## Comportamiento verificado ante la caída de un backend
+
+Prueba de laboratorio del 7 de diciembre de 2026 (proyecto 4.4), con este
+`Caddyfile` sin cambios, dos réplicas del commit `42dd3203`, la web
+construida con `BACKEND_URL` apuntando al gateway y una PostgreSQL de
+laboratorio. Se detuvo el backend primario con `docker compose stop` mientras
+un monitor consultaba la API cada segundo.
+
+| Momento | Hora UTC | Qué se observó |
+|---|---|---|
+| Parada del primario | 22:01:26 | Apagado ordenado de Spring en 0,04 s; la réplica deja de existir en el DNS de Docker. |
+| Ventana de error | 22:01:27–22:01:35 | Las peticiones que llegan al gateway reciben **502** tras ≈6 s (`dial tcp: lookup backend-a: i/o timeout`). La web `/login` sigue respondiendo. |
+| Conmutación | 22:01:35,7 | Segundo fallo del chequeo activo: Caddy retira el primario y todo va al secundario. |
+| Servicio degradado estable | 22:01:35–22:02:24 | Todas las peticiones responden 200 desde el secundario, incluidos login y escrituras. |
+| Arranque del primario | 22:02:00 → 22:02:17 | Spring arranca en 14,9 s y Flyway valida 41 migraciones sin aplicar nada. |
+| Vuelta al primario | 22:02:24 | Dos chequeos sanos seguidos: `host is up` y el tráfico vuelve al primario, sin errores. |
+
+La ventana de error ocurre porque `lb_policy first` sin chequeo pasivo sigue
+eligiendo el primario hasta que el chequeo activo lo marca caído (2 fallos cada
+5 s). Además, la resolución DNS del contenedor detenido tarda varios segundos
+y consume `lb_try_duration` antes de probar el secundario. El token emitido por
+una réplica es válido en la otra, así que los usuarios conectados no pierden la
+sesión.
+
+### Mejora propuesta (pendiente de decisión)
+
+En el mismo laboratorio se repitió la prueba añadiendo al bloque
+`reverse_proxy` un chequeo pasivo y un límite de conexión:
+
+```caddy
+fail_duration 30s
+max_fails 1
+transport http {
+	dial_timeout 1s
+}
+```
+
+Con esa variante no hubo ningún 502. La peor petición tardó 1,3 s y fue
+atendida por el secundario, y la prueba de extremo a extremo pasó completa
+durante el fallo. El tiempo de conexión de 1 s incluye la resolución DNS. Hay
+que validarlo en la red real, por ejemplo por Tailscale o en otra región, antes
+de adoptarlo en `gateway/Caddyfile`.
+
+El procedimiento de respuesta ante esta incidencia está en el
+[manual de incidentes](manual-incidentes.md).
+
 ## Configurar los clientes
 
 El frontend en ejecución nativa usa `BACKEND_URL` como origen del rewrite
