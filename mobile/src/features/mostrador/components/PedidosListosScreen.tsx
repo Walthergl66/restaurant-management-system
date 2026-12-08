@@ -62,7 +62,7 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
   useSondeo(cargar, INTERVALO_SONDEO_MS);
 
   const confirmarDespacho = (pedido: PedidoMostrador) => {
-    mostrarDialogo('Enviar para entrega', `¿Enviar el pedido ${pedido.codigo} para entrega a domicilio? Un repartidor podrá tomarlo.`, [
+    mostrarDialogo('Enviar para entrega', `¿Enviar el pedido ${pedido.codigo} para entrega a domicilio? Los repartidores ya pueden tomarlo desde que está listo.`, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Sí, enviar', onPress: () => void despachar(pedido) },
     ]);

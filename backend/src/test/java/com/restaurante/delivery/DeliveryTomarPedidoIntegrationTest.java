@@ -72,10 +72,11 @@ class DeliveryTomarPedidoIntegrationTest extends AbstractIntegracionApi {
     // ---- disponibles ----
 
     @Test
-    void elRepartidorVeSoloLosPedidosEnviadosYSinDatosPersonales() throws Exception {
+    void elRepartidorVeLosPedidosListosYEnviadosSinDatosPersonales() throws Exception {
         Repartidor r = repartidorConToken();
         Pedido enviado = pedidoEnviado();
-        Pedido soloListo = pedidoListo();
+        Pedido listo = pedidoListo();
+        Pedido transferenciaSinVerificar = pedidoListo("TRANSFERENCIA");
 
         String cuerpo = mockMvc.perform(get("/api/v1/delivery/pedidos-disponibles")
                         .header("Authorization", "Bearer " + r.token))
@@ -83,7 +84,9 @@ class DeliveryTomarPedidoIntegrationTest extends AbstractIntegracionApi {
                 .andReturn().getResponse().getContentAsString();
 
         Assertions.assertTrue(cuerpo.contains(enviado.codigo), "El pedido enviado debe estar disponible");
-        Assertions.assertFalse(cuerpo.contains(soloListo.codigo), "Un pedido solo LISTO no está disponible");
+        Assertions.assertTrue(cuerpo.contains(listo.codigo), "Un pedido LISTO entra a la bolsa sin esperar el envío");
+        Assertions.assertFalse(cuerpo.contains(transferenciaSinVerificar.codigo),
+                "Una transferencia sin verificar en caja no está disponible");
         Assertions.assertFalse(cuerpo.toLowerCase().contains("telefono"), "No debe incluir el teléfono");
         Assertions.assertFalse(cuerpo.contains("0999999999"), "No debe incluir el teléfono");
         Assertions.assertFalse(cuerpo.contains(pinDe(enviado.id)), "No debe incluir el PIN");
@@ -125,11 +128,22 @@ class DeliveryTomarPedidoIntegrationTest extends AbstractIntegracionApi {
     }
 
     @Test
-    void noSeTomaUnPedidoQueNoEstaEnviado() throws Exception {
+    void seTomaUnPedidoListoSinQueNadieLoEnvie() throws Exception {
         Repartidor r = repartidorConToken();
-        Pedido soloListo = pedidoListo();
+        Pedido listo = pedidoListo();
 
-        mockMvc.perform(post("/api/v1/delivery/pedidos/{id}/tomar", soloListo.id)
+        mockMvc.perform(post("/api/v1/delivery/pedidos/{id}/tomar", listo.id)
+                        .header("Authorization", "Bearer " + r.token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("ASIGNADA"));
+    }
+
+    @Test
+    void noSeTomaUnaTransferenciaSinVerificarEnCaja() throws Exception {
+        Repartidor r = repartidorConToken();
+        Pedido transferencia = pedidoListo("TRANSFERENCIA");
+
+        mockMvc.perform(post("/api/v1/delivery/pedidos/{id}/tomar", transferencia.id)
                         .header("Authorization", "Bearer " + r.token))
                 .andExpect(status().isUnprocessableEntity());
     }
@@ -451,6 +465,10 @@ class DeliveryTomarPedidoIntegrationTest extends AbstractIntegracionApi {
 
     /** Pedido a domicilio confirmado, en preparación y LISTO (todavía sin enviar). */
     private Pedido pedidoListo() throws Exception {
+        return pedidoListo("EFECTIVO");
+    }
+
+    private Pedido pedidoListo(String metodoPago) throws Exception {
         String cliente = tokenCliente("cliente_t3", "claveCli123");
         String admin = tokenAdmin();
         long productoId = crearProducto(admin, "ProdT3-" + System.nanoTime(), "12.00");
@@ -461,10 +479,10 @@ class DeliveryTomarPedidoIntegrationTest extends AbstractIntegracionApi {
                         .header("Authorization", "Bearer " + cliente)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"codigo":"%s","metodoPago":"EFECTIVO","metodoEntrega":"DOMICILIO",
+                                {"codigo":"%s","metodoPago":"%s","metodoEntrega":"DOMICILIO",
                                  "direccionId":%d,"idempotencyKey":"%s",
                                  "items":[{"productoId":%d,"cantidad":1,"extraIds":[],"ingredientesRemovidos":[]}]}
-                                """.formatted(codigo, direccionId, idem, productoId)))
+                                """.formatted(codigo, metodoPago, direccionId, idem, productoId)))
                 .andExpect(status().isOk());
         mockMvc.perform(post("/api/v1/clientes/pedidos/" + codigo + "/confirmar")
                         .header("Authorization", "Bearer " + cliente)

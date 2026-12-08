@@ -95,8 +95,6 @@ public interface Clientes {
     /** Cobros: pedidos de la app que se pagan en caja: los de retiro y los de domicilio con transferencia, en
      *  curso (confirmados hasta enviados). Quien llama descarta los que ya tienen cobro. */
     List<PedidoCobroSPI> pedidosPorCobrar();
-    /** Delivery: pedidos a DOMICILIO ya ENVIADOS para entrega, los que un repartidor puede tomar. */
-    List<PedidoDomicilioSPI> pedidosDomicilioEnviados();
 
     /** Delivery (Fase 3): datos de entrega de un pedido por su id interno
      *  (el de {@code comercial.pedidos_clientes}, al que apunta

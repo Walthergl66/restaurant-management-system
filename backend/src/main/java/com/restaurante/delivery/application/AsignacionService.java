@@ -181,22 +181,25 @@ public class AsignacionService {
     // ---- internos ----
 
     /**
-     * Pedidos a domicilio ENVIADOS para entrega y sin asignación activa: lo que un repartidor puede tomar.
+     * Bolsa de los repartidores: pedidos a domicilio LISTOS (o ya ENVIADOS) y sin asignación activa. Entran apenas
+     * cocina los marca listos, sin esperar a que alguien los envíe; una transferencia sin verificar en caja queda
+     * fuera hasta que el cajero la cobre.
      * Solo lleva lo necesario para decidir: el primer nombre, la dirección y su punto en el mapa. El teléfono, los
      * apellidos y la referencia se conocen después de tomarlo (el PIN nunca se incluye).
      */
     @Transactional(readOnly = true)
     public List<PedidoDisponible> disponiblesParaTomar() {
         repartidorService.repartidorHabilitadoDelUsuarioActual();
-        return clientes.pedidosDomicilioEnviados().stream()
+        return clientes.pedidosDomicilioListos().stream()
                 .filter(p -> asignaciones.findActivaByPedidoClienteId(p.pedidoClienteId()).isEmpty())
+                .filter(p -> cobrosPedidoApp.esEntregable(p.pedidoClienteId()))
                 .map(PedidoDisponible::de)
                 .toList();
     }
 
     /**
-     * El repartidor habilitado toma un pedido ENVIADO: crea la asignación a su nombre. 422 si el pedido no es de
-     * domicilio ni está ENVIADO o si ya tiene {@code app.delivery.max-asignaciones-activas} pedidos sin entregar;
+     * El repartidor habilitado toma un pedido LISTO o ENVIADO: crea la asignación a su nombre. 422 si el pedido no
+     * es de domicilio, no está LISTO ni ENVIADO, tiene una transferencia sin verificar o si ya tiene {@code app.delivery.max-asignaciones-activas} pedidos sin entregar;
      * 409 si otro repartidor lo tomó antes (índice único de asignación activa).
      */
     public AsignacionResumen tomar(Long pedidoClienteId) {
@@ -206,10 +209,11 @@ public class AsignacionService {
         if (!"DOMICILIO".equals(pedido.metodoEntrega())) {
             throw new BusinessRuleException("El pedido no es para reparto a domicilio");
         }
-        if (!"ENVIADO".equals(pedido.estado())) {
+        if (!"LISTO".equals(pedido.estado()) && !"ENVIADO".equals(pedido.estado())) {
             throw new BusinessRuleException(
                     "El pedido no está disponible para tomar (estado: " + pedido.estado() + ")");
         }
+        cobrosPedidoApp.validarEntregable(pedidoClienteId);
         long activas = asignaciones.countByRepartidorIdAndEstadoIn(
                 repartidor.getId(), List.of(EstadoAsignacion.ASIGNADA, EstadoAsignacion.EN_RUTA));
         if (activas >= maxAsignacionesActivas) {

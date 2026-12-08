@@ -212,8 +212,9 @@ Pantalla compartida donde se entrega lo que cocina ya dejó listo. Se llama **Li
 - La entrega de retiro **no lleva PIN** (el cliente está presente), pero **solo se entrega pagado**: mientras no se
   cobre en caja la tarjeta muestra "Por cobrar en caja" en lugar del botón (`pagado` de `GET /clientes/operacion/pedidos`;
   el backend responde 422 si se intenta entregar sin pagar).
-- **Domicilios:** los que están `LISTO` muestran *Enviar para entrega*: al confirmarlo pasan a `ENVIADO` y un
-  repartidor puede tomarlos desde su pestaña *Disponibles* (ver *App del repartidor*). Los ya enviados siguen en la
+- **Domicilios:** los repartidores pueden tomarlos desde su pestaña *Disponibles* apenas están `LISTO` (ver *App del
+  repartidor*). *Enviar para entrega* sigue disponible y los pasa a `ENVIADO`, pero ya no es necesario para que se
+  puedan tomar. Los ya enviados siguen en la
   lista, al final y marcados "(enviado)", hasta que se entreguen, para no perderlos de vista. Solo se muestran a
   quien tiene el permiso `pedidos:despachar` (`COCINA` y `MESERO` por defecto; una sesión abierta lo recibe al
   renovar su token o volver a iniciar sesión).
@@ -297,7 +298,7 @@ Tiene dos pestañas, **Mis entregas** y **Disponibles**, dentro de un panel. El 
 |---|---|
 | **Mis entregas** (`index`) | Asignaciones activas y recorridos abiertos (`GET /delivery/mis-entregas`), con *pull to refresh*. Mientras un pedido siga `ASIGNADA` y fuera de un recorrido, *Soltar pedido* lo libera (pide confirmación) y vuelve a estar disponible. |
 | **Mis entregas**, efectivo | Si el repartidor cobró efectivo contra entrega y aún no lo rinde, un aviso arriba indica cuánto **debe al cajero** (`GET /delivery/mi-efectivo`). Una entrega a domicilio en efectivo muestra "Cobra $X en efectivo" en su tarjeta y en el modal del código de entrega; el backend registra el cobro al confirmar el PIN. |
-| **Disponibles** (`disponibles`) | Domicilios que cocina o el mesero enviaron para entrega y aún no tienen repartidor (`GET /delivery/pedidos-disponibles`, se actualiza cada 15 s). Antes de tomar solo se ve el **primer nombre** y la dirección. *Tomar pedido* lo asigna al repartidor; si otro se adelantó (409) o ya tiene el tope de pedidos sin entregar (422), se avisa el motivo. |
+| **Disponibles** (`disponibles`) | Bolsa de repartidores: domicilios listos (o ya enviados) que aún no tienen repartidor; entran apenas cocina los marca listos, y una transferencia sin verificar en caja no aparece hasta que se cobre (`GET /delivery/pedidos-disponibles`, se actualiza cada 15 s). Antes de tomar solo se ve el **primer nombre** y la dirección. *Tomar pedido* lo asigna al repartidor; si otro se adelantó (409) o ya tiene el tope de pedidos sin entregar (422), se avisa el motivo. |
 | **Detalle de la entrega** (`entrega/[id]`) | Dirección, referencia, cliente y teléfono; mapa con la ruta, distancia y tiempo estimados. Etapa de **recogida** (su ubicación → restaurante) y de **entrega**. Botones *Iniciar reparto*, *Marcar como entregado* (pide el PIN del cliente) y *Finalizar recorrido*. |
 | **Múltiples entregas** (`multientrega`) | Elige varios pedidos asignados, **optimiza** el orden (por duración o distancia) con ORS y crea el recorrido. |
 | **Recorrido activo** (`recorrido/[id]`) | Paradas en orden con el mapa; marca cada una entregada (con el PIN del cliente) o con **incidencia** (motivo obligatorio), recalcula la ruta desde su ubicación y finaliza cuando no queda ninguna pendiente. |

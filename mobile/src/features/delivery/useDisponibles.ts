@@ -1,7 +1,7 @@
 /**
  * Estación Burger — Pedidos disponibles para tomar (repartidor)
  *
- * Carga `GET /delivery/pedidos-disponibles` (domicilios enviados para entrega y sin repartidor) al enfocar la
+ * Carga `GET /delivery/pedidos-disponibles` (domicilios listos o enviados y sin repartidor) al enfocar la
  * pantalla y cada 15 s. Tomar crea la asignación a nombre del repartidor; si otro se adelantó (409) se
  * avisa y se refresca. Soltar libera un pedido propio que aún no salió a ruta.
  */

@@ -346,8 +346,8 @@ PIN** queda auditado y **no devuelve** el PIN nuevo: solo lo ve el cliente en su
 | Operación | Endpoint |
 |---|---|
 | Sus asignaciones activas y recorridos abiertos | `GET /mis-entregas` |
-| Domicilios enviados que puede tomar (`delivery:mis-entregas`) | `GET /pedidos-disponibles` |
-| Tomar un pedido enviado | `POST /pedidos/{pedidoClienteId}/tomar` |
+| Domicilios listos o enviados que puede tomar (`delivery:mis-entregas`) | `GET /pedidos-disponibles` |
+| Tomar un pedido listo o enviado | `POST /pedidos/{pedidoClienteId}/tomar` |
 | Soltar un pedido que tomó y aún no sacó a ruta | `POST /pedidos/{pedidoClienteId}/soltar` → 204 |
 | Ruta restaurante → destino de una asignación | `POST /rutas/individual` `{asignacionId}` |
 | Ruta de recogida (su GPS → restaurante) | `POST /rutas/recogida` `{lat, lng}` |
@@ -372,10 +372,12 @@ exige motivo y deja la parada y la asignación `FALLIDA`. **Finalizar** solo es 
 
 Tomar, soltar y el PIN:
 
-- `pedidos-disponibles` lista los domicilios `ENVIADO` sin repartidor con **lo mínimo para decidir**: código,
+- `pedidos-disponibles` es la **bolsa de repartidores**: los domicilios `LISTO` o `ENVIADO` sin repartidor (entran apenas
+  cocina los marca listos; una transferencia sin verificar en caja queda fuera hasta que se cobre), con **lo mínimo para decidir**: código,
   **primer nombre**, dirección y su punto en el mapa. No incluye teléfono, apellidos, referencia ni PIN; esos
   datos aparecen en *mis entregas* una vez tomado.
-- `tomar` crea la asignación a nombre del repartidor. **422** si el pedido no es un domicilio `ENVIADO` o si ya
+- `tomar` crea la asignación a nombre del repartidor. **422** si el pedido no es un domicilio `LISTO` o `ENVIADO`, si es una transferencia
+  sin verificar en caja o si ya
   tiene el **tope de pedidos sin entregar** (asignados o en ruta; 3 por defecto, `DELIVERY_MAX_ASIGNACIONES_ACTIVAS`);
   **409** si otro repartidor lo tomó antes (solo uno gana).
 - `soltar` libera un pedido propio mientras esté `ASIGNADA` y fuera de un recorrido: la asignación pasa a

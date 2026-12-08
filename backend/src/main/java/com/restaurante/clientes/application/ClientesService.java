@@ -529,16 +529,6 @@ public class ClientesService implements Clientes {
 
     @Override
     @Transactional(readOnly = true)
-    public List<com.restaurante.clientes.PedidoDomicilioSPI> pedidosDomicilioEnviados() {
-        return pedidoRepository
-                .findByMetodoEntregaAndEstadoOrderByIdAsc("DOMICILIO", EstadoPedidoCliente.ENVIADO)
-                .stream()
-                .map(this::toDomicilioSPI)
-                .toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public Optional<com.restaurante.clientes.PedidoDomicilioSPI> datosEntrega(Long pedidoClienteId) {
         if (pedidoClienteId == null) {
             return Optional.empty();

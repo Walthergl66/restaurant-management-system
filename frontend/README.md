@@ -279,7 +279,7 @@ servidor no disponible (API caída o 502/503/504) o error interno del servidor.
 
 | Pantalla | Qué permite |
 |---|---|
-| **Asignaciones** (`/entregas`) | **Pedidos listos para asignar**: domicilios `LISTO` o `ENVIADO` sin repartidor; se asignan uno a uno o en lote eligiendo el repartidor en una lista. **Estados de reparto**: seguimiento con filtro de lista por estado; **Reasignar** solo en `ASIGNADA` (una entrega fallida deja el pedido libre y reaparece por asignar); **Restablecer PIN** en `ASIGNADA` y `EN_RUTA` (el administrador no ve el PIN). **Pendientes de confirmación del cliente**: resolver con motivo (queda auditado). |
+| **Asignaciones** (`/entregas`) | **En la bolsa de repartidores**: domicilios `LISTO` o `ENVIADO` sin repartidor. Los repartidores habilitados los toman desde su app apenas están listos; el administrador puede asignarlos a mano (uno a uno o en lote) como respaldo. **Estados de reparto**: seguimiento con filtro de lista por estado; **Reasignar** solo en `ASIGNADA` (una entrega fallida deja el pedido libre y reaparece por asignar); **Restablecer PIN** en `ASIGNADA` y `EN_RUTA` (el administrador no ve el PIN). **Pendientes de confirmación del cliente**: resolver con motivo (queda auditado). |
 | **Repartidores** (`/entregas/repartidores`) | Ver los repartidores y **habilitarlos o suspenderlos** (la suspensión pide confirmación y se rechaza si tiene entregas activas). Requiere `delivery:repartidores-gestionar` para actuar. |
 | **Cobertura** (`/entregas/cobertura`) | Ubicación del restaurante y zona de domicilios. Requiere `delivery:config-gestionar`. |
 

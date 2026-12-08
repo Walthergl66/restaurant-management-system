@@ -77,12 +77,12 @@ export const deliveryService = {
     return apiClient.post<RecorridoResumen>(`/delivery/recorridos/${recorridoId}/finalizar`);
   },
 
-  /** Domicilios enviados para entrega y sin repartidor (sin teléfono ni apellidos). */
+  /** Domicilios listos o enviados y sin repartidor (sin teléfono ni apellidos). */
   listarDisponibles(): Promise<PedidoDisponible[]> {
     return apiClient.get<PedidoDisponible[]>('/delivery/pedidos-disponibles');
   },
 
-  /** Tomar un pedido enviado (409 si otro repartidor lo tomó antes; 422 si ya tiene el tope sin entregar). */
+  /** Tomar un pedido listo o enviado (409 si otro repartidor lo tomó antes; 422 si ya tiene el tope sin entregar). */
   tomar(pedidoClienteId: number): Promise<{ asignacionId: number; pedidoClienteId: number; estado: string }> {
     return apiClient.post(`/delivery/pedidos/${pedidoClienteId}/tomar`);
   },
