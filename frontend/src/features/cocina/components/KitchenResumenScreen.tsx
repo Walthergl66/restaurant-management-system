@@ -6,6 +6,7 @@ import { AlertTriangle, ArrowRight, Bike, CheckCircle2, ChefHat, Clock3, Cooking
 import { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista, useReimprimir } from '@/features/comandas'
 import type { ComandaResponse } from '@/features/comandas/types'
 import PageHeader from '@/shared/ui/PageHeader'
+import { pasoElDia } from '@/shared/lib/utils'
 import KitchenShell from './KitchenShell'
 import { ordenarFifo, tieneTimestampVerificable } from '../lib/fifo'
 import { detalleOrigen, metaTipoPedido, tipoPedidoCocina } from '../lib/orderType'
@@ -19,7 +20,7 @@ export default function KitchenResumenScreen() {
   const reimprimir = useReimprimir()
   const { user } = useAuthStore()
   const canReprint = hasPermiso(user, 'comandas:reenviar')
-  const comandas = comandasQuery.data ?? []
+  const comandas = (comandasQuery.data ?? []).filter((c) => !pasoElDia(c.createdAt))
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(t) }, [])
 

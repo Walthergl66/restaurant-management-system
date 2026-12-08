@@ -7,6 +7,7 @@ import { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista, useR
 import type { ComandaResponse } from '@/features/comandas/types'
 import FiltroLista from '@/shared/ui/FiltroLista'
 import PageHeader from '@/shared/ui/PageHeader'
+import { pasoElDia } from '@/shared/lib/utils'
 import KitchenShell from './KitchenShell'
 import { ordenarFifo, tieneTimestampVerificable } from '../lib/fifo'
 import { detalleOrigen, metaTipoPedido, tipoPedidoCocina, type TipoPedidoCocina } from '../lib/orderType'
@@ -43,6 +44,7 @@ export default function KitchenScreen() {
   const comandas = useMemo(() => {
     const all = comandasQuery.data ?? []
     return all.filter((c) => {
+      if (pasoElDia(c.createdAt)) return false
       if (areaId !== 'TODAS' && c.areaId !== areaId) return false
       if (tipoFiltro !== 'TODAS' && tipoPedidoCocina(c) !== tipoFiltro) return false
       return true
