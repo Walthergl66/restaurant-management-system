@@ -130,7 +130,7 @@ cuerpos ni parámetros. Las alertas sobre estas sondas siguen pendientes de defi
 
 La caída de una réplica del backend tiene un procedimiento de detección, diagnóstico, recuperación y
 prueba de extremo a extremo en el [manual de incidentes](manual-incidentes.md). En el laboratorio del
-7 de diciembre de 2026 el gateway conmutó en unos 9 s, con unos 8 s de respuestas 502, y la réplica
+7 de diciembre de 2026 el gateway tardó unos 8 s en servir desde el secundario (hasta entonces, respuestas 502) y la réplica
 restaurada volvió al servicio 24 s después de arrancarla. Son mediciones de laboratorio, no objetivos
 acordados.
 

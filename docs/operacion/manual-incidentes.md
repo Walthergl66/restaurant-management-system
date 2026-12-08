@@ -63,7 +63,7 @@ catálogo o usa un nombre que el equipo reconozca como prueba.
 
 - La web `/login` y los recursos estáticos siguen disponibles.
 - Con el `Caddyfile` actual, las peticiones a la API reciben 502 o tiempo
-  agotado durante unos 8 s, hasta que el chequeo activo retira la réplica. La
+  agotado durante unos 8 s, hasta que Caddy atiende desde el secundario. La
   [mejora propuesta](gateway-ha.md#mejora-propuesta-pendiente-de-decisión)
   elimina esa ventana en el laboratorio.
 - Las sesiones no se pierden: ambas réplicas comparten `JWT_SECRET` y base.
@@ -82,7 +82,7 @@ catálogo o usa un nombre que el equipo reconozca como prueba.
    tardó unos 15 s en arrancar y el healthcheck pasó a `healthy` 21 s después
    del arranque.
 3. Comprueba que el gateway la reincorpora: el log de Caddy muestra
-   `host is up` tras dos chequeos sanos (≈7 s después) y, con `lb_policy first`,
+   `host is up` tras dos chequeos sanos (≈7 s después de que Spring responde) y, con `lb_policy first`,
    el primario vuelve a recibir el tráfico sin cortes.
 4. Repite la prueba de extremo a extremo de la sección 1 y compárala con la
    inicial.
