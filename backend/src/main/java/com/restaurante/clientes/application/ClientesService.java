@@ -604,7 +604,7 @@ public class ClientesService implements Clientes {
     private PedidoCobroSPI aCobro(PedidoCliente p) {
         String nombre = clienteRepository.findById(p.getClienteId()).map(Cliente::getNombre).orElse(null);
         return new PedidoCobroSPI(p.getId(), p.getCodigo(), p.getEstado().name(), p.getMetodoEntrega(), p.getMetodoPago(),
-                toSPI(p).total(), nombre);
+                toSPI(p).total(), nombre, p.getCreadoAt(), p.getNoCobradoAt());
     }
 
     @Override

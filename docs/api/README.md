@@ -99,6 +99,7 @@ Mesas (`/api/v1/mesas`):
 - `POST /api/v1/pedidos/{codigo}/entregar` (`pedidos:entregar`): el mesero marca **servido** un pedido que
   cocina dejó `LISTO`. Pasa a `ENTREGADO`; repetir la llamada responde 200 sin cambios; si el pedido no
   está `LISTO` responde **422**.
+- `GET /api/v1/cobros/pedidos-app/por-cobrar` incluye `creadoAt` y `noCobradoAt` de cada pedido; la web deshabilita «Cobrar» (en pedidos de la app y en cuentas de mesa) cuando el pedido es de un día anterior o ya está marcado como no cobrado.
 - **No cobrado:** un pedido (de mesa o de la app) que pasa un día sin cobrarse se marca solo como no cobrado (`noCobradoAt` en la respuesta, con corte a medianoche de la zona del negocio; revisión diaria a las 00:05 y al arrancar). Ya no puede cobrarse (422), su cuenta de mesa se cierra sin cobro, no suma a ventas y queda en auditoría (`VENTA_NO_COBRADA`: monto, fecha del pedido y cajero que tenía la caja ese día, o «sin caja abierta ese día»).
 - La respuesta de pedido incluye `completadoAt` (instante en que el pedido quedó entregado **y** cobrado; `null`
   mientras falte alguna de las dos cosas). Al cobrar la cuenta de una mesa, todos sus pedidos (`CONFIRMADO`, `EN_PREPARACION` o `LISTO`) pasan a `ENTREGADO` y se

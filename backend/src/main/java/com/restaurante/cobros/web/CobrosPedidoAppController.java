@@ -54,11 +54,12 @@ public class CobrosPedidoAppController {
 
     /** Pedido por cobrar; sin datos de entrega ni de pago del cliente más allá de cómo eligió pagar. */
     public record PorCobrarResponse(Long pedidoClienteId, String codigo, String estado, String metodoEntrega,
-                                    String metodoPago, BigDecimal total, String clienteNombre) {
+                                    String metodoPago, BigDecimal total, String clienteNombre,
+                                    java.time.Instant creadoAt, java.time.Instant noCobradoAt) {
 
         static PorCobrarResponse de(PedidoCobroSPI p) {
             return new PorCobrarResponse(p.pedidoClienteId(), p.codigo(), p.estado(), p.metodoEntrega(), p.metodoPago(),
-                    p.total(), p.clienteNombre());
+                    p.total(), p.clienteNombre(), p.creadoAt(), p.noCobradoAt());
         }
     }
 }
