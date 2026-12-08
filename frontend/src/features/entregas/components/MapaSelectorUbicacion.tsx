@@ -1,8 +1,10 @@
 'use client'
-import { useEffect, useMemo, useRef } from 'react'
-import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Circle, MapContainer, Marker, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import type { Feature, FeatureCollection, Polygon } from 'geojson'
+import { Hamburger, LocateFixed, MapPin, Move, Pencil, Pentagon, TestTube2, Trash2 } from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css'
 import '@geoman-io/leaflet-geoman-free'
@@ -11,13 +13,22 @@ import type { TipoCobertura } from '../types'
 
 export type AccionMapa = 'explorar' | 'ubicacion' | 'prueba' | 'dibujar' | 'editar' | 'mover' | 'eliminar'
 
-const estiloZona = { color: '#16a34a', weight: 2, fillColor: '#22c55e', fillOpacity: 0.18 }
+/** Colores de marca para las zonas, en el mismo orden que la lista del panel. */
+export const COLORES_ZONA = [
+  { borde: '#BA7517', relleno: '#EF9F27' },
+  { borde: '#993556', relleno: '#D4537E' },
+  { borde: '#534AB7', relleno: '#7F77DD' },
+  { borde: '#0F6E56', relleno: '#1D9E75' },
+]
+export const colorZona = (i: number) => COLORES_ZONA[i % COLORES_ZONA.length]
+const estiloZona = (i: number): L.PathOptions => ({ color: colorZona(i).borde, weight: 2, fillColor: colorZona(i).relleno, fillOpacity: 0.22 })
+const estiloRadio: L.PathOptions = { color: '#BA7517', weight: 2, fillColor: '#EF9F27', fillOpacity: 0.16 }
 
-const icono = L.icon({
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-  iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41],
+// Pin propio con la hamburguesa de la marca; se dibuja en el código para no depender de imágenes externas.
+const iconoRestaurante = L.divIcon({
+  className: '',
+  html: `<div class="mapa-pin"><span>${renderToStaticMarkup(<Hamburger size={18} strokeWidth={2.2} />)}</span><i></i></div>`,
+  iconSize: [38, 48], iconAnchor: [19, 48],
 })
 
 const iconoPrueba = L.divIcon({
@@ -37,7 +48,12 @@ interface Props {
   puntoPrueba?: { lat: number; lng: number } | null
   onPuntoPrueba: (lat: number, lng: number) => void
   accion: AccionMapa
+  onAccion: (accion: AccionMapa) => void
   onFinDibujo: () => void
+  ayuda: string | null
+  resultadoPrueba: { ok: boolean; texto: string } | null
+  cantidadZonas: number
+  bloqueado: boolean
 }
 
 function CapturadorClick({ onSeleccionar, onPuntoPrueba, accion }: Pick<Props, 'onSeleccionar' | 'onPuntoPrueba' | 'accion'>) {
@@ -70,30 +86,13 @@ function ZonaRadio({ lat, lng, radioKm }: { lat: number; lng: number; radioKm: n
   useEffect(() => {
     if (circulo.current) map.fitBounds(circulo.current.getBounds(), { padding: [24, 24] })
   }, [lat, lng, radioKm, map])
-  return <Circle ref={circulo} center={[lat, lng]} radius={radioEnMetros(radioKm)} pathOptions={estiloZona} />
+  return <Circle ref={circulo} center={[lat, lng]} radius={radioEnMetros(radioKm)} pathOptions={estiloRadio} />
 }
 
-function ControlCentrar({ pos, centroDefecto }: { pos: { lat: number; lng: number } | null; centroDefecto: { lat: number; lng: number } }) {
-  const map = useMap()
-  useEffect(() => {
-    const control = new L.Control({ position: 'topleft' })
-    control.onAdd = () => {
-      const btn = L.DomUtil.create('button', '')
-      btn.type = 'button'
-      btn.title = 'Centrar en el restaurante'
-      btn.innerHTML = '⌖'
-      btn.style.cssText = 'width:34px;height:34px;line-height:30px;font-size:20px;background:#fff;border:2px solid rgba(0,0,0,.2);border-radius:4px;cursor:pointer;'
-      L.DomEvent.disableClickPropagation(btn)
-      btn.onclick = () => {
-        const target = pos ?? centroDefecto
-        map.setView([target.lat, target.lng], pos ? 15 : 13)
-      }
-      return btn
-    }
-    control.addTo(map)
-    return () => { control.remove() }
-  }, [map, pos, centroDefecto])
-  return null
+/** Pinta cada zona con su color según el orden, igual que la lista del panel. */
+function colorear(capas: L.GeoJSON) {
+  let i = 0
+  capas.eachLayer(capa => { if (capa instanceof L.Polygon) capa.setStyle(estiloZona(i++)) })
 }
 
 function EditorPoligonos({ zonasGeojson, onZonasChange, accion, onFinDibujo }: Pick<Props, 'zonasGeojson' | 'onZonasChange' | 'accion' | 'onFinDibujo'>) {
@@ -102,7 +101,7 @@ function EditorPoligonos({ zonasGeojson, onZonasChange, accion, onFinDibujo }: P
   const ultimaEmision = useRef<FeatureCollection | null>(null)
 
   useEffect(() => {
-    const capas = L.geoJSON(undefined, { style: estiloZona }).addTo(map)
+    const capas = L.geoJSON(undefined, { style: estiloZona(0) }).addTo(map)
     zonasRef.current = capas
     ultimaEmision.current = null
     map.pm.setLang('es')
@@ -118,6 +117,7 @@ function EditorPoligonos({ zonasGeojson, onZonasChange, accion, onFinDibujo }: P
           features.push({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates } })
         }
       })
+      colorear(capas)
       const borrador: FeatureCollection = { type: 'FeatureCollection', features }
       // Conserva las capas y sus controles cuando React recibe un cambio del mapa.
       ultimaEmision.current = borrador
@@ -146,8 +146,10 @@ function EditorPoligonos({ zonasGeojson, onZonasChange, accion, onFinDibujo }: P
     if (zonasGeojson === ultimaEmision.current) return
     ultimaEmision.current = null
     const capas = zonasRef.current
-    capas?.clearLayers()
-    if (zonasGeojson) capas?.addData(zonasGeojson)
+    if (!capas) return
+    capas.clearLayers()
+    if (zonasGeojson) capas.addData(zonasGeojson)
+    colorear(capas)
   }, [zonasGeojson])
 
   useEffect(() => {
@@ -157,7 +159,7 @@ function EditorPoligonos({ zonasGeojson, onZonasChange, accion, onFinDibujo }: P
       // Leaflet también interpreta dos toques seguidos como un gesto de zoom.
       map.doubleClickZoom.disable()
       map.on('pm:drawend', onFinDibujo)
-      pm.enableDraw('Polygon', { allowSelfIntersection: false, snappable: false, pathOptions: estiloZona })
+      pm.enableDraw('Polygon', { allowSelfIntersection: false, snappable: false, pathOptions: estiloZona(zonasRef.current?.getLayers().length ?? 0) })
       return () => {
         // Una cancelación al cambiar de herramienta no debe volver a cambiar el modo.
         map.off('pm:drawend', onFinDibujo)
@@ -182,25 +184,54 @@ function EditorPoligonos({ zonasGeojson, onZonasChange, accion, onFinDibujo }: P
   return null
 }
 
-export default function MapaSelectorUbicacion({ pos, centroDefecto, onSeleccionar, radioKm, modoCobertura, zonasGeojson, onZonasChange, puntoPrueba, onPuntoPrueba, accion, onFinDibujo }: Props) {
+export default function MapaSelectorUbicacion(props: Props) {
+  const { pos, centroDefecto, onSeleccionar, radioKm, modoCobertura, zonasGeojson, onZonasChange, puntoPrueba, onPuntoPrueba, accion, onAccion, onFinDibujo, ayuda, resultadoPrueba, cantidadZonas, bloqueado } = props
+  const [mapa, setMapa] = useState<L.Map | null>(null)
   const centro = useMemo(() => pos ?? centroDefecto, [pos, centroDefecto])
   const mostrarRadio = modoCobertura === 'RADIO' && radioKm != null && pos != null
   const mostrarPoligonos = modoCobertura === 'POLIGONO'
 
+  const herramientas: { accion: AccionMapa; label: string; Icon: typeof Pentagon; visible: boolean; deshabilitada?: boolean }[] = [
+    { accion: 'dibujar', label: accion === 'dibujar' ? 'Cancelar dibujo' : 'Dibujar zona', Icon: Pentagon, visible: mostrarPoligonos },
+    { accion: 'editar', label: 'Editar vértices', Icon: Pencil, visible: mostrarPoligonos, deshabilitada: cantidadZonas === 0 },
+    { accion: 'mover', label: 'Mover zona', Icon: Move, visible: mostrarPoligonos, deshabilitada: cantidadZonas === 0 },
+    { accion: 'eliminar', label: 'Quitar zona', Icon: Trash2, visible: mostrarPoligonos, deshabilitada: cantidadZonas === 0 },
+    { accion: 'ubicacion', label: 'Mover el restaurante', Icon: MapPin, visible: true },
+    { accion: 'prueba', label: 'Probar un punto', Icon: TestTube2, visible: modoCobertura === 'RADIO' || mostrarPoligonos },
+  ]
+
   return (
-    <div style={{ height: 360, borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)' }}>
-      <MapContainer center={[centro.lat, centro.lng]} zoom={pos ? 15 : 12} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
+    <div className="mapa-cobertura">
+      <MapContainer ref={setMapa} center={[centro.lat, centro.lng]} zoom={pos ? 15 : 12} zoomControl={false} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+        <ZoomControl position="bottomright" />
         <CapturadorClick onSeleccionar={onSeleccionar} onPuntoPrueba={onPuntoPrueba} accion={accion} />
-        <ControlCentrar pos={pos} centroDefecto={centroDefecto} />
         {pos && !mostrarRadio && <CentrarEn lat={pos.lat} lng={pos.lng} />}
         {mostrarRadio && <ZonaRadio lat={pos.lat} lng={pos.lng} radioKm={radioKm!} />}
         {mostrarPoligonos && <EditorPoligonos zonasGeojson={zonasGeojson} onZonasChange={onZonasChange} accion={accion} onFinDibujo={onFinDibujo} />}
         {pos && (
-          <Marker position={[pos.lat, pos.lng]} icon={icono} pmIgnore draggable={accion === 'ubicacion'} eventHandlers={{ dragend(e) { const m = e.target as L.Marker; const { lat, lng } = m.getLatLng(); onSeleccionar(lat, lng) } }} />
+          <Marker position={[pos.lat, pos.lng]} icon={iconoRestaurante} pmIgnore draggable={accion === 'ubicacion'} eventHandlers={{ dragend(e) { const m = e.target as L.Marker; const { lat, lng } = m.getLatLng(); onSeleccionar(lat, lng) } }} />
         )}
         {puntoPrueba && <Marker position={[puntoPrueba.lat, puntoPrueba.lng]} icon={iconoPrueba} pmIgnore />}
       </MapContainer>
+
+      {ayuda && <div className="mapa-aviso" role="status">{ayuda}</div>}
+
+      <div className="mapa-herramientas" role="toolbar" aria-label="Herramientas del mapa">
+        {herramientas.filter(h => h.visible).map(({ accion: a, label, Icon, deshabilitada }) => (
+          <button key={a} type="button" title={label} aria-label={label} aria-pressed={accion === a} disabled={bloqueado || deshabilitada} onClick={() => onAccion(a)}>
+            <Icon size={18} aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+
+      <div className="mapa-herramientas mapa-centrar">
+        <button type="button" title="Centrar en el restaurante" aria-label="Centrar en el restaurante" onClick={() => { const t = pos ?? centroDefecto; mapa?.setView([t.lat, t.lng], pos ? 15 : 13) }}>
+          <LocateFixed size={18} aria-hidden="true" />
+        </button>
+      </div>
+
+      {resultadoPrueba && <div className={`mapa-resultado ${resultadoPrueba.ok ? 'ok' : 'fuera'}`} role="status">{resultadoPrueba.texto}</div>}
     </div>
   )
 }

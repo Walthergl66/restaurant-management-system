@@ -275,19 +275,21 @@ servidor no disponible (API caída o 502/503/504) o error interno del servidor.
 
 ### Entregas (administrador)
 
-La pantalla **Entregas** (`/entregas`, permiso `delivery:asignaciones-gestionar`) reúne cinco paneles:
+**Entregas** es un grupo propio de la barra lateral con tres pantallas (permiso base `delivery:asignaciones-gestionar`):
 
-| Panel | Qué permite |
+| Pantalla | Qué permite |
 |---|---|
-| **Ubicación y cobertura a domicilio** | Guardar la dirección (se intenta geocodificar con ORS) o marcar el restaurante en el mapa. Su ubicación es el origen de las rutas de reparto. El panel permite desactivar los domicilios, fijar un radio desde el restaurante o dibujar zonas personalizadas. Requiere `delivery:config-gestionar`. |
-| **Repartidores** | Ver los repartidores (nombre, usuario, celular y estado) y **habilitarlos o suspenderlos** (la suspensión pide confirmación y se rechaza si tiene entregas activas). |
-| **Pedidos listos para asignar** | Domicilios `LISTO` o `ENVIADO` sin repartidor: asignar cada uno a un repartidor habilitado (los `ENVIADO` también los pueden tomar los repartidores por su cuenta desde la app). La asignación en lote existe en la API, pero la pantalla aún no la usa. |
-| **Estados de reparto** | Seguimiento de las asignaciones con filtros por estado y repartidor. **Reasignar** solo se ofrece en `ASIGNADA` (el backend no la admite una vez en ruta; una entrega fallida deja el pedido libre y reaparece en *Pedidos listos para asignar*). **Restablecer PIN** (en `ASIGNADA` y `EN_RUTA`, con confirmación) genera un PIN nuevo y reinicia los intentos, para cuando el repartidor agotó los 5 intentos; el administrador **no ve** el PIN, solo el cliente en su app. |
-| **Pendientes de confirmación del cliente** | Entregas ya confirmadas por el repartidor y no por el cliente; el administrador puede **resolverlas** indicando un motivo (queda auditado). |
+| **Asignaciones** (`/entregas`) | **Pedidos listos para asignar**: domicilios `LISTO` o `ENVIADO` sin repartidor; se asignan uno a uno o en lote eligiendo el repartidor en una lista. **Estados de reparto**: seguimiento con filtro de lista por estado; **Reasignar** solo en `ASIGNADA` (una entrega fallida deja el pedido libre y reaparece por asignar); **Restablecer PIN** en `ASIGNADA` y `EN_RUTA` (el administrador no ve el PIN). **Pendientes de confirmación del cliente**: resolver con motivo (queda auditado). |
+| **Repartidores** (`/entregas/repartidores`) | Ver los repartidores y **habilitarlos o suspenderlos** (la suspensión pide confirmación y se rechaza si tiene entregas activas). Requiere `delivery:repartidores-gestionar` para actuar. |
+| **Cobertura** (`/entregas/cobertura`) | Ubicación del restaurante y zona de domicilios. Requiere `delivery:config-gestionar`. |
 
-En **Personalizada**, elige **Dibujar zona** y marca al menos tres puntos en el mapa. Vuelve al primer punto para cerrar el contorno. Puedes añadir zonas separadas, arrastrar vértices o puntos intermedios para ajustar el límite, mover una zona entera y quitar zonas del borrador. Usa **Marcar restaurante** para cambiar su ubicación y **Probar cobertura** para comprobar un punto con el borrador actual. **Guardar cobertura** publica las zonas. Si quitas la última zona, dibuja otra o selecciona **Desactivadas** para guardar.
+**Cobertura** tiene un panel de tres pasos a la izquierda y el mapa a la derecha:
 
-En **Radio**, el mapa muestra la distancia máxima de entrega en línea recta desde la ubicación del restaurante. Guarda primero esa ubicación y escribe un radio válido en kilómetros. Una cobertura sin configurar impide pedir a domicilio.
+1. **Restaurante**: escribe la dirección y pulsa la lupa para ubicarla (geocodificación con ORS); si no se encuentra, marca el punto en el mapa. El pin de hamburguesa se puede arrastrar con la herramienta *Mover el restaurante*.
+2. **Cobertura**: *Apagada* (sin domicilios), *Radio* (km en línea recta desde el restaurante) o *Zonas*.
+3. **Zonas dibujadas** (solo en *Zonas*): lista numerada con su color y área aproximada, y *Quitar todas*.
+
+Las herramientas están sobre el mapa: dibujar, editar vértices, mover y quitar zona (en *Zonas*), mover el restaurante y probar un punto. Arriba se muestra la instrucción de la herramienta activa y abajo el resultado de la prueba. Un único **Guardar** publica primero la ubicación y luego la cobertura; **Descartar** vuelve a lo guardado. Las zonas no tienen nombre propio: se muestran como *Zona 1, Zona 2…* en el orden en que se guardan.
 
 El mapa (`MapaSelectorUbicacion`) usa Leaflet, React Leaflet y Geoman. Las zonas se guardan como GeoJSON mediante la [API de cobertura](../docs/api/README.md#zona-de-cobertura-a-domicilio).
 

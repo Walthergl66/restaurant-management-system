@@ -1,4 +1,6 @@
 export { default as EntregasScreen } from './components/EntregasScreen'
+export { default as RepartidoresScreen } from './components/RepartidoresScreen'
+export { default as CoberturaScreen } from './components/CoberturaScreen'
 export {
   useRepartidores,
   useRepartidoresHabilitados,

@@ -25,7 +25,6 @@ export default function RepartidoresPanel() {
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <h2 className="section-title">Repartidores</h2>
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {isLoading ? (
           <p style={{ padding: 32, textAlign: 'center', color: 'var(--dim)' }}>Cargando…</p>

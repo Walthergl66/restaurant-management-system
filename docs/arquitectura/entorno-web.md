@@ -52,7 +52,8 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 - La TopBar se superpone al contenido principal: el contenido comienza debajo de ella y se desplaza por detrás. Se oculta al bajar cuando el contenido ya superó la altura del encabezado (con 8 px de histéresis) y reaparece al subir o cerca del inicio. Como el área de scroll conserva su altura al alternar el encabezado, mostrarlo u ocultarlo no desplaza el contenido; el listener se registra sobre el contenedor cuando el shell autenticado se monta. La navegación lateral acompaña el espacio recuperado. Al abrir la navegación móvil permanece visible; cuando está oculta queda inerte. El panel lateral y su fondo se ajustan al espacio disponible y las transiciones respetan `prefers-reduced-motion`.
 
 **Navegación administrativa** (`Sidebar.tsx`):
-- Operación: Resumen, Pedidos, Comandas, Mesas, Entregas.
+- Operación: Resumen, Pedidos, Comandas, Mesas.
+- Entregas: Asignaciones, Repartidores, Cobertura.
 - Caja y cobros: Cuentas, Cobros app, Caja.
 - Administración: Productos y catálogo, Usuarios y roles.
 - Control: Anulaciones, Reportes, Auditoría.
@@ -148,7 +149,9 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 | `/usuarios` | `UsuariosScreen` | Usuarios y roles, asignación de roles humanos (incluye crear repartidores con celular), cambio de contraseña por el administrador, permisos por usuario. | `usuarios:ver`; operaciones reforzadas por backend. |
 | `/anulaciones` | `AnulacionesScreen` | Solicitudes de anulación, aprobar/rechazar. | `anulaciones:solicitar`/`anulaciones:aprobar`. |
 | `/reportes` | `ReportesScreen` | Reportes y finanzas por rango: KPI y gráfica de **Cobrado** (cobros), panel **Ventas por día** (pedidos completados, con detalle por día vía `/ventas/dias`) y top de productos. | `reportes:ver`. |
-| `/entregas` | `EntregasScreen` | Ubicación, cobertura por radio o zonas dibujadas en el mapa, repartidores, asignaciones, seguimiento y confirmaciones. | `delivery:asignaciones-gestionar` y permisos delivery específicos. |
+| `/entregas` | `EntregasScreen` | **Asignaciones**: pedidos listos para asignar, estados de reparto (filtro de lista por estado) y pendientes de confirmación del cliente. | `delivery:asignaciones-gestionar`. |
+| `/entregas/repartidores` | `RepartidoresScreen` | Repartidores: habilitar o suspender. | `delivery:asignaciones-gestionar`; acciones `delivery:repartidores-gestionar`. |
+| `/entregas/cobertura` | `CoberturaScreen` | Ubicación del restaurante y cobertura a domicilio (apagada, radio o zonas) en un mapa grande con herramientas flotantes y un solo **Guardar**. | `delivery:config-gestionar`. |
 | `/auditoria` | `AuditoriaScreen` | Consulta de auditoría con filtros. | `auditoria:ver`. |
 
 ### 6.2 Rutas operativas de cocina

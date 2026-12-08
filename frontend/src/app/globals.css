@@ -1295,3 +1295,51 @@ svg.spin { animation: spin .9s linear infinite; }
   background-size: 30px 10px; pointer-events: none;
 }
 .filtro-rol-lista.izquierda { right:auto; left:0; }
+
+/* Entregas → Cobertura: panel de pasos a la izquierda y mapa grande con herramientas flotantes. */
+.cobertura-layout { display:grid; grid-template-columns:minmax(260px,320px) minmax(0,1fr); gap:16px; align-items:stretch; }
+.cobertura-panel { display:flex; flex-direction:column; gap:18px; }
+.cobertura-paso { display:flex; flex-direction:column; gap:8px; }
+.cobertura-paso-titulo { display:flex; align-items:center; gap:8px; margin:0; font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#8a6a3a; }
+.cobertura-chip { margin-left:auto; padding:2px 8px; border-radius:999px; background:var(--surface-3); color:var(--text); font-size:11px; letter-spacing:0; text-transform:none; }
+.cobertura-estado { display:flex; align-items:center; gap:6px; margin:0; font-size:12px; font-weight:700; }
+.cobertura-estado.ok { color:#176338; }
+.cobertura-estado.pendiente { color:#805000; }
+.cobertura-nota { margin:0; font-size:12px; color:var(--muted); }
+.cobertura-segmentos { display:grid; grid-template-columns:repeat(3,1fr); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+.cobertura-segmentos button { padding:9px 4px; border:0; border-left:1px solid var(--border); background:#fffdf9; color:var(--text); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+.cobertura-segmentos button:first-child { border-left:0; }
+.cobertura-segmentos button.activo { background:#f5a623; color:#17120c; font-weight:800; }
+.cobertura-zonas { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:600; }
+.cobertura-zonas li { display:flex; align-items:center; gap:8px; }
+.cobertura-zonas small { margin-left:auto; color:var(--muted); font-weight:500; }
+.cobertura-color { width:12px; height:12px; border-radius:3px; }
+.cobertura-pie { margin-top:auto; display:flex; flex-direction:column; gap:10px; padding-top:14px; border-top:1px dashed var(--border); font-size:12px; }
+.mapa-cobertura { position:relative; min-height:540px; height:100%; border-radius:16px; overflow:hidden; border:1px solid var(--border); background:#efe9df; }
+.mapa-cobertura .leaflet-container { font:inherit; }
+.mapa-cobertura .leaflet-tile-pane { filter:saturate(.55) sepia(.12) brightness(1.03); }
+.mapa-pin { display:flex; flex-direction:column; align-items:center; filter:drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
+.mapa-pin span { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#f5a623; border:3px solid #fff; color:#412402; }
+.mapa-pin i { width:3px; height:10px; background:#412402; }
+.mapa-aviso, .mapa-resultado { position:absolute; z-index:500; padding:7px 14px; border-radius:999px; background:#fffdf9; border:1px solid var(--border); color:var(--text); font-size:12px; font-weight:700; box-shadow:0 4px 14px rgba(0,0,0,.15); pointer-events:none; }
+.mapa-aviso { top:12px; left:50%; transform:translateX(-50%); max-width:calc(100% - 90px); text-align:center; }
+.mapa-resultado { bottom:12px; left:12px; }
+.mapa-resultado.ok { color:#176338; }
+.mapa-resultado.fuera { color:var(--error); }
+.mapa-herramientas { position:absolute; z-index:500; top:56px; right:12px; display:flex; flex-direction:column; background:#fffdf9; border:1px solid var(--border); border-radius:12px; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,.15); }
+.mapa-herramientas button { display:grid; place-items:center; width:40px; height:40px; border:0; border-top:1px solid var(--border); background:transparent; color:#3a2e22; cursor:pointer; }
+.mapa-herramientas button:first-child { border-top:0; }
+.mapa-herramientas button:hover:not(:disabled) { background:#f3e0bd; }
+.mapa-herramientas button[aria-pressed="true"] { background:#f5a623; color:#17120c; }
+.mapa-herramientas button:disabled { color:#c9b79f; cursor:not-allowed; }
+.mapa-centrar { top:auto; bottom:96px; }
+.mapa-cobertura .leaflet-bar { border:1px solid var(--border) !important; border-radius:12px; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,.15); }
+.mapa-cobertura .leaflet-bar a { width:40px; height:36px; line-height:36px; background:#fffdf9; color:#3a2e22; border-bottom:1px solid var(--border); }
+.mapa-cobertura .leaflet-bar a:hover { background:#f3e0bd; }
+.mapa-cobertura .leaflet-bottom.leaflet-right .leaflet-bar { margin:0 12px 22px 0; }
+@media (max-width: 900px) {
+  .cobertura-layout { grid-template-columns:minmax(0,1fr); }
+  .cobertura-layout > .mapa-cobertura { order:-1; min-height:420px; }
+}
+/* El filtro de lista dentro del espacio del cajero usa sus tonos crema. */
+.cashier-root .filtro-rol-boton { background:#fff9f0; border-color:#ddcdb9; color:#191715; }

@@ -1,4 +1,5 @@
 'use client'
+import FiltroLista from '@/shared/ui/FiltroLista'
 import { useMemo, useState } from 'react'
 import { useAuthStore, hasPermiso } from '@/features/auth'
 import { codigoCorto } from '@/shared/lib/codigoPedido'
@@ -51,17 +52,13 @@ export default function PendientesPanel() {
 
       {puedeGestionar && (
         <div className="inline-control" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
-          <select
-            className="input"
-            style={{ maxWidth: 240 }}
-            value={repartidorId}
-            onChange={e => setRepartidorId(e.target.value === '' ? '' : Number(e.target.value))}
-          >
-            <option value="">Repartidor habilitado…</option>
-            {habilitados.map(r => (
-              <option key={r.id} value={r.id}>Repartidor #{r.id} (usuario {r.usuarioId})</option>
-            ))}
-          </select>
+          <FiltroLista
+            valor={repartidorId === '' ? 'TODOS' : String(repartidorId)}
+            onChange={v => setRepartidorId(v === 'TODOS' ? '' : Number(v))}
+            etiquetaTodos="Elegir repartidor"
+            ariaLabel="Repartidor para asignar"
+            grupos={[{ titulo: 'Repartidores habilitados', opciones: habilitados.map(r => ({ valor: String(r.id), etiqueta: `Repartidor #${r.id} (usuario ${r.usuarioId})` })) }]}
+          />
           <button
             className="btn-fuchsia"
             onClick={asignarVarios}
