@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { Plus, Pencil, Trash2, Shield, UserCheck, UserX, KeyRound } from 'lucide-react'
+import { Plus, Pencil, Trash2, Shield, UserCheck, UserX, KeyRound, Filter } from 'lucide-react'
 import { useUsuarios, useRoles, useTaxonomiaRoles, useEliminarUsuario, useCambiarEstadoUsuario } from '../hooks'
 import type { UsuarioAdminResponse } from '../types'
 import UsuarioModal from './UsuarioModal'
@@ -41,20 +41,17 @@ export default function UsuariosScreen() {
         </button>
       </div>
 
-      {/* tabs */}
-      <div className="filter-row">
-        <div style={{ display: 'flex', gap: 4, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 4, width: 'fit-content' }}>
+      {/* tabs + filtro */}
+      <div className="usuarios-barra">
+        <div className="usuarios-tabs">
           {(['usuarios', 'roles'] as const).map(t => (
-            <button key={t} onClick={() => setTab(t)} style={{
-              padding: '8px 20px', borderRadius: 9, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none', textTransform: 'capitalize',
-              background: tab === t ? 'var(--yellow)' : 'none',
-              color: tab === t ? '#000' : 'var(--muted)',
-            }}>{t}</button>
+            <button key={t} onClick={() => setTab(t)} className={tab === t ? 'active' : undefined}>{t === 'usuarios' ? 'Usuarios' : 'Roles'}</button>
           ))}
         </div>
         {tab === 'usuarios' && (
-          <>
-            <select className="input filter-select" value={filtroRol} onChange={e => setFiltroRol(e.target.value)} aria-label="Filtrar por rol">
+          <label className="usuarios-filtro">
+            <Filter size={15} aria-hidden="true" />
+            <select value={filtroRol} onChange={e => setFiltroRol(e.target.value)} aria-label="Filtrar por rol">
               <option value="TODOS">Todos los roles</option>
               {taxonomia?.categorias.length
                 ? taxonomia.categorias.map(categoria => {
@@ -68,7 +65,7 @@ export default function UsuariosScreen() {
                   })
                 : roles.filter(r => !esRolTecnico(r.codigo)).map(r => <option key={r.id} value={r.codigo}>{etiquetaRol(r.codigo)}</option>)}
             </select>
-          </>
+          </label>
         )}
       </div>
 
@@ -134,70 +131,23 @@ export default function UsuariosScreen() {
           </div>
         </>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-          {taxonomia?.categorias.map(categoria => {
-            const rolesHumanos = categoria.roles.filter(r => !esRolTecnico(r.codigo))
-            const rolesTecnicos = categoria.roles.filter(r => esRolTecnico(r.codigo))
-            return (
-              <section key={categoria.codigo} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                  <h2 style={{ fontWeight: 800, fontSize: 13, letterSpacing: 1, textTransform: 'uppercase' }}>{categoria.descripcion}</h2>
-                  <span style={{ fontSize: 11, color: 'var(--muted)' }}>{categoria.codigo}</span>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 14 }}>
-                  {rolesHumanos.map(r => {
-                    const consulta = r.permisos.filter(p => /(ver|consultar|listar|historial)/.test(p.split(':')[1] ?? '')).length
-                    const operacion = r.permisos.length - consulta
-                    return (
-                      <div key={r.id} className="card">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                          <Shield size={16} color="var(--yellow)" />
-                          <div style={{ minWidth: 0 }}>
-                            <h3 style={{ fontWeight: 700, fontSize: 14 }}>{etiquetaRol(r.codigo)}</h3>
-                            <p style={{ fontSize: 11, color: 'var(--muted)' }}>{descripcionRol(r.codigo) || r.descripcion || 'Sin descripción'}</p>
-                          </div>
-                          <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--muted)', flexShrink: 0 }}>{r.permisos.length} permisos</span>
-                        </div>
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-                          <span style={{ fontSize: 10, background: 'var(--surface-2)', color: 'var(--muted)', borderRadius: 20, padding: '2px 8px' }}>{consulta} consulta</span>
-                          <span style={{ fontSize: 10, background: 'var(--surface-2)', color: 'var(--muted)', borderRadius: 20, padding: '2px 8px' }}>{operacion} operación</span>
-                        </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 10 }}>
-                          {r.permisos.slice(0, 10).map(p => (
-                            <span key={p} style={{ fontSize: 10, background: 'var(--surface-2)', color: 'var(--muted)', borderRadius: 20, padding: '2px 8px' }}>{p}</span>
-                          ))}
-                          {r.permisos.length > 10 && (
-                            <span style={{ fontSize: 10, background: 'var(--surface-2)', color: 'var(--muted)', borderRadius: 20, padding: '2px 8px' }}>+{r.permisos.length - 10} más</span>
-                          )}
-                        </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                          <span style={{ fontSize: 10, borderRadius: 20, padding: '2px 8px', background: r.asignablePorAdmin ? 'rgba(245,166,35,.15)' : 'var(--surface-2)', color: r.asignablePorAdmin ? 'var(--yellow)' : 'var(--muted)' }}>
-                            {r.asignablePorAdmin ? 'Asignable desde el panel' : 'No asignable'}
-                          </span>
-                          <span style={{ fontSize: 10, background: 'var(--surface-2)', color: 'var(--muted)', borderRadius: 20, padding: '2px 8px' }}>
-                            {r.configurable ? 'Funcionalidades ajustables' : 'Funcionalidades fijas'}
-                          </span>
-                          <span style={{ fontSize: 10, background: 'var(--surface-2)', color: 'var(--muted)', borderRadius: 20, padding: '2px 8px' }}>
-                            {r.origen === 'AUTO_REGISTRO' ? 'Nace por auto-registro' : 'Nace desde el panel'}
-                          </span>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-                {rolesTecnicos.length > 0 && (
-                  <div style={{ marginTop: 6, padding: 12, border: '1px dashed var(--border)', borderRadius: 12, background: 'var(--surface-2)' }}>
-                    <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)', marginBottom: 6 }}>Identidades técnicas (no asignables como personal)</p>
-                    {rolesTecnicos.map(r => (
-                      <div key={r.id} style={{ fontSize: 12, color: 'var(--muted)' }}>
-                        <strong style={{ color: 'var(--text)' }}>{etiquetaRol(r.codigo)}</strong>: {descripcionRol(r.codigo) || r.descripcion}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            )
-          })}
+        <div className="roles-lista">
+          {taxonomia?.categorias.map(categoria => (
+            <section key={categoria.codigo}>
+              <h2 className="roles-categoria">{categoria.descripcion}</h2>
+              <div className="roles-grid">
+                {categoria.roles.map(r => (
+                  <article key={r.id} className="card rol-card">
+                    <span className="rol-icono" aria-hidden="true"><Shield size={18} /></span>
+                    <div>
+                      <h3>{etiquetaRol(r.codigo)}</h3>
+                      <p>{descripcionRol(r.codigo) || r.descripcion || 'Sin descripción'}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
       )}
 
