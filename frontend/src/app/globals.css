@@ -1294,3 +1294,4 @@ svg.spin { animation: spin .9s linear infinite; }
   background: radial-gradient(circle at 10px 10px, #0b0a0a 8px, transparent 8.5px) repeat-x;
   background-size: 30px 10px; pointer-events: none;
 }
+.filtro-rol-lista.izquierda { right:auto; left:0; }
