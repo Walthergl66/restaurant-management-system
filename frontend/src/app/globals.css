@@ -1351,3 +1351,24 @@ svg.spin { animation: spin .9s linear infinite; }
 .cobertura-radio.invalido { border-color:var(--error); }
 .cobertura-radio input { flex:1; min-width:0; padding:10px 14px; border:0; outline:none; background:transparent; color:var(--text); font:inherit; font-size:22px; font-weight:800; }
 .cobertura-radio span { display:grid; place-items:center; padding:0 16px; background:#f5a623; color:#17120c; font-size:14px; font-weight:900; letter-spacing:.08em; }
+
+/* Casillas de marcar con el estilo de la app: cuadro redondeado, ámbar con check al marcarse. */
+input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; flex-shrink: 0; width: 20px; height: 20px; margin: 0;
+  display: inline-grid; place-items: center; vertical-align: middle; cursor: pointer;
+  border: 2px solid #c9b79f; border-radius: 6px; background: #fffdf9;
+  transition: background-color .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+input[type="checkbox"]::after {
+  content: ''; width: 5px; height: 10px; margin-top: -2px;
+  border: solid #17120c; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0);
+  transition: transform .12s ease;
+}
+input[type="checkbox"]:hover:not(:disabled) { border-color: #f5a623; }
+input[type="checkbox"]:checked { background: #f5a623; border-color: #d98a00; }
+input[type="checkbox"]:checked::after { transform: rotate(45deg) scale(1); }
+input[type="checkbox"]:indeterminate { background: #f5a623; border-color: #d98a00; }
+input[type="checkbox"]:indeterminate::after { width: 10px; height: 0; margin: 0; border-width: 0 0 2.5px 0; transform: none; }
+input[type="checkbox"]:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(245,166,35,.35); }
+input[type="checkbox"]:disabled { opacity: .5; cursor: not-allowed; }
+.tbl tr.fila-marcada td { background: rgba(245,166,35,.16); }
