@@ -78,10 +78,7 @@ function RendicionesPanel({ puedeRecibir }: { puedeRecibir: boolean }) {
         <h2 className="section-title">Efectivo por rendir de los repartidores</h2>
         <span className="section-hint" style={{ fontSize: 13 }}>Total por recibir: <strong className="section-accent">{fmt(totalDeRendiciones(grupos))}</strong></span>
       </div>
-      <p className="section-hint">
-        Lo que cada repartidor cobró contra entrega. Se marca pagado cuando el cajero recibe el dinero, y entonces entra a la caja.
-        {!puedeRecibir && ' Tu usuario solo puede consultarlo.'}
-      </p>
+      {!puedeRecibir && <p className="section-hint">Tu usuario solo puede consultarlo.</p>}
       {isLoading ? <p style={{ padding: 24, textAlign: 'center', color: 'var(--dim)' }}>Cargando…</p>
         : isError ? <p style={{ padding: 24, textAlign: 'center', color: 'var(--error)' }}>{errMsg(error, 'No se pudo cargar el efectivo por rendir')}</p>
         : grupos.length === 0 ? <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--dim)' }}>Ningún repartidor debe efectivo</div>

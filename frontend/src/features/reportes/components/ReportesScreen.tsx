@@ -66,7 +66,6 @@ export default function ReportesScreen() {
               <div className="card" style={{ padding:0, overflow:'hidden' }}>
                 <div style={{ padding:'14px 20px', borderBottom:'1px solid var(--border)' }}>
                   <h2 style={{ fontWeight:700, fontSize:15 }}>Ventas por día</h2>
-                  <p className="section-hint">Pedidos completados (cobrados y entregados). Selecciona un día para ver sus pedidos.</p>
                 </div>
                 {ventasDias.length === 0
                   ? <p style={{ padding:20, fontSize:13, color:'var(--dim)' }}>Sin ventas en el período</p>
