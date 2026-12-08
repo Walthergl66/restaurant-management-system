@@ -289,7 +289,7 @@ servidor no disponible (API caída o 502/503/504) o error interno del servidor.
 2. **Cobertura**: *Apagada* (sin domicilios), *Radio* (km en línea recta desde el restaurante) o *Zonas*.
 3. **Zonas dibujadas** (solo en *Zonas*): lista numerada con su color y área aproximada, y *Quitar todas*.
 
-Las herramientas están sobre el mapa: dibujar, editar vértices, mover y quitar zona (en *Zonas*), mover el restaurante y probar un punto. Arriba se muestra la instrucción de la herramienta activa y abajo el resultado de la prueba. Un único **Guardar** publica primero la ubicación y luego la cobertura; **Descartar** vuelve a lo guardado. Las zonas no tienen nombre propio: se muestran como *Zona 1, Zona 2…* en el orden en que se guardan.
+Las herramientas están sobre el mapa, cada una con su nombre: *Dibujar*, *Editar*, *Mover* y *Quitar* (en *Zonas*), *Ubicar local* y *Probar*. Al elegir *Zonas* sin ninguna dibujada, el mapa queda listo para dibujar la primera. En *Radio* el campo muestra los kilómetros con la unidad **KM** resaltada. Arriba se muestra la instrucción de la herramienta activa y abajo el resultado de la prueba. Un único **Guardar** publica primero la ubicación y luego la cobertura; **Descartar** vuelve a lo guardado. Las zonas no tienen nombre propio: se muestran como *Zona 1, Zona 2…* en el orden en que se guardan.
 
 El mapa (`MapaSelectorUbicacion`) usa Leaflet, React Leaflet y Geoman. Las zonas se guardan como GeoJSON mediante la [API de cobertura](../docs/api/README.md#zona-de-cobertura-a-domicilio).
 

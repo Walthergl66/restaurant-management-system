@@ -140,12 +140,13 @@ function FormularioCobertura({ config }: { config: ConfigRestauranteResumen }) {
   const puedeGuardar = tieneCambios && !motivoBloqueo && !guardando
 
   const prueba = useMemo(() => puntoPrueba ? evaluarLocal(tipo, radioKm, zonas, marcador, puntoPrueba) : null, [puntoPrueba, tipo, radioKm, zonas, marcador])
-  const ayuda = AYUDA_MAPA[accionMapa] ?? (tipo === 'POLIGONO' && cantidadZonas === 0 ? 'Usa el lápiz de la derecha para dibujar la primera zona' : null)
+  const ayuda = AYUDA_MAPA[accionMapa] ?? (tipo === 'POLIGONO' && cantidadZonas === 0 ? 'Pulsa «Dibujar» para trazar la primera zona' : null)
 
   const seleccionarTipo = (nuevo: TipoCobertura) => {
     if (tipo === nuevo) return
     setTipo(nuevo)
-    setAccionMapa(accionInicial(nuevo))
+    // En Zonas sin ninguna dibujada, el mapa queda listo para dibujar la primera.
+    setAccionMapa(nuevo === 'POLIGONO' && !(zonas?.features.length) ? 'dibujar' : accionInicial(nuevo))
     setPuntoPrueba(null)
   }
   const alternarHerramienta = (accion: AccionMapa) => {
@@ -211,10 +212,10 @@ function FormularioCobertura({ config }: { config: ConfigRestauranteResumen }) {
             ))}
           </div>
           {tipo === 'RADIO' && (
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-              <input className="input" style={{ width: 90 }} inputMode="decimal" value={radioTexto} onChange={e => setRadioTexto(e.target.value)} placeholder="5" aria-invalid={!radio.ok} aria-label="Radio máximo en kilómetros" />
-              km desde el restaurante
-            </label>
+            <div className={`cobertura-radio${radio.ok ? '' : ' invalido'}`}>
+              <input inputMode="decimal" value={radioTexto} onChange={e => setRadioTexto(e.target.value)} placeholder="5" aria-invalid={!radio.ok} aria-label="Radio máximo de entrega en kilómetros" />
+              <span>KM</span>
+            </div>
           )}
           {tipo === 'DESACTIVADA' && <p className="cobertura-nota">Los clientes no podrán elegir entrega a domicilio.</p>}
           {tipo === 'NO_CONFIGURADA' && <p className="cobertura-nota">Elige radio o zonas para aceptar domicilios.</p>}
@@ -224,7 +225,7 @@ function FormularioCobertura({ config }: { config: ConfigRestauranteResumen }) {
           <div className="cobertura-paso">
             <p className="cobertura-paso-titulo">3 · Zonas dibujadas</p>
             {cantidadZonas === 0
-              ? <p className="cobertura-nota">Aún no hay zonas. Dibuja una con el lápiz del mapa.</p>
+              ? <p className="cobertura-nota">Aún no hay zonas. Pulsa «Dibujar» en el mapa.</p>
               : <ul className="cobertura-zonas">
                 {listaZonas.map((f, i) => (
                   <li key={i}>

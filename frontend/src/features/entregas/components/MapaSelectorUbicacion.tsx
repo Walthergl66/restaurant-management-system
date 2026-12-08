@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Circle, MapContainer, Marker, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import type { Feature, FeatureCollection, Polygon } from 'geojson'
-import { Hamburger, LocateFixed, MapPin, Move, Pencil, Pentagon, TestTube2, Trash2 } from 'lucide-react'
+import { Hamburger, LocateFixed, MapPin, Move, Crosshair, Pencil, Pentagon, Trash2 } from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css'
 import '@geoman-io/leaflet-geoman-free'
@@ -192,12 +192,12 @@ export default function MapaSelectorUbicacion(props: Props) {
   const mostrarPoligonos = modoCobertura === 'POLIGONO'
 
   const herramientas: { accion: AccionMapa; label: string; Icon: typeof Pentagon; visible: boolean; deshabilitada?: boolean }[] = [
-    { accion: 'dibujar', label: accion === 'dibujar' ? 'Cancelar dibujo' : 'Dibujar zona', Icon: Pentagon, visible: mostrarPoligonos },
-    { accion: 'editar', label: 'Editar vértices', Icon: Pencil, visible: mostrarPoligonos, deshabilitada: cantidadZonas === 0 },
-    { accion: 'mover', label: 'Mover zona', Icon: Move, visible: mostrarPoligonos, deshabilitada: cantidadZonas === 0 },
-    { accion: 'eliminar', label: 'Quitar zona', Icon: Trash2, visible: mostrarPoligonos, deshabilitada: cantidadZonas === 0 },
-    { accion: 'ubicacion', label: 'Mover el restaurante', Icon: MapPin, visible: true },
-    { accion: 'prueba', label: 'Probar un punto', Icon: TestTube2, visible: modoCobertura === 'RADIO' || mostrarPoligonos },
+    { accion: 'dibujar', label: accion === 'dibujar' ? 'Cancelar' : 'Dibujar', Icon: Pentagon, visible: mostrarPoligonos },
+    { accion: 'editar', label: 'Editar', Icon: Pencil, visible: mostrarPoligonos, deshabilitada: cantidadZonas === 0 },
+    { accion: 'mover', label: 'Mover', Icon: Move, visible: mostrarPoligonos, deshabilitada: cantidadZonas === 0 },
+    { accion: 'eliminar', label: 'Quitar', Icon: Trash2, visible: mostrarPoligonos, deshabilitada: cantidadZonas === 0 },
+    { accion: 'ubicacion', label: 'Ubicar local', Icon: MapPin, visible: true },
+    { accion: 'prueba', label: 'Probar', Icon: Crosshair, visible: modoCobertura === 'RADIO' || mostrarPoligonos },
   ]
 
   return (
@@ -220,7 +220,7 @@ export default function MapaSelectorUbicacion(props: Props) {
       <div className="mapa-herramientas" role="toolbar" aria-label="Herramientas del mapa">
         {herramientas.filter(h => h.visible).map(({ accion: a, label, Icon, deshabilitada }) => (
           <button key={a} type="button" title={label} aria-label={label} aria-pressed={accion === a} disabled={bloqueado || deshabilitada} onClick={() => onAccion(a)}>
-            <Icon size={18} aria-hidden="true" />
+            <Icon size={17} aria-hidden="true" /><span>{label}</span>
           </button>
         ))}
       </div>

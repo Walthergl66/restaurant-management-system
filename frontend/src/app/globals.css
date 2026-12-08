@@ -1327,7 +1327,7 @@ svg.spin { animation: spin .9s linear infinite; }
 .mapa-resultado.ok { color:#176338; }
 .mapa-resultado.fuera { color:var(--error); }
 .mapa-herramientas { position:absolute; z-index:500; top:56px; right:12px; display:flex; flex-direction:column; background:#fffdf9; border:1px solid var(--border); border-radius:12px; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,.15); }
-.mapa-herramientas button { display:grid; place-items:center; width:40px; height:40px; border:0; border-top:1px solid var(--border); background:transparent; color:#3a2e22; cursor:pointer; }
+.mapa-herramientas button { display:grid; place-items:center; width:40px; height:40px; font:inherit; border:0; border-top:1px solid var(--border); background:transparent; color:#3a2e22; cursor:pointer; }
 .mapa-herramientas button:first-child { border-top:0; }
 .mapa-herramientas button:hover:not(:disabled) { background:#f3e0bd; }
 .mapa-herramientas button[aria-pressed="true"] { background:#f5a623; color:#17120c; }
@@ -1343,3 +1343,11 @@ svg.spin { animation: spin .9s linear infinite; }
 }
 /* El filtro de lista dentro del espacio del cajero usa sus tonos crema. */
 .cashier-root .filtro-rol-boton { background:#fff9f0; border-color:#ddcdb9; color:#191715; }
+
+/* Herramientas del mapa con nombre visible; el botón de centrar sigue solo con icono. */
+.mapa-herramientas:not(.mapa-centrar) button { display:flex; align-items:center; justify-content:flex-start; gap:8px; width:auto; min-width:118px; height:38px; padding:0 12px; font-size:12px; font-weight:700; }
+.cobertura-radio { display:flex; align-items:stretch; width:100%; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#fffdf9; }
+.cobertura-radio:focus-within { border-color:var(--yellow); box-shadow:0 0 0 3px rgba(245,166,35,.25); }
+.cobertura-radio.invalido { border-color:var(--error); }
+.cobertura-radio input { flex:1; min-width:0; padding:10px 14px; border:0; outline:none; background:transparent; color:var(--text); font:inherit; font-size:22px; font-weight:800; }
+.cobertura-radio span { display:grid; place-items:center; padding:0 16px; background:#f5a623; color:#17120c; font-size:14px; font-weight:900; letter-spacing:.08em; }
