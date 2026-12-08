@@ -32,7 +32,7 @@ export default function ComandasScreen() {
 
   return (
     <div className="page-stack">
-      <PageHeader title="Comandas" subtitle="Lo que se está preparando en cocina.">
+      <PageHeader title="Comandas">
         {puedeAbrirCocina && <Link href="/cocina" className="btn-ghost"><ChefHat size={15}/> Abrir cocina</Link>}
         {sinImprimir > 0 && (
           <span role="alert" style={{ color:'var(--error)', fontSize:13, fontWeight:700 }}>

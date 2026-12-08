@@ -47,7 +47,6 @@ export default function CajeroComandasScreen() {
       <div style={{ display: 'grid', gap: 18 }}>
         <CashierPageHeader
           title="Comandas"
-          subtitle="Consulta el estado de las comandas y reimprime cuando sea necesario"
           action={<button className="c-action-secondary" onClick={() => comandasQuery.refetch()}><RefreshCw size={16} /> Actualizar</button>}
         />
 

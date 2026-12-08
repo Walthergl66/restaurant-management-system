@@ -24,7 +24,7 @@ export default function ProductosScreen() {
   const canManage = hasPermiso(user, 'catalogo:gestionar')
   const searchBox = <div className="search-box"><Search size={16}/><input placeholder={`Buscar ${tab}…`} aria-label={`Buscar ${tab}`} value={search} onChange={e => setSearch(e.target.value)}/></div>
   return <div className="page-stack">
-    <div className="page-header"><div><h1>Administración del catálogo</h1><p>Gestiona el menú que se publica en la aplicación móvil.</p></div></div>
+    <div className="page-header"><div><h1>Administración del catálogo</h1></div></div>
     <div className="catalog-tabs" role="tablist">{([
       ['productos', 'Productos'], ['categorias', 'Categorías'], ['areas', 'Áreas de preparación'], ['extras', 'Extras'],
     ] as [Tab, string][]).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => { setTab(id); setSearch('') }}>{label}</button>)}</div>

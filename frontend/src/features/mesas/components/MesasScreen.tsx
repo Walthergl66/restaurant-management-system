@@ -56,7 +56,6 @@ export default function MesasScreen() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <h1 style={{ fontSize: 20, fontWeight: 800 }}>Mesas</h1>
-          <p className="section-hint" style={{ marginTop: 4 }}>Identifica cada mesa por código, capacidad y zona.</p>
         </div>
         <button className="btn-fuchsia" onClick={() => abrirFormulario(null)}><Plus size={15} /> Nueva mesa</button>
       </div>

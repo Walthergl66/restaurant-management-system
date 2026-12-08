@@ -117,7 +117,7 @@ export default function CajeroHistorialScreen() {
   return (
     <CashierShell isFetching={isFetching} isError={isError} isOffline={isOffline} lastUpdatedAt={lastUpdatedAt}>
       <div style={{ display: 'grid', gap: 18 }}>
-        <CashierPageHeader title="Historial de operaciones" subtitle="Consulta registros y operaciones anteriores del restaurante" action={<button className="c-action-secondary" onClick={refetch}><RefreshCw size={16} /> Actualizar</button>} />
+        <CashierPageHeader title="Historial de operaciones" action={<button className="c-action-secondary" onClick={refetch}><RefreshCw size={16} /> Actualizar</button>} />
 
         <CashierCard style={{ padding: 16 }}>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>

@@ -42,7 +42,6 @@ export default function CajeroCobrosAppScreen() {
       <div style={{ display: 'grid', gap: 18 }}>
         <CashierPageHeader
           title="Cobros app"
-          subtitle="Cobros de pedidos móviles y liquidaciones de repartidores"
           action={<button className="c-action-secondary" onClick={() => { porCobrar.refetch(); rendiciones.refetch() }}><RefreshCw size={16} /> Actualizar</button>}
         />
 

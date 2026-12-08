@@ -28,7 +28,8 @@ export default function PedidosScreen() {
 
   const completados = pedidos.filter(p => p.completadoAt).length
   const anulados = pedidos.filter(p => p.estado === 'ANULADO').length
-  const enCurso = pedidos.length - completados - anulados
+  const noCobrados = pedidos.filter(p => p.noCobradoAt).length
+  const enCurso = pedidos.length - completados - anulados - noCobrados
 
   const filtered = pedidos.filter(p => {
     const okEstado = filtro === 'TODOS' || p.estado === filtro
@@ -40,7 +41,7 @@ export default function PedidosScreen() {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
-      <PageHeader title="Pedidos" subtitle="Todos los pedidos de salón y de la app.">
+      <PageHeader title="Pedidos">
         <BotonActualizar onClick={() => refetch()} cargando={isFetching} />
       </PageHeader>
 
@@ -48,6 +49,7 @@ export default function PedidosScreen() {
         <TarjetaDato label="Pedidos" value={pedidos.length} />
         <TarjetaDato label="En curso" value={enCurso} color="var(--fuchsia)" />
         <TarjetaDato label="Completados" value={completados} color="var(--success)" />
+        <TarjetaDato label="No cobrados" value={noCobrados} color="var(--error)" />
         <TarjetaDato label="Anulados" value={anulados} color="var(--muted)" />
       </div>
 
@@ -63,22 +65,17 @@ export default function PedidosScreen() {
             onChange={e => setSearch(e.target.value)}
           />
         </div>
-        <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+        <select
+          className="input"
+          style={{ width:'auto', minWidth:190, cursor:'pointer' }}
+          aria-label="Filtrar por estado"
+          value={filtro}
+          onChange={e => setFiltro(e.target.value as EstadoPedidoMonitor | 'TODOS')}
+        >
           {ESTADOS.map(e => (
-            <button
-              key={e}
-              onClick={() => setFiltro(e)}
-              style={{
-                padding:'8px 14px', borderRadius:10, fontSize:12, fontWeight:600, cursor:'pointer', border:'none',
-                background: filtro === e ? 'var(--yellow)' : 'var(--surface)',
-                color: filtro === e ? '#000' : 'var(--muted)',
-                outline: filtro !== e ? '1px solid var(--border)' : 'none',
-              }}
-            >
-              {e === 'TODOS' ? 'Todos' : ESTADO_PEDIDO[e]?.label ?? e}
-            </button>
+            <option key={e} value={e}>{e === 'TODOS' ? 'Todos' : ESTADO_PEDIDO[e]?.label ?? e}</option>
           ))}
-        </div>
+        </select>
       </div>
 
       {/* table */}
@@ -104,7 +101,9 @@ export default function PedidosScreen() {
                       <td>
                         {p.completadoAt
                           ? <span className="badge badge-entregado">Completado</span>
-                          : <span className={`badge ${ESTADO_PEDIDO[p.estado]?.badge ?? ''}`}>{ESTADO_PEDIDO[p.estado]?.label ?? p.estado}</span>}
+                          : p.noCobradoAt
+                            ? <span className="badge badge-cancelado">No cobrado</span>
+                            : <span className={`badge ${ESTADO_PEDIDO[p.estado]?.badge ?? ''}`}>{ESTADO_PEDIDO[p.estado]?.label ?? p.estado}</span>}
                       </td>
                       <td style={{ fontSize:12, color:'var(--muted)' }}>{p.createdAt ? format(new Date(p.createdAt),'dd/MM/yy HH:mm',{locale:es}) : '—'}</td>
                     </tr>

@@ -45,7 +45,6 @@ export default function CajeroPedidosScreen() {
       <div style={{ display: 'grid', gap: 18 }}>
         <CashierPageHeader
           title="Pedidos"
-          subtitle="Consulta pedidos, canales y estados para la atención en caja"
           action={<div style={{ display:'flex', gap:8, flexWrap:'wrap' }}><button className="c-action-primary" onClick={() => router.push('/cajero/pedidos/nuevo')}>+ Nuevo pedido</button><button className="c-action-secondary" onClick={() => pedidosQuery.refetch()}><RefreshCw size={16} /> Actualizar</button></div>}
         />
 

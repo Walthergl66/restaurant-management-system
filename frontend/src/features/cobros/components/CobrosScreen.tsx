@@ -40,10 +40,6 @@ function PorCobrarPanel() {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <h2 className="section-title">Pedidos por cobrar en caja</h2>
-      <p className="section-hint">
-        El retiro se paga aquí antes de entregarlo y la transferencia de un domicilio se verifica antes de enviarlo. El efectivo de
-        un domicilio lo cobra el repartidor.
-      </p>
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {isLoading ? <p style={{ padding: 32, textAlign: 'center', color: 'var(--dim)' }}>Cargando…</p>
           : isError ? <p style={{ padding: 32, textAlign: 'center', color: 'var(--error)' }}>{errMsg(error, 'No se pudieron cargar los pedidos')}</p>

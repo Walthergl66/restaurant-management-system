@@ -27,7 +27,7 @@ export default function CuentasScreen() {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
-      <PageHeader title="Cuentas de mesa" subtitle="Cobra y cierra las cuentas de cada mesa." />
+      <PageHeader title="Cuentas de mesa" />
 
       {/* kpis */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))', gap:12 }}>

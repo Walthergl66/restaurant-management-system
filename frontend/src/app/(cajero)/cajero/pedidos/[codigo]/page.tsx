@@ -20,7 +20,7 @@ export default function CajeroPedidoDetallePage() {
   return (
     <CashierShell isFetching={q.isFetching} isError={q.isError} isOffline={isNetworkError(q.error)} lastUpdatedAt={q.dataUpdatedAt || undefined}>
       <div style={{ display: 'grid', gap: 18 }}>
-        <CashierPageHeader title={`Pedido #${codigo}`} subtitle="Detalle operativo del pedido" action={<button className="c-action-secondary" onClick={() => router.push('/cajero/pedidos')}><ArrowLeft size={16} /> Volver</button>} />
+        <CashierPageHeader title={`Pedido #${codigo}`} action={<button className="c-action-secondary" onClick={() => router.push('/cajero/pedidos')}><ArrowLeft size={16} /> Volver</button>} />
         <CashierCard style={{ padding: 18 }}>
           {q.isLoading ? <CashierLoadingState label="Cargando pedido..." />
             : q.isError ? <CashierErrorState title="No pudimos cargar el pedido" message="Intenta actualizar nuevamente." onRetry={() => q.refetch()} retryLabel="Volver a intentar" />

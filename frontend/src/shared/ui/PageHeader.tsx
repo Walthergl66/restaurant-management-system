@@ -2,13 +2,12 @@
 import type { ReactNode } from 'react'
 import { RefreshCw } from 'lucide-react'
 
-/** Encabezado común de las pantallas: título, descripción corta y acciones a la derecha. */
-export default function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
+/** Encabezado común de las pantallas: título y acciones a la derecha. */
+export default function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="page-header" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
       <div>
         <h1>{title}</h1>
-        {subtitle && <p>{subtitle}</p>}
       </div>
       {children && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{children}</div>}
     </div>

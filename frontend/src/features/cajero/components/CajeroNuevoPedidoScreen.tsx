@@ -107,7 +107,7 @@ export default function CajeroNuevoPedidoScreen() {
   return (
     <CashierShell isFetching={productosQ.isFetching || categoriasQ.isFetching || mesasQ.isFetching} isError={!!error} isOffline={isNetworkError(productosQ.error) || isNetworkError(categoriasQ.error) || isNetworkError(mesasQ.error)}>
       <div style={{ display: 'grid', gap: 18 }}>
-        <CashierPageHeader title="Nuevo pedido" subtitle="Crea un pedido para atención en salón" action={<button className="c-action-secondary" onClick={() => router.push('/cajero/pedidos')}><ArrowLeft size={16} /> Volver</button>} />
+        <CashierPageHeader title="Nuevo pedido" action={<button className="c-action-secondary" onClick={() => router.push('/cajero/pedidos')}><ArrowLeft size={16} /> Volver</button>} />
 
         {loading ? <CashierCard><CashierLoadingState label="Cargando catálogo..." /></CashierCard>
           : error ? <CashierCard><CashierErrorState title="No pudimos cargar el catálogo" message="Intenta actualizar nuevamente." onRetry={() => { productosQ.refetch(); categoriasQ.refetch(); mesasQ.refetch() }} retryLabel="Volver a intentar" /></CashierCard>

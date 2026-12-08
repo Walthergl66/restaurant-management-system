@@ -35,7 +35,7 @@ export default function CajeroCuentasScreen() {
   return (
     <CashierShell isFetching={cuentasQuery.isFetching} isError={cuentasQuery.isError} isOffline={isNetworkError(cuentasQuery.error)} lastUpdatedAt={cuentasQuery.dataUpdatedAt || undefined}>
       <div style={{ display: 'grid', gap: 18 }}>
-        <CashierPageHeader title="Cuentas y cobros" subtitle="Gestiona cuentas pendientes, cobros y cierre de mesa" />
+        <CashierPageHeader title="Cuentas y cobros" />
         <CashierCard style={{ padding: 14 }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <span style={{ fontSize: 13, color: '#66584B', fontWeight: 700 }}>Per?odo:</span>

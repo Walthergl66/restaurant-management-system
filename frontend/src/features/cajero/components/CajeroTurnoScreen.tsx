@@ -50,7 +50,7 @@ export default function CajeroTurnoScreen() {
   return (
     <CashierShell>
       <div style={{ display: 'grid', gap: 16, padding: 24 }}>
-        <CashierPageHeader title="Caja del turno" subtitle="Abre, controla y cierra el turno con visibilidad clara del efectivo." />
+        <CashierPageHeader title="Caja del turno" />
 
         {caja && !loadingCaja && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
