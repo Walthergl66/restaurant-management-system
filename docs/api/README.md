@@ -100,7 +100,7 @@ Mesas (`/api/v1/mesas`):
   está `LISTO` responde **422**.
 - La respuesta de pedido incluye `completadoAt` (instante en que el pedido quedó entregado **y** cobrado; `null`
   mientras falte alguna de las dos cosas). Al cobrar la cuenta de una mesa, todos sus pedidos (`CONFIRMADO`, `EN_PREPARACION` o `LISTO`) pasan a `ENTREGADO` y se
-  completan en ese instante.
+  completan en ese instante. En los pedidos de la app, el cobro (en caja o contra entrega) cuenta como venta en el instante del cobro, esté o no entregado el pedido; entregarlo después no mueve la venta.
 
 ### Comandas para la cocina
 

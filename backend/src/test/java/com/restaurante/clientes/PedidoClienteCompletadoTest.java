@@ -30,14 +30,15 @@ class PedidoClienteCompletadoTest {
     }
 
     @Test
-    void transferenciaCobradaAntesSeCompletaAlEntregar() {
+    void cobradoAntesDeEntregarSeCompletaAlCobrarYLaEntregaNoLoMueve() {
         PedidoCliente pedido = listoRetiro();
 
-        assertFalse(pedido.marcarCobrado(T0));
-        assertNull(pedido.getCompletadoAt());
-        assertTrue(pedido.entregarEnMostrador(T1));
+        assertTrue(pedido.marcarCobrado(T0));
+        assertEquals(T0, pedido.getCompletadoAt());
+        assertFalse(pedido.entregarEnMostrador(T1));
 
-        assertEquals(T1, pedido.getCompletadoAt());
+        assertEquals(T0, pedido.getCompletadoAt());
+        assertEquals(T1, pedido.getEntregadoAt());
     }
 
     @Test

@@ -110,13 +110,14 @@ class PedidoAppCompletadoIntegrationTest extends AbstractIntegracionApi {
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"metodo\":\"EFECTIVO\"}"))
                 .andExpect(status().isOk());
-        Assertions.assertTrue(completadoAt(p.codigo).isEmpty(), "cobrado pero sin entregar no está completado");
+        Assertions.assertFalse(completadoAt(p.codigo).isEmpty(), "cobrado cuenta como venta aunque no esté entregado");
+        String alCobrar = completadoAt(p.codigo);
 
         mockMvc.perform(post("/api/v1/clientes/pedidos/" + p.codigo + "/entregar").header("Authorization", "Bearer " + meseroToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.completadoAt").isNotEmpty());
         String completadoAt = completadoAt(p.codigo);
-        Assertions.assertFalse(completadoAt.isEmpty());
+        Assertions.assertEquals(alCobrar, completadoAt, "entregar después no mueve la venta");
 
         // Repetir la entrega y el cobro no mueve el instante.
         mockMvc.perform(post("/api/v1/clientes/pedidos/" + p.codigo + "/entregar").header("Authorization", "Bearer " + meseroToken))
@@ -158,7 +159,7 @@ class PedidoAppCompletadoIntegrationTest extends AbstractIntegracionApi {
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"metodo\":\"TRANSFERENCIA\",\"referencia\":\"REF-1\"}"))
                 .andExpect(status().isOk());
-        Assertions.assertTrue(completadoAt(p.codigo).isEmpty(), "el cobro no entrega el pedido");
+        Assertions.assertFalse(completadoAt(p.codigo).isEmpty(), "cobrado cuenta como venta aunque no esté entregado");
         mockMvc.perform(post("/api/v1/clientes/pedidos/" + p.codigo + "/despachar")
                 .header("Authorization", "Bearer " + meseroToken)).andExpect(status().isOk());
 
