@@ -1,4 +1,5 @@
 'use client'
+import { TarjetaDato } from '@/shared/ui/PageHeader'
 import { useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, Legend } from 'recharts'
 import { fmt } from '@/shared/lib/utils'
@@ -130,10 +131,7 @@ export default function ReportesScreen() {
                 { label:'Ticket promedio',value: fmt(ticketPromedio),              color:'var(--yellow)'  },
                 { label:'Resultado neto', value: finanzasDisponibles ? fmt(fin?.resultado) : '—', color:finanzasDisponibles ? (fin?.resultado??0)>=0?'var(--success)':'var(--error)' : 'var(--muted)' },
               ].map(k => (
-                <div key={k.label} className="card">
-                  <p style={{ fontSize:11, color:'var(--muted)', marginBottom:4 }}>{k.label}</p>
-                  <p style={{ fontSize:22, fontWeight:900, color:k.color }}>{k.value}</p>
-                </div>
+                <TarjetaDato key={k.label} label={k.label} value={k.value} color={k.color === 'var(--yellow)' ? '#805000' : k.color} />
               ))}
             </div>
 

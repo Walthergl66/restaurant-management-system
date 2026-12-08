@@ -9,7 +9,7 @@ import CobrarModal from './CobrarModal'
 import ConfirmDialog from '@/shared/ui/ConfirmDialog'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import PageHeader from '@/shared/ui/PageHeader'
+import PageHeader, { TarjetaDato } from '@/shared/ui/PageHeader'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
 
 export default function CuentasScreen() {
@@ -37,10 +37,7 @@ export default function CuentasScreen() {
           { label:'Total abierto',  value: fmt(abiertas.reduce((s,c) => s+c.total,0)),                         color:'var(--yellow)'  },
           { label:'Total cerrado',  value: fmt(cerradas.reduce((s,c) => s+c.total,0)),                         color:'var(--success)' },
         ].map(k => (
-          <div key={k.label} className="card">
-            <p style={{ fontSize:11, color:'var(--muted)', marginBottom:4 }}>{k.label}</p>
-            <p style={{ fontSize:20, fontWeight:800, color:k.color }}>{k.value}</p>
-          </div>
+          <TarjetaDato key={k.label} label={k.label} value={k.value} color={k.color === 'var(--yellow)' ? '#805000' : k.color} />
         ))}
       </div>
 
