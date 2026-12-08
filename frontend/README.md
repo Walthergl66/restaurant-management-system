@@ -154,7 +154,7 @@ La altura del encabezado usa límites fluidos: en escritorio amplio varía entre
 mide 88 px y en móvil conserva 82 px. El título y los controles de cuenta reducen su
 escala para mantener el encabezado compacto; el logo usa casi toda la altura
 disponible para permanecer reconocible.
-El menú de cuenta ofrece perfil, configuración y cierre de sesión. En Configuración se
+El menú de cuenta ofrece perfil, configuración y cierre de sesión. «Mi perfil» abre una ventana (`shared/layout/PerfilModal`) con nombre, usuario y rol, y un formulario para cambiar la contraseña propia (actual + nueva + confirmación, política de 8+ caracteres con minúscula, mayúscula, número y símbolo) disponible para todas las cuentas; al guardar, el backend cierra todas las sesiones y se vuelve al login. En Configuración se
 elige el modo de la barra lateral en escritorio. El
 encabezado y los controles de cuenta están disponibles en todas las rutas autenticadas;
 Escape cierra el menú y devuelve el foco al control que lo abre.

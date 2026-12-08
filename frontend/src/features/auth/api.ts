@@ -18,3 +18,8 @@ export async function me(): Promise<UserInfo> {
   const { data } = await api.get<UserInfo>('/auth/me', { timeout: 15_000 })
   return data
 }
+
+/** Cambia la contraseña de la cuenta autenticada; el servidor revoca todas sus sesiones. */
+export async function cambiarPassword(passwordActual: string, nuevaPassword: string): Promise<void> {
+  await api.patch('/usuarios/me/password', { passwordActual, nuevaPassword })
+}

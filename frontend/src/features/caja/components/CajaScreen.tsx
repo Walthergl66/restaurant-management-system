@@ -53,9 +53,9 @@ export default function CajaScreen() {
                 { label:'Estado',           value: caja.estado,              color:'var(--success)' },
                 { label:'Abierta por',      value: caja.abiertaPor ?? '—',   color:'var(--muted)' },
               ].map(k => (
-                <div key={k.label} className="card">
+                <div key={k.label} className="card" style={{ minWidth:0 }}>
                   <p style={{ fontSize:11, color:'var(--muted)', marginBottom:6 }}>{k.label}</p>
-                  <p style={{ fontSize:18, fontWeight:800, color:k.color }}>{k.value}</p>
+                  <p style={{ fontSize:18, fontWeight:800, color:k.color, overflowWrap:'anywhere' }}>{k.value}</p>
                 </div>
               ))}
             </div>
