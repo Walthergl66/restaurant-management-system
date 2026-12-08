@@ -48,10 +48,11 @@ export default function PendientesPanel() {
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
       <h2 className="section-title">Pedidos listos para asignar</h2>
 
       {puedeGestionar && (
-        <div className="inline-control" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginLeft: 'auto' }}>
           <FiltroLista
             valor={repartidorId === '' ? 'TODOS' : String(repartidorId)}
             onChange={v => setRepartidorId(v === 'TODOS' ? '' : Number(v))}
@@ -66,11 +67,9 @@ export default function PendientesPanel() {
           >
             Asignar varios ({seleccion.length})
           </button>
-          {habilitados.length === 0 && (
-            <span className="section-hint" style={{ fontSize: 11 }}>No hay repartidores habilitados</span>
-          )}
         </div>
       )}
+      </div>
 
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {isLoading ? (
