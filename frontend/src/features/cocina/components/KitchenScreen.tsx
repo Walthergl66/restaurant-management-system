@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, ChefHat, Clock3, Maximize2, Minimize2, Printer, RefreshCw, TimerReset } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChefHat, Clock3, Printer, RefreshCw, TimerReset } from 'lucide-react'
 import { useAreas } from '@/features/catalogo'
 import { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista, useReimprimir } from '@/features/comandas'
 import type { ComandaResponse } from '@/features/comandas/types'
@@ -26,7 +26,6 @@ const COLS: Array<{ key: Columna; title: string; tone: string }> = [
 export default function KitchenScreen() {
   const [areaId, setAreaId] = useState<number | 'TODAS'>('TODAS')
   const [tipoFiltro, setTipoFiltro] = useState<FiltroTipo>('TODAS')
-  const [fullscreen, setFullscreen] = useState(false)
   const areasQuery = useAreas()
   const comandasQuery = useComandas({ refetchInterval: 5000, refetchOnWindowFocus: true })
   const preparar = useMarcarComandaEnPreparacion()
@@ -39,12 +38,6 @@ export default function KitchenScreen() {
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 30000)
     return () => window.clearInterval(t)
-  }, [])
-
-  useEffect(() => {
-    const onChange = () => setFullscreen(Boolean(document.fullscreenElement))
-    document.addEventListener('fullscreenchange', onChange)
-    return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
 
   const comandas = useMemo(() => {
@@ -73,22 +66,12 @@ export default function KitchenScreen() {
   const activasCount = comandas.filter((c) => c.estado === 'PENDIENTE' || c.estado === 'EN_PREPARACION' || c.estado === 'LISTO').length
   const lastUpdated = comandasQuery.dataUpdatedAt ? new Date(comandasQuery.dataUpdatedAt) : null
 
-  const toggleFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) await document.documentElement.requestFullscreen()
-      else await document.exitFullscreen()
-    } catch {
-      // no-op: el shell ya maneja pantalla completa; aquí solo atajo local
-    }
-  }
-
   return (
     <KitchenShell lastUpdatedAt={comandasQuery.dataUpdatedAt} isFetching={comandasQuery.isFetching} isError={comandasQuery.isError}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <section style={{ display: 'flex', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <PageHeader title="Comandas" />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <BadgeInfo label="Orden FIFO" value="Más antiguas primero" tone="var(--yellow)" />
             <BadgeInfo label="Activas" value={String(activasCount)} tone="var(--text)" />
             <BadgeInfo label="Actualización" value={lastUpdated ? lastUpdated.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Sin datos'} tone="var(--muted)" />
           </div>
@@ -111,7 +94,6 @@ export default function KitchenScreen() {
           />
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button onClick={() => void comandasQuery.refetch()} disabled={comandasQuery.isFetching} style={actionBtn(false)}><RefreshCw size={15} /> {comandasQuery.isFetching ? 'Actualizando' : 'Actualizar'}</button>
-            <button onClick={toggleFullscreen} style={actionBtn(false)}>{fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />} Pantalla completa</button>
           </div>
         </section>
 
