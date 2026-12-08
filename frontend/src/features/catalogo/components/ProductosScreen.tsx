@@ -12,6 +12,7 @@ import ConfirmDialog from './ConfirmDialog'
 import ProductoModal from './ProductoModal'
 import { useReordenCategorias } from '../hooks/useReordenCategorias'
 import AsaCategoria from './AsaCategoria'
+import FiltroLista from '@/shared/ui/FiltroLista'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
 
 type Tab = 'productos' | 'categorias' | 'areas' | 'extras'
@@ -45,7 +46,7 @@ function ProductsPanel({ search, searchBox, canManage }: { search: string; searc
   const queries = [productosQuery, categoriasQuery, areasQuery, extrasQuery]
   if (hasQueryIssue(queries)) return <QueryBoundary queries={queries} label="el catálogo" />
   return <>
-    <div className="filter-row">{searchBox}<select className="input filter-select" value={category} onChange={e => setCategory(e.target.value === 'TODOS' ? 'TODOS' : Number(e.target.value))}><option value="TODOS">Todas las categorías</option>{categorias.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select><select className="input filter-select" value={status} onChange={e => setStatus(e.target.value as typeof status)}><option value="TODOS">Todos los estados</option><option value="ACTIVOS">Activos</option><option value="INACTIVOS">Inactivos</option></select>{canManage && <button className="btn-fuchsia toolbar-action" onClick={() => setEditing(null)} disabled={!categorias.some(c => c.activo) || !areas.some(a => a.activo)}><Plus size={15}/>Nuevo producto</button>}</div>
+    <div className="filter-row">{searchBox}<FiltroLista valor={String(category)} onChange={v => setCategory(v === 'TODOS' ? 'TODOS' : Number(v))} etiquetaTodos="Todas las categorías" ariaLabel="Filtrar por categoría" grupos={[{ titulo: '', opciones: categorias.map(c => ({ valor: String(c.id), etiqueta: c.nombre })) }]}/><FiltroLista valor={status} onChange={v => setStatus(v as typeof status)} etiquetaTodos="Todos los estados" ariaLabel="Filtrar por estado" grupos={[{ titulo: '', opciones: [{ valor: 'ACTIVOS', etiqueta: 'Activos' }, { valor: 'INACTIVOS', etiqueta: 'Inactivos' }] }]}/>{canManage && <button className="btn-fuchsia toolbar-action" onClick={() => setEditing(null)} disabled={!categorias.some(c => c.activo) || !areas.some(a => a.activo)}><Plus size={15}/>Nuevo producto</button>}</div>
     {!categorias.some(c => c.activo) || !areas.some(a => a.activo) ? <div className="notice-warning">Antes de crear productos necesitas al menos una categoría y un área de preparación activas.</div> : null}
     {!filtered.length ? <StateCard text="No hay productos que coincidan con los filtros."/> : <div className="product-admin-grid">{filtered.map(p => <article key={p.id} className={`product-admin-card${p.activo ? '' : ' inactive'}`}>
       <div className="product-admin-image">{p.imagenUrl ? <img // eslint-disable-line @next/next/no-img-element -- URL externa dinámica del gestor de archivos

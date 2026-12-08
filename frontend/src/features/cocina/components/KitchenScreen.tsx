@@ -5,6 +5,7 @@ import { AlertTriangle, CheckCircle2, ChefHat, Clock3, Filter, Maximize2, Minimi
 import { useAreas } from '@/features/catalogo'
 import { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista, useReimprimir } from '@/features/comandas'
 import type { ComandaResponse } from '@/features/comandas/types'
+import FiltroLista from '@/shared/ui/FiltroLista'
 import KitchenShell from './KitchenShell'
 import { ordenarFifo, tieneTimestampVerificable } from '../lib/fifo'
 import { detalleOrigen, metaTipoPedido, tipoPedidoCocina, type TipoPedidoCocina } from '../lib/orderType'
@@ -114,13 +115,13 @@ export default function KitchenScreen() {
               )
             })}
           </div>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#f7f1e7', border: '1px solid #dccdb9', padding: '8px 10px', borderRadius: 10 }}>
-            <span style={{ fontSize: 12, color: '#6f6257', fontWeight: 700 }}>Área</span>
-            <select value={areaId} onChange={(e) => setAreaId(e.target.value === 'TODAS' ? 'TODAS' : Number(e.target.value))} style={{ background: 'transparent', color: '#1f1a17', border: 'none', outline: 'none', fontWeight: 700 }}>
-              <option value="TODAS">Todas</option>
-              {(areasQuery.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-            </select>
-          </label>
+          <FiltroLista
+            valor={areaId === 'TODAS' ? 'TODOS' : String(areaId)}
+            onChange={v => setAreaId(v === 'TODOS' ? 'TODAS' : Number(v))}
+            etiquetaTodos="Todas las áreas"
+            ariaLabel="Filtrar por área"
+            grupos={[{ titulo: '', opciones: (areasQuery.data ?? []).map(a => ({ valor: String(a.id), etiqueta: a.nombre })) }]}
+          />
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button onClick={() => void comandasQuery.refetch()} disabled={comandasQuery.isFetching} style={actionBtn(false)}><RefreshCw size={15} /> {comandasQuery.isFetching ? 'Actualizando' : 'Actualizar'}</button>
             <button onClick={toggleFullscreen} style={actionBtn(false)}>{fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />} Pantalla completa</button>

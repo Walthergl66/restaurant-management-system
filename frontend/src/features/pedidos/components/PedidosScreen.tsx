@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search } from 'lucide-react'
+import FiltroLista from '@/shared/ui/FiltroLista'
 import PageHeader, { BotonActualizar, TarjetaDato } from '@/shared/ui/PageHeader'
 import { fmt, ESTADO_PEDIDO } from '@/shared/lib/utils'
 import { usePedidosMonitor } from '../hooks'
@@ -65,17 +66,13 @@ export default function PedidosScreen() {
             onChange={e => setSearch(e.target.value)}
           />
         </div>
-        <select
-          className="input"
-          style={{ width:'auto', minWidth:190, cursor:'pointer' }}
-          aria-label="Filtrar por estado"
-          value={filtro}
-          onChange={e => setFiltro(e.target.value as EstadoPedidoMonitor | 'TODOS')}
-        >
-          {ESTADOS.map(e => (
-            <option key={e} value={e}>{e === 'TODOS' ? 'Todos' : ESTADO_PEDIDO[e]?.label ?? e}</option>
-          ))}
-        </select>
+        <FiltroLista
+          valor={filtro}
+          onChange={v => setFiltro(v as EstadoPedidoMonitor | 'TODOS')}
+          etiquetaTodos="Todos los estados"
+          ariaLabel="Filtrar por estado"
+          grupos={[{ titulo: '', opciones: ESTADOS.filter(e => e !== 'TODOS').map(e => ({ valor: e, etiqueta: ESTADO_PEDIDO[e]?.label ?? e })) }]}
+        />
       </div>
 
       {/* table */}
