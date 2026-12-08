@@ -142,6 +142,12 @@ public interface Clientes {
     /** Cobros: el pedido ya está cobrado (en caja o contra entrega). Si además está entregado queda completado y
      *  se publica {@link PedidoClienteCompletado}. Idempotente. No cambia el estado del pedido. */
     void marcarCobrado(Long pedidoClienteId);
+
+    /**
+     * Marca como no cobrados los pedidos de la app confirmados antes del límite que siguen sin cobro; ya no podrán
+     * cobrarse. Devuelve los pedidos marcados.
+     */
+    java.util.List<com.restaurante.shared.VentaNoCobrada> marcarNoCobrados(java.time.Instant antesDe);
     /** Delivery: el administrador restablece el PIN (nuevo PIN, intentos en cero). El PIN nuevo no se devuelve. */
     void restablecerPin(Long pedidoClienteId);
 }

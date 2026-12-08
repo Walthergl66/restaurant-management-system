@@ -155,9 +155,8 @@ class VentasDiaIntegrationTest extends AbstractIntegracionApi {
         abrirCaja();
         long mesaId = crearMesa();
         String codigo = pedidoMesa(mesaId, "5.00", 1);
-        cobrarCuenta(cuentaAbiertaDe(mesaId), "5.00");
 
-        // 04:30 UTC del 8 es 23:30 del 7 en Guayaquil.
+        // Se publica el evento a mano (sin cobrar) para fijar el instante exacto. 04:30 UTC del 8 es 23:30 del 7 en Guayaquil.
         Instant medianoche = Instant.parse("2026-12-08T04:30:00Z");
         transaccion.executeWithoutResult(s -> publisher.publishEvent(new PedidoCompletado(codigo, medianoche)));
 

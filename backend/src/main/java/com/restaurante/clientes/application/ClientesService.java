@@ -655,6 +655,19 @@ public class ClientesService implements Clientes {
         publicarSiCompletado(pedido, completado);
     }
 
+    @Override
+    public List<com.restaurante.shared.VentaNoCobrada> marcarNoCobrados(Instant antesDe) {
+        Instant ahora = Instant.now();
+        List<com.restaurante.shared.VentaNoCobrada> marcados = new java.util.ArrayList<>();
+        for (PedidoCliente pedido : pedidoRepository.findSinCobrarCreadosAntesDe(antesDe)) {
+            if (pedido.marcarNoCobrado(ahora)) {
+                marcados.add(new com.restaurante.shared.VentaNoCobrada("APP", pedido.getCodigo(),
+                        toSPI(pedido).total(), pedido.getCreadoAt(), null));
+            }
+        }
+        return marcados;
+    }
+
     /** Publica el evento una sola vez: solo cuando esta operación fue la que completó el pedido. */
     private void publicarSiCompletado(PedidoCliente pedido, boolean completado) {
         if (completado) {
@@ -879,7 +892,8 @@ public class ClientesService implements Clientes {
                 p.getCreadoAt(),
                 p.getActualizadoAt(),
                 p.getVersion() == null ? 0 : p.getVersion(),
-                p.getCompletadoAt());
+                p.getCompletadoAt(),
+                p.getNoCobradoAt());
     }
 
     private DireccionClienteSPI toSPI(DireccionCliente d) {

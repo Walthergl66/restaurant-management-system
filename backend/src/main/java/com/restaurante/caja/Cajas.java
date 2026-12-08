@@ -14,6 +14,9 @@ public interface Cajas {
 
     Optional<CajaResumen> cajaAbierta();
 
+    /** Cajeros que abrieron una caja que estuvo abierta en algún momento entre los dos instantes. */
+    List<String> cajerosEntre(Instant desde, Instant hasta);
+
     /**
      * Registra el ingreso de un cobro en la caja (con la referencia al pago).
      */

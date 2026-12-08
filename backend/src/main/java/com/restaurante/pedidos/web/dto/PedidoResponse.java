@@ -19,7 +19,8 @@ public record PedidoResponse(
         List<LineaResponse> lineas,
         Instant createdAt,
         Instant updatedAt,
-        Instant completadoAt) {
+        Instant completadoAt,
+        Instant noCobradoAt) {
 
     public static PedidoResponse from(Pedido pedido) {
         List<LineaResponse> lineas = pedido.getLineas().stream().map(LineaResponse::from).toList();
@@ -32,6 +33,7 @@ public record PedidoResponse(
                 lineas,
                 pedido.getCreatedAt(),
                 pedido.getUpdatedAt(),
-                pedido.getCompletadoAt());
+                pedido.getCompletadoAt(),
+                pedido.getNoCobradoAt());
     }
 }

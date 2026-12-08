@@ -23,6 +23,12 @@ public interface PedidoClienteRepository extends JpaRepository<PedidoCliente, Lo
     Optional<PedidoCliente> findByCodigo(String codigo);
 
     @EntityGraph(attributePaths = {"lineas", "lineas.extras"})
+    @Query("SELECT p FROM PedidoCliente p WHERE p.cobradoAt IS NULL AND p.noCobradoAt IS NULL "
+            + "AND p.estado NOT IN (com.restaurante.clientes.domain.EstadoPedidoCliente.BORRADOR, "
+            + "com.restaurante.clientes.domain.EstadoPedidoCliente.ANULADO) AND p.creadoAt < :limite")
+    List<PedidoCliente> findSinCobrarCreadosAntesDe(@Param("limite") java.time.Instant limite);
+
+    @EntityGraph(attributePaths = {"lineas", "lineas.extras"})
     @Query("SELECT p FROM PedidoCliente p WHERE p.codigo = :codigo")
     Optional<PedidoCliente> findByCodigoWithLineas(@Param("codigo") String codigo);
 

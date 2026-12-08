@@ -102,6 +102,9 @@ public class PedidoCliente extends BaseEntity {
     @Column(name = "cobrado_at")
     private Instant cobradoAt;
 
+    @Column(name = "no_cobrado_at")
+    private Instant noCobradoAt;
+
     /** Instante en que el pedido quedó entregado Y cobrado (el más tardío de los dos); no cambia después. */
     @Column(name = "completado_at")
     private Instant completadoAt;
@@ -216,6 +219,9 @@ public class PedidoCliente extends BaseEntity {
      * Devuelve true si con este cobro el pedido quedó completado.
      */
     public boolean marcarCobrado(Instant ahora) {
+        if (noCobradoAt != null) {
+            throw new BusinessRuleException("Este pedido ya no se puede cobrar: pasó más de un día sin cobrarse");
+        }
         if (cobradoAt == null) {
             this.cobradoAt = ahora;
         }
@@ -229,6 +235,17 @@ public class PedidoCliente extends BaseEntity {
         this.completadoAt = entregadoAt != null && entregadoAt.isAfter(cobradoAt) ? entregadoAt : cobradoAt;
         return true;
     }
+
+    /** Marca el pedido como no cobrado (pasó un día sin cobrarse). Devuelve false si ya estaba cobrado o marcado. */
+    public boolean marcarNoCobrado(Instant ahora) {
+        if (cobradoAt != null || noCobradoAt != null) {
+            return false;
+        }
+        this.noCobradoAt = ahora;
+        return true;
+    }
+
+    public Instant getNoCobradoAt() { return noCobradoAt; }
 
     private boolean registrarEntrega(Instant ahora) {
         if (entregadoAt == null) {

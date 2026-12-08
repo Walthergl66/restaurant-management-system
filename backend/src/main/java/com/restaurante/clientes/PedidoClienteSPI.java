@@ -19,7 +19,8 @@ public record PedidoClienteSPI(
         Instant creadoAt,
         Instant actualizadoAt,
         long version,
-        Instant completadoAt) {
+        Instant completadoAt,
+        Instant noCobradoAt) {
 
     public record LineaSPI(
             Long productoId,
