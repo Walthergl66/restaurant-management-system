@@ -112,12 +112,12 @@ export default function KitchenScreen() {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(290px, 1fr))', gap: 16, alignItems: 'start' }}>
             {COLS.map((col) => (
-              <section key={col.key} aria-label={col.title} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderTop: `4px solid ${col.tone}`, borderRadius: 18, minHeight: 260, overflow: 'hidden', boxShadow: '0 8px 22px rgba(0,0,0,.12)' }}>
+              <section key={col.key} className="borde-ticket" aria-label={col.title} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderTop: `4px solid ${col.tone}`, borderRadius: 18, minHeight: 260, overflow: 'hidden', boxShadow: '0 8px 22px rgba(0,0,0,.12)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px' }}>
                   <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ width: 10, height: 10, borderRadius: 999, background: col.tone }} />{col.title}</h2>
                   <span style={{ minWidth: 30, textAlign: 'center', padding: '3px 10px', borderRadius: 999, background: 'var(--surface-3)', color: 'var(--text)', fontWeight: 800, fontSize: 13 }}>{porEstado[col.key].length}</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 12px 12px', maxHeight: 500, overflowY: 'auto', overscrollBehavior: 'contain' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 12px 22px', maxHeight: 500, overflowY: 'auto', overscrollBehavior: 'contain' }}>
                   {porEstado[col.key].length === 0 ? (
                     <div style={{ padding: 18, borderRadius: 14, border: '1px dashed var(--border)', color: 'var(--muted)', textAlign: 'center', fontSize: 13 }}>Sin comandas</div>
                   ) : porEstado[col.key].map((c, idx) => (

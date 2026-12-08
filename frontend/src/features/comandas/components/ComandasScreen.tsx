@@ -55,7 +55,7 @@ export default function ComandasScreen() {
             {COLS.map(col => {
               const items = comandas.filter(c => c.estado === col.estado)
               return (
-                <div key={col.estado} className="kitchen-column" data-state={col.estado} style={{ background:col.bg, border:`1px solid ${col.color}33`, borderRadius:16, padding:16, minHeight:200 }}>
+                <div key={col.estado} className="kitchen-column borde-ticket" data-state={col.estado} style={{ background:col.bg, border:`1px solid ${col.color}33`, borderRadius:16, padding:'16px 16px 24px', minHeight:200 }}>
                   <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:14 }}>
                     <span className="kitchen-column-dot" style={{ width:10, height:10, borderRadius:'50%', background:col.color }}/>
                     <h2 style={{ fontWeight:700, fontSize:14, color:col.color }}>{col.label}</h2>

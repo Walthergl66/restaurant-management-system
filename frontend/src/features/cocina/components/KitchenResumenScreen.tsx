@@ -43,7 +43,7 @@ export default function KitchenResumenScreen() {
         <PageHeader title="Resumen de cocina" />
 
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)', gap: 16 }}>
-          <section style={panelStyle}>
+          <section className="borde-ticket" style={panelStyle}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start', marginBottom: 14 }}>
               <div>
                 <p style={eyebrow}>En la cocina</p>
@@ -59,7 +59,7 @@ export default function KitchenResumenScreen() {
             </div>
           </section>
 
-          <section style={panelStyle}>
+          <section className="borde-ticket" style={panelStyle}>
             <p style={eyebrow}>Estado de la operación</p>
             <h2 style={panelTitle}>Canales activos</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
@@ -71,7 +71,7 @@ export default function KitchenResumenScreen() {
           </section>
         </div>
 
-        <section style={panelStyle}>
+        <section className="borde-ticket" style={panelStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', marginBottom: 14, flexWrap: 'wrap' }}>
             <div>
               <p style={eyebrow}>Comandas activas</p>
@@ -93,7 +93,7 @@ export default function KitchenResumenScreen() {
           )}
         </section>
 
-        <section style={panelStyle}>
+        <section className="borde-ticket" style={panelStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', marginBottom: 14, flexWrap: 'wrap' }}>
             <div>
               <p style={eyebrow}>Pedidos listos para salir</p>
@@ -212,7 +212,7 @@ const panelStyle: React.CSSProperties = {
   background: 'var(--surface)',
   border: '1px solid var(--border)',
   borderRadius: 20,
-  padding: 18,
+  padding: '18px 18px 26px',
   boxShadow: '0 8px 24px rgba(0,0,0,.2)',
 }
 
