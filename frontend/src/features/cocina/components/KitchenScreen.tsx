@@ -17,10 +17,10 @@ import { useAuthStore, hasPermiso } from '@/features/auth'
 type Columna = 'PENDIENTE' | 'EN_PREPARACION' | 'LISTO'
 type FiltroTipo = 'TODAS' | TipoPedidoCocina
 
-const COLS: Array<{ key: Columna; title: string; tone: string; bg: string; border: string }> = [
-  { key: 'PENDIENTE', title: 'Pendientes', tone: 'var(--yellow)', bg: 'rgba(245,166,35,.12)', border: 'var(--border)' },
-  { key: 'EN_PREPARACION', title: 'En preparación', tone: 'var(--yellow)', bg: 'rgba(245,166,35,.12)', border: 'var(--border)' },
-  { key: 'LISTO', title: 'Listas', tone: 'var(--success)', bg: 'rgba(34,197,94,.12)', border: 'rgba(34,197,94,.35)' },
+const COLS: Array<{ key: Columna; title: string; tone: string }> = [
+  { key: 'PENDIENTE', title: 'Pendientes', tone: '#d98a00' },
+  { key: 'EN_PREPARACION', title: 'En preparación', tone: '#c31562' },
+  { key: 'LISTO', title: 'Listas', tone: '#1f8a4c' },
 ]
 
 export default function KitchenScreen() {
@@ -137,14 +137,14 @@ export default function KitchenScreen() {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(290px, 1fr))', gap: 16, alignItems: 'start' }}>
             {COLS.map((col) => (
-              <section key={col.key} aria-label={col.title} style={{ background: col.bg, border: `1px solid ${col.border}`, borderRadius: 18, minHeight: 260, overflow: 'hidden' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', borderBottom: `1px solid ${col.border}`, background: 'rgba(17,17,17,.75)' }}>
-                  <h2 style={{ margin: 0, fontSize: 15, fontWeight: 900, color: col.tone, textTransform: 'uppercase', letterSpacing: '.05em' }}>{col.title}</h2>
-                  <span style={{ minWidth: 32, textAlign: 'center', padding: '4px 10px', borderRadius: 999, background: 'var(--surface-2)', border: `1px solid ${col.border}`, color: col.tone, fontWeight: 900 }}>{porEstado[col.key].length}</span>
+              <section key={col.key} aria-label={col.title} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderTop: `4px solid ${col.tone}`, borderRadius: 18, minHeight: 260, overflow: 'hidden', boxShadow: '0 8px 22px rgba(0,0,0,.12)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px' }}>
+                  <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ width: 10, height: 10, borderRadius: 999, background: col.tone }} />{col.title}</h2>
+                  <span style={{ minWidth: 30, textAlign: 'center', padding: '3px 10px', borderRadius: 999, background: 'var(--surface-3)', color: 'var(--text)', fontWeight: 800, fontSize: 13 }}>{porEstado[col.key].length}</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 12 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 12px 12px' }}>
                   {porEstado[col.key].length === 0 ? (
-                    <div style={{ padding: 18, borderRadius: 14, border: '1px dashed var(--border)', color: 'var(--muted)', textAlign: 'center', fontSize: 13, background: 'var(--surface-2)' }}>Sin comandas</div>
+                    <div style={{ padding: 18, borderRadius: 14, border: '1px dashed var(--border)', color: 'var(--muted)', textAlign: 'center', fontSize: 13 }}>Sin comandas</div>
                   ) : porEstado[col.key].map((c, idx) => (
                     <ComandaCard
                       key={c.id}
@@ -189,46 +189,41 @@ function ComandaCard({ comanda, now, pending, siguiente, canReprint, reprinting,
   const esperaMin = tiempoEsperaLista(comanda, now)
 
   return (
-    <article style={{ background: esCancelacion ? 'rgba(239,68,68,.12)' : urgStyle.bg, border: `1px solid ${esCancelacion ? 'rgba(239,68,68,.5)' : urgStyle.border}`, borderRadius: 16, padding: 14, boxShadow: '0 4px 14px rgba(0,0,0,.2)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <strong style={{ fontSize: 22, color: 'var(--text)', lineHeight: 1 }}>#{comanda.numeroComanda}</strong>
-            {siguiente && !esCancelacion && <span style={chip('#1a1511', '#f5a623')}>SIGUIENTE</span>}
-            {esCancelacion && <span style={{ ...chip('var(--error)', 'rgba(239,68,68,.18)'), display: 'inline-flex', gap: 4, alignItems: 'center' }}><AlertTriangle size={12} /> CANCELACIÓN</span>}
-          </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 7 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 800, color: tipo.color, background: 'var(--surface-3)', border: `1px solid ${tipo.color}33`, padding: '4px 8px', borderRadius: 999 }}>
-              <TipoIcon size={13} /> {tipo.label}
-            </span>
-            <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 600 }}>{origen}</span>
-          </div>
+    <article style={{ background: '#fffdf9', border: '1px solid var(--border)', borderLeft: `5px solid ${esCancelacion ? 'var(--error)' : urgStyle.color}`, borderRadius: 14, padding: 14, boxShadow: '0 4px 14px rgba(0,0,0,.12)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <strong style={{ fontSize: 24, color: 'var(--text)', lineHeight: 1 }}>#{comanda.numeroComanda}</strong>
+          {siguiente && !esCancelacion && <span style={chip('#1a1511', '#f5a623')}>SIGUIENTE</span>}
+          {esCancelacion && <span style={{ ...chip('var(--error)', 'rgba(239,68,68,.15)'), display: 'inline-flex', gap: 4, alignItems: 'center' }}><AlertTriangle size={12} /> CANCELACIÓN</span>}
         </div>
-        <div style={{ textAlign: 'right', fontSize: 12, color: 'var(--muted)' }}>
-          <div style={{ display: 'inline-flex', gap: 4, alignItems: 'center', fontWeight: 700 }}><Clock3 size={13} /> {horaRecepcion}</div>
-          <div style={{ marginTop: 4, color: urgStyle.color, fontWeight: 800 }}>{urgStyle.label}</div>
-          {!tsVerificable && <div style={{ marginTop: 4, color: 'var(--yellow)', fontSize: 11 }}>Posición FIFO no verificable</div>}
-          <div style={{ marginTop: 4, color: 'var(--yellow)', fontWeight: 700 }}>{comanda.areaNombre}</div>
-        </div>
+        <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center', fontSize: 12, fontWeight: 700, color: 'var(--muted)', whiteSpace: 'nowrap' }}><Clock3 size={13} /> {horaRecepcion}</span>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10, fontSize: 12 }}>
-        <span style={timerPill}><TimerReset size={12} /> Total: {formatDuracion(totalMin)}</span>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 800, color: tipo.color, background: 'var(--surface-2)', padding: '4px 9px', borderRadius: 999 }}>
+          <TipoIcon size={13} /> {tipo.label}
+        </span>
+        <span style={{ fontSize: 13, color: 'var(--text)', fontWeight: 600 }}>{origen}</span>
+        {comanda.areaNombre && <span style={{ fontSize: 12, color: 'var(--muted)', marginLeft: 'auto' }}>{comanda.areaNombre}</span>}
+      </div>
+
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 10, fontSize: 12 }}>
+        <span style={{ ...chip(urgStyle.color, 'transparent'), padding: 0 }}>● {urgStyle.label}</span>
+        <span style={timerPill}><TimerReset size={12} /> {formatDuracion(totalMin)}</span>
         {comanda.estado === 'EN_PREPARACION' && <span style={timerPill}>Preparación: {formatDuracion(prepMin)}</span>}
-        {comanda.estado === 'LISTO' && <span style={{ ...timerPill, color: 'var(--success)', background: 'rgba(34,197,94,.12)', borderColor: 'rgba(34,197,94,.35)' }}>Espera lista: {formatDuracion(esperaMin)}</span>}
+        {comanda.estado === 'LISTO' && <span style={{ ...timerPill, color: 'var(--success)' }}>Espera lista: {formatDuracion(esperaMin)}</span>}
+        {!tsVerificable && <span style={{ color: 'var(--muted)', fontSize: 11 }}>FIFO no verificable</span>}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
+      <div style={{ margin: '12px 0', borderTop: '1px dashed var(--border)' }}>
         {comanda.lineas.map((l, idx) => (
-          <div key={`${l.productoId}-${idx}`} style={{ padding: '9px 10px', borderRadius: 12, background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>
-              <span style={{ minWidth: 36, fontSize: 24, fontWeight: 900, color: 'var(--yellow)', lineHeight: 1 }}>{l.cantidad}x</span>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text)' }}>{l.nombreProducto}</div>
-                {l.extras && <div style={{ fontSize: 12, color: 'var(--yellow)', marginTop: 2 }}>Extras: {l.extras}</div>}
-                {l.ingredientes && <div style={{ fontSize: 12, color: 'var(--error)', marginTop: 2, fontWeight: 700 }}>Sin: {l.ingredientes}</div>}
-                {l.observaciones && <div style={{ fontSize: 12, color: '#a78bfa', marginTop: 2, fontWeight: 700 }}>Obs: {l.observaciones}</div>}
-              </div>
+          <div key={`${l.productoId}-${idx}`} style={{ display: 'flex', gap: 10, alignItems: 'baseline', padding: '9px 0', borderBottom: idx < comanda.lineas.length - 1 ? '1px dashed var(--border)' : 'none' }}>
+            <span style={{ minWidth: 34, fontSize: 22, fontWeight: 900, color: '#b45f06', lineHeight: 1 }}>{l.cantidad}x</span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text)' }}>{l.nombreProducto}</div>
+              {l.extras && <div style={{ fontSize: 12, color: '#8a5a00', marginTop: 2 }}>Extras: {l.extras}</div>}
+              {l.ingredientes && <div style={{ fontSize: 12, color: 'var(--error)', marginTop: 2, fontWeight: 700 }}>Sin: {l.ingredientes}</div>}
+              {l.observaciones && <div style={{ fontSize: 12, color: '#6d4fc2', marginTop: 2, fontWeight: 700 }}>Obs: {l.observaciones}</div>}
             </div>
           </div>
         ))}
@@ -319,5 +314,5 @@ function chip(color: string, bg: string): React.CSSProperties {
 
 const timerPill: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 999,
-  background: 'var(--surface-3)', border: '1px solid var(--border)', color: 'var(--muted)', fontWeight: 700,
+  background: 'var(--surface-2)', color: 'var(--muted)', fontWeight: 700,
 }
