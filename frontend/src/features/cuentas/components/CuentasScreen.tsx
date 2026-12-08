@@ -88,11 +88,10 @@ export default function CuentasScreen() {
           ? <p style={{ padding:20, fontSize:13, color:'var(--dim)' }}>Sin historial</p>
           : (
             <table className="tbl">
-              <thead><tr>{['ID','Mesa','Atendió','Total','Cerrada el'].map(h => <th key={h}>{h}</th>)}</tr></thead>
+              <thead><tr>{['Mesa','Atendió','Total','Cerrada el'].map(h => <th key={h}>{h}</th>)}</tr></thead>
               <tbody>
                 {cerradas.map(c => (
                   <tr key={c.id}>
-                    <td style={{ color:'var(--muted)' }}>#{c.id}</td>
                     <td style={{ fontWeight:600 }}>Mesa {mesaCode(c.numeroMesa)}</td>
                     <td style={{ fontSize:12, color:'var(--muted)' }}>{c.atendidoPor ?? '—'}</td>
                     <td style={{ color:'var(--yellow)', fontWeight:700 }}>{fmt(c.total)}</td>

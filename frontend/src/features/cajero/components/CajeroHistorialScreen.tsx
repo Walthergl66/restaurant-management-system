@@ -194,8 +194,8 @@ function CuentasTab({ q, rows }: { q: { isLoading: boolean; isError: boolean; re
   if (q.isError) return <CashierErrorState title="No pudimos cargar el historial de cuentas" message="Intenta actualizar nuevamente." onRetry={() => q.refetch()} retryLabel="Volver a intentar" />
   if (rows.length === 0) return <CashierEmptyState title="No hay cuentas en el período seleccionado" description="Ajusta los filtros para consultar otro período." />
   return (
-    <div className="table-scroll"><table className="c-table"><thead><tr><th>Cuenta</th><th>Mesa</th><th>Estado</th><th>Total</th><th>Apertura</th><th>Cierre/Actualización</th></tr></thead><tbody>
-      {rows.map((c) => <tr key={c.id}><td style={{ fontWeight: 700 }}>#{c.id}</td><td>Mesa {mesaCode(c.numeroMesa)}</td><td>{c.estado}</td><td style={{ fontWeight: 800 }}>{fmt(c.total)}</td><td style={{ color: '#66584B', fontSize: 13 }}>{c.createdAt ? format(new Date(c.createdAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td><td style={{ color: '#66584B', fontSize: 13 }}>{c.updatedAt ? format(new Date(c.updatedAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td></tr>)}
+    <div className="table-scroll"><table className="c-table"><thead><tr><th>Mesa</th><th>Estado</th><th>Total</th><th>Apertura</th><th>Cierre/Actualización</th></tr></thead><tbody>
+      {rows.map((c) => <tr key={c.id}><td>Mesa {mesaCode(c.numeroMesa)}</td><td>{c.estado}</td><td style={{ fontWeight: 800 }}>{fmt(c.total)}</td><td style={{ color: '#66584B', fontSize: 13 }}>{c.createdAt ? format(new Date(c.createdAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td><td style={{ color: '#66584B', fontSize: 13 }}>{c.updatedAt ? format(new Date(c.updatedAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td></tr>)}
     </tbody></table></div>
   )
 }
