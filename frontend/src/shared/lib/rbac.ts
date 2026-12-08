@@ -129,6 +129,7 @@ export const PERMISOS_POR_RUTA: RutaPolicy[] = [
   { prefix: '/usuarios', permisos: ['usuarios:ver'], roles: ['ADMIN', 'CAJERO'] },
   { prefix: '/anulaciones', permisos: ['anulaciones:solicitar', 'anulaciones:aprobar'], roles: ['ADMIN', 'CAJERO'] },
   { prefix: '/reportes', permisos: ['reportes:ver'], roles: ['ADMIN', 'CAJERO'] },
+  { prefix: '/entregas/cobertura', permisos: ['delivery:config-gestionar'], roles: ['ADMIN', 'CAJERO'] },
   { prefix: '/entregas', permisos: ['delivery:asignaciones-gestionar'], roles: ['ADMIN', 'CAJERO'] },
   { prefix: '/auditoria', permisos: ['auditoria:ver'], roles: ['ADMIN', 'CAJERO'] },
   { prefix: '/cajero/pedidos', permisos: ['pedidos:ver'], roles: ['CAJERO', 'ADMIN'] },

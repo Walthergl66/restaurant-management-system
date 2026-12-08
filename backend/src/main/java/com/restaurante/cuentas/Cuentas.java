@@ -16,4 +16,9 @@ public interface Cuentas {
      * Cierra la cuenta exigiendo que no haya borradores.
      */
     void cerrarParaCobro(Long cuentaId);
+
+    /**
+     * Cierra la cuenta sin cobro (pedidos no cobrados). Si ya estaba cerrada no hace nada.
+     */
+    void cerrarSinCobro(Long cuentaId);
 }

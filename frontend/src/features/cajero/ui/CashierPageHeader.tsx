@@ -2,11 +2,9 @@ import type { ReactNode } from 'react'
 
 export default function CashierPageHeader({
   title,
-  subtitle,
   action,
 }: {
   title: string
-  subtitle?: string
   action?: ReactNode
 }) {
   return (
@@ -25,7 +23,6 @@ export default function CashierPageHeader({
         >
           {title}
         </h1>
-        {subtitle && <p style={{ margin: '8px 0 0', color: '#66584B', fontSize: 15 }}>{subtitle}</p>}
       </div>
       {action}
     </div>

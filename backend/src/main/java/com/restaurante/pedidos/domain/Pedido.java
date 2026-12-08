@@ -63,6 +63,9 @@ public class Pedido extends AuditableEntity {
     @Column(name = "cobrado_at")
     private Instant cobradoAt;
 
+    @Column(name = "no_cobrado_at")
+    private Instant noCobradoAt;
+
     /** Instante en que el pedido quedó entregado y cobrado; se fija una sola vez. */
     @Column(name = "completado_at")
     private Instant completadoAt;
@@ -163,14 +166,21 @@ public class Pedido extends AuditableEntity {
     }
 
     /**
-     * Registra el cobro de la cuenta. Idempotente. Un pedido ya LISTO se entrega en este
-     * mismo instante; uno aún en cocina sigue su curso y se completará al entregarse. Un pedido
+     * Registra el cobro de la cuenta. Idempotente. Cobrar la cuenta da por servido el pedido:
+     * uno CONFIRMADO, EN_PREPARACION o LISTO pasa a ENTREGADO en este mismo instante y se
+     * completa. Un pedido
      * ENTREGADO sin instante de entrega (datos anteriores a entregado_at) toma el del cobro.
      * Devuelve true si con este cobro el pedido quedó completado.
      */
     public boolean marcarCobrado(Instant ahora) {
+        if (noCobradoAt != null) {
+            throw new BusinessRuleException("Este pedido ya no se puede cobrar: pasó más de un día sin cobrarse");
+        }
         if (cobradoAt == null) {
             this.cobradoAt = ahora;
+        }
+        if (estado == EstadoPedido.CONFIRMADO || estado == EstadoPedido.EN_PREPARACION) {
+            this.estado = EstadoPedido.LISTO;
         }
         if (estado == EstadoPedido.LISTO) {
             return entregar(ahora);
@@ -180,6 +190,19 @@ public class Pedido extends AuditableEntity {
             this.entregadoAt = ahora;
         }
         return completarSiCorresponde();
+    }
+
+    /** Marca el pedido como no cobrado (pasó un día sin cobrarse). Devuelve false si ya estaba cobrado o marcado. */
+    public boolean marcarNoCobrado(Instant ahora) {
+        if (cobradoAt != null || noCobradoAt != null) {
+            return false;
+        }
+        this.noCobradoAt = ahora;
+        return true;
+    }
+
+    public Instant getNoCobradoAt() {
+        return noCobradoAt;
     }
 
     private boolean completarSiCorresponde() {

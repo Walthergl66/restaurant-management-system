@@ -14,12 +14,14 @@ Base URL: `http://localhost:8080/api/v1` (prod) o `http://localhost:8080` (dev, 
 - `POST /api/v1/auth/verificar-email` → `{username, codigo}` → tokens si el código es válido
 - `POST /api/v1/auth/solicitar-recuperacion` → `{username}`; envía un código numérico de recuperación al correo si la cuenta existe (vigencia 30 min)
 - `POST /api/v1/auth/restablecer-password` → `{token, nuevaPassword}`; `token` debe contener exactamente 8 dígitos numéricos y se puede usar una sola vez
+- `PATCH /api/v1/usuarios/{id}/password` → `{nuevaPassword}` (`usuarios:editar`): el administrador fija la contraseña de una cuenta del personal. **Rechaza (422) las cuentas de rol `CLIENTE`**: de un cliente solo se puede bloquear (`PATCH /usuarios/{id}/estado`) o eliminar la cuenta; el cliente recupera su contraseña por correo.
+- `PATCH /api/v1/usuarios/me/password` → `{passwordActual, nuevaPassword}` (autenticado, cualquier rol): cambia la contraseña propia; 422 si la actual no coincide o la nueva es igual a la actual, 400 si la nueva no cumple la política. Responde 204 y **revoca todas las sesiones** (también la actual: hay que iniciar sesión de nuevo). Registra `PASSWORD_CAMBIADA` en auditoría.
 
 Header: `Authorization: Bearer <accessToken>`.
 
 Errores de `POST /api/v1/auth/login`: `401 no-autenticado` ("Usuario o contraseña incorrectos") tanto si el usuario no existe como si la contraseña no coincide, para no revelar qué cuentas existen; `403 cuenta-inactiva` si la contraseña es correcta pero la cuenta está desactivada; `403 correo-no-verificado` si falta verificar el correo; `400 validacion` si faltan campos.
 
-Rate limit: `POST /login`, `/refresh`, `/solicitar-recuperacion` y `/restablecer-password` → 5/min por IP (429 `urn:problem:restaurante:rate-limit`), deshabilitado en `test`.
+Rate limit: `POST /login`, `/refresh`, `/solicitar-recuperacion`, `/restablecer-password` y `PATCH /usuarios/me/password` → 5/min por IP (429 `urn:problem:restaurante:rate-limit`), deshabilitado en `test`.
 
 ## Módulos
 
@@ -97,9 +99,11 @@ Mesas (`/api/v1/mesas`):
 - `POST /api/v1/pedidos/{codigo}/entregar` (`pedidos:entregar`): el mesero marca **servido** un pedido que
   cocina dejó `LISTO`. Pasa a `ENTREGADO`; repetir la llamada responde 200 sin cambios; si el pedido no
   está `LISTO` responde **422**.
+- `GET /api/v1/cobros/pedidos-app/por-cobrar` incluye `creadoAt` y `noCobradoAt` de cada pedido; la web deshabilita «Cobrar» (en pedidos de la app y en cuentas de mesa) cuando el pedido es de un día anterior o ya está marcado como no cobrado.
+- **No cobrado:** un pedido (de mesa o de la app) que pasa un día sin cobrarse se marca solo como no cobrado (`noCobradoAt` en la respuesta, con corte a medianoche de la zona del negocio; revisión diaria a las 00:05 y al arrancar). Ya no puede cobrarse (422), su cuenta de mesa se cierra sin cobro, no suma a ventas y queda en auditoría (`VENTA_NO_COBRADA`: monto, fecha del pedido y cajero que tenía la caja ese día, o «sin caja abierta ese día»).
 - La respuesta de pedido incluye `completadoAt` (instante en que el pedido quedó entregado **y** cobrado; `null`
-  mientras falte alguna de las dos cosas). Al cobrar la cuenta, los pedidos `LISTO` pasan a `ENTREGADO` y se
-  completan en ese instante; los que siguen en cocina se completan al entregarse.
+  mientras falte alguna de las dos cosas). Al cobrar la cuenta de una mesa, todos sus pedidos (`CONFIRMADO`, `EN_PREPARACION` o `LISTO`) pasan a `ENTREGADO` y se
+  completan en ese instante. En los pedidos de la app, el cobro (en caja o contra entrega) cuenta como venta en el instante del cobro, esté o no entregado el pedido; entregarlo después no mueve la venta.
 
 ### Comandas para la cocina
 
@@ -271,6 +275,7 @@ Reglas:
 
 - `despachar` solo aplica a un pedido de **domicilio** que está `LISTO`; un retiro o un pedido que aún no está
   listo responde **422**. Es **idempotente** (repetirlo responde 200) y avisa al cliente por su canal en vivo.
+  Es **opcional**: el pedido entra a la bolsa de repartidores apenas está `LISTO`, y la app móvil ya no lo llama.
   El permiso `pedidos:despachar` lo tienen `COCINA`, `MESERO` y el administrador (migración `V25`); a los
   usuarios con permisos explícitos se lo asigna el administrador.
 - `pin-entrega` responde `{pin, bloqueado}` y **solo al dueño** del pedido (otro cliente recibe **404**, sin
@@ -342,8 +347,8 @@ PIN** queda auditado y **no devuelve** el PIN nuevo: solo lo ve el cliente en su
 | Operación | Endpoint |
 |---|---|
 | Sus asignaciones activas y recorridos abiertos | `GET /mis-entregas` |
-| Domicilios enviados que puede tomar (`delivery:mis-entregas`) | `GET /pedidos-disponibles` |
-| Tomar un pedido enviado | `POST /pedidos/{pedidoClienteId}/tomar` |
+| Domicilios listos o enviados que puede tomar (`delivery:mis-entregas`) | `GET /pedidos-disponibles` |
+| Tomar un pedido listo o enviado | `POST /pedidos/{pedidoClienteId}/tomar` |
 | Soltar un pedido que tomó y aún no sacó a ruta | `POST /pedidos/{pedidoClienteId}/soltar` → 204 |
 | Ruta restaurante → destino de una asignación | `POST /rutas/individual` `{asignacionId}` |
 | Ruta de recogida (su GPS → restaurante) | `POST /rutas/recogida` `{lat, lng}` |
@@ -368,10 +373,12 @@ exige motivo y deja la parada y la asignación `FALLIDA`. **Finalizar** solo es 
 
 Tomar, soltar y el PIN:
 
-- `pedidos-disponibles` lista los domicilios `ENVIADO` sin repartidor con **lo mínimo para decidir**: código,
+- `pedidos-disponibles` es la **bolsa de repartidores**: los domicilios `LISTO` o `ENVIADO` sin repartidor (entran apenas
+  cocina los marca listos; una transferencia sin verificar en caja queda fuera hasta que se cobre), con **lo mínimo para decidir**: código,
   **primer nombre**, dirección y su punto en el mapa. No incluye teléfono, apellidos, referencia ni PIN; esos
   datos aparecen en *mis entregas* una vez tomado.
-- `tomar` crea la asignación a nombre del repartidor. **422** si el pedido no es un domicilio `ENVIADO` o si ya
+- `tomar` crea la asignación a nombre del repartidor. **422** si el pedido no es un domicilio `LISTO` o `ENVIADO`, si es una transferencia
+  sin verificar en caja o si ya
   tiene el **tope de pedidos sin entregar** (asignados o en ruta; 3 por defecto, `DELIVERY_MAX_ASIGNACIONES_ACTIVAS`);
   **409** si otro repartidor lo tomó antes (solo uno gana).
 - `soltar` libera un pedido propio mientras esté `ASIGNADA` y fuera de un recorrido: la asignación pasa a

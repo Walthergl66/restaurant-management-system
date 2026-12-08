@@ -19,6 +19,9 @@ import { origenPedido, rutaPedido } from '@/features/pedidos'
 import { useMesas } from '@/features/mesas'
 import { useReporte, useVentasSemana, useVentasHoy, useVentasAyer, usePedidos, useCaja } from '../hooks'
 import QueryBoundary from '@/shared/ui/QueryBoundary'
+import { codigoCorto } from '@/shared/lib/codigoPedido'
+import { formatDistanceToNow } from 'date-fns'
+import { es } from 'date-fns/locale'
 import styles from './VentasDashboard.module.css'
 
 function etiquetaDia(fecha: string): string {
@@ -51,7 +54,8 @@ export default function VentasDashboard() {
     monto: d.total,
     peak: maxMonto > 0 && d.total === maxMonto,
   }))
-  const topProductos = reporte?.porProducto?.slice(0, 4) ?? []
+  const ultimasVentas = [...porDia].reverse().filter(d => d.numeroPedidos > 0 || d.total > 0).slice(0, 5)
+  const topProductos = reporte?.porProducto?.slice(0, 5) ?? []
   const ticketPromedio = ventasHoy && ventasHoy.numeroPedidos > 0 ? ventasHoy.total / ventasHoy.numeroPedidos : 0
 
   return (
@@ -78,13 +82,24 @@ export default function VentasDashboard() {
                         href={rutaPedido(p)}
                         key={rutaPedido(p)}
                       >
-                        <strong>#{p.codigo}</strong>
-                        <span>{ESTADO_PEDIDO[p.estado]?.label ?? p.estado}</span>
-                        <span>
-                          {origenPedido(p, mesas)} ·{' '}
-                          {p.lineas?.slice(0, 2).map(l => `${l.cantidad} × ${l.nombreProducto}`).join(' · ') || 'Sin productos'}
-                        </span>
-                        <b>{fmt(p.total)}</b>
+                        <div className={styles.ticketTop}>
+                          <strong>#{codigoCorto(p.codigo)}</strong>
+                          {p.completadoAt
+                            ? <span className="badge badge-entregado">Completado</span>
+                            : p.noCobradoAt
+                              ? <span className="badge badge-cancelado">No cobrado</span>
+                              : <span className={`badge ${ESTADO_PEDIDO[p.estado]?.badge ?? ''}`}>{ESTADO_PEDIDO[p.estado]?.label ?? p.estado}</span>}
+                        </div>
+                        <p className={styles.ticketOrigen}>{origenPedido(p, mesas)}</p>
+                        <ul className={styles.ticketItems}>
+                          {(p.lineas ?? []).slice(0, 3).map((l, i) => <li key={i}><b>{l.cantidad}×</b> {l.nombreProducto}</li>)}
+                          {(p.lineas?.length ?? 0) > 3 && <li className={styles.ticketMas}>+{(p.lineas?.length ?? 0) - 3} más</li>}
+                          {!p.lineas?.length && <li>Sin productos</li>}
+                        </ul>
+                        <div className={styles.ticketFoot}>
+                          <small>{p.createdAt ? formatDistanceToNow(new Date(p.createdAt), { addSuffix: true, locale: es }) : ''}</small>
+                          <b>{fmt(p.total)}</b>
+                        </div>
                       </Link>
                     ))}
                   </div>}
@@ -128,7 +143,10 @@ export default function VentasDashboard() {
       <section className={styles.analytics} aria-label="Estadísticas">
         <QueryBoundary queries={[semanaQuery]} label="las ventas de los últimos 7 días">
           <div className={styles.panel}>
-            <div className={styles.panelHeader}><h2>Ventas de los últimos 7 días</h2></div>
+            <div className={styles.panelHeader}>
+              <h2>Ventas de los últimos 7 días</h2>
+              <Link href="/reportes">Ver todas las ventas <ArrowRight size={17} /></Link>
+            </div>
             {loadSemana
               ? <p className={styles.empty}>Cargando…</p>
               : !hayVentasSemana
@@ -147,6 +165,17 @@ export default function VentasDashboard() {
                       </Bar>
                     </BarChart>
                   </ResponsiveContainer>}
+            {hayVentasSemana && (
+              <div className={styles.products} aria-label="Últimas ventas">
+                {ultimasVentas.map(d => (
+                  <div key={d.fecha}>
+                    <strong>{etiquetaDia(d.fecha)}</strong>
+                    <span>{d.numeroPedidos} {d.numeroPedidos === 1 ? 'pedido' : 'pedidos'}</span>
+                    <b>{fmt(d.total)}</b>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </QueryBoundary>
 

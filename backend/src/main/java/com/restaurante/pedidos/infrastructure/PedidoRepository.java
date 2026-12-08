@@ -21,6 +21,12 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     Optional<Pedido> findByCodigo(String codigo);
 
+    /** Pedidos confirmados o más avanzados, creados antes del límite y aún sin cobrar ni marcar como no cobrados. */
+    @Query("SELECT p FROM Pedido p WHERE p.cobradoAt IS NULL AND p.noCobradoAt IS NULL "
+            + "AND p.estado NOT IN (com.restaurante.pedidos.domain.EstadoPedido.BORRADOR, "
+            + "com.restaurante.pedidos.domain.EstadoPedido.ANULADO) AND p.createdAt < :limite")
+    List<Pedido> findSinCobrarCreadosAntesDe(@Param("limite") Instant limite);
+
     /**
      * Pedido completo con sus líneas (extras e ingredientes) y confirmaciones,
      * listo para resumir o confirmar.

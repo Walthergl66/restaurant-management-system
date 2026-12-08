@@ -1,4 +1,5 @@
 'use client'
+import FiltroLista from '@/shared/ui/FiltroLista'
 import { useMemo, useState } from 'react'
 import { useAuthStore, hasPermiso } from '@/features/auth'
 import { codigoCorto } from '@/shared/lib/codigoPedido'
@@ -47,21 +48,11 @@ export default function PendientesPanel() {
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <h2 className="section-title">Pedidos listos para asignar</h2>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+      <h2 className="section-title">En la bolsa de repartidores</h2>
 
       {puedeGestionar && (
-        <div className="inline-control" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
-          <select
-            className="input"
-            style={{ maxWidth: 240 }}
-            value={repartidorId}
-            onChange={e => setRepartidorId(e.target.value === '' ? '' : Number(e.target.value))}
-          >
-            <option value="">Repartidor habilitado…</option>
-            {habilitados.map(r => (
-              <option key={r.id} value={r.id}>Repartidor #{r.id} (usuario {r.usuarioId})</option>
-            ))}
-          </select>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginLeft: 'auto' }}>
           <button
             className="btn-fuchsia"
             onClick={asignarVarios}
@@ -69,11 +60,16 @@ export default function PendientesPanel() {
           >
             Asignar varios ({seleccion.length})
           </button>
-          {habilitados.length === 0 && (
-            <span className="section-hint" style={{ fontSize: 11 }}>No hay repartidores habilitados</span>
-          )}
+          <FiltroLista
+            valor={repartidorId === '' ? 'TODOS' : String(repartidorId)}
+            onChange={v => setRepartidorId(v === 'TODOS' ? '' : Number(v))}
+            etiquetaTodos="Elegir repartidor"
+            ariaLabel="Repartidor para asignar"
+            grupos={[{ titulo: 'Repartidores habilitados', opciones: habilitados.map(r => ({ valor: String(r.id), etiqueta: `Repartidor #${r.id} (usuario ${r.usuarioId})` })) }]}
+          />
         </div>
       )}
+      </div>
 
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {isLoading ? (
@@ -98,7 +94,7 @@ export default function PendientesPanel() {
               </thead>
               <tbody>
                 {pedidos.map(p => (
-                  <tr key={p.pedidoClienteId}>
+                  <tr key={p.pedidoClienteId} className={seleccion.includes(p.pedidoClienteId) ? 'fila-marcada' : undefined}>
                     {puedeGestionar && (
                       <td>
                         <input

@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
-import { RefreshCw, Printer, ChefHat } from 'lucide-react'
+import { Printer, ChefHat } from 'lucide-react'
+import PageHeader, { BotonActualizar, TarjetaDato } from '@/shared/ui/PageHeader'
 import { hasPermiso, useAuthStore } from '@/features/auth'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
 import { useComandas, useReimprimir } from '../hooks'
@@ -8,10 +9,10 @@ import { etiquetaOrigen } from '../origen'
 import { avisoImpresion } from '../impresion'
 import type { ComandaEstado, ComandaResponse } from '../types'
 
-const COLS: { estado: ComandaEstado; label: string; color: string; bg: string }[] = [
-  { estado: 'PENDIENTE',      label: 'Pendientes', color: '#F5A623', bg: 'rgba(245,166,35,.07)'  },
-  { estado: 'EN_PREPARACION', label: 'Preparando', color: '#E91E8C', bg: 'rgba(233,30,140,.07)' },
-  { estado: 'LISTO',          label: 'Listos',     color: '#22c55e', bg: 'rgba(34,197,94,.07)'   },
+const COLS: { estado: ComandaEstado; label: string; color: string; bg: string; texto: string }[] = [
+  { estado: 'PENDIENTE',      label: 'Pendientes', color: '#F5A623', bg: 'rgba(245,166,35,.07)', texto: '#805000' },
+  { estado: 'EN_PREPARACION', label: 'Preparando', color: '#E91E8C', bg: 'rgba(233,30,140,.07)', texto: '#a31155' },
+  { estado: 'LISTO',          label: 'Listos',     color: '#22c55e', bg: 'rgba(34,197,94,.07)', texto: '#176338' },
 ]
 
 /**
@@ -22,37 +23,28 @@ export default function ComandasScreen() {
   const user = useAuthStore(state => state.user)
   const puedeReimprimir = hasPermiso(user, 'comandas:reenviar')
   const puedeAbrirCocina = user?.rol === 'ADMIN' || user?.rol === 'COCINA'
-  const comandasQuery = useComandas()
-  const { data: comandas = [], isLoading, refetch } = comandasQuery
+  const comandasQuery = useComandas({ refetchInterval: 15_000 })
+  const { data: comandas = [], isLoading, isFetching, refetch } = comandasQuery
   const reimprimir = useReimprimir()
   const sinImprimir = comandas.filter(c => c.impresion === 'FALLIDO').length
 
   if (hasQueryIssue([comandasQuery])) return <div className="page-stack"><h1>Comandas</h1><QueryBoundary queries={[comandasQuery]} label="las comandas" /></div>
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:10 }}>
-        <div>
-          <h1 style={{ fontSize:20, fontWeight:800 }}>Comandas</h1>
-          <p className="section-hint" style={{ marginTop:4 }}>Monitor administrativo de preparación. La operación de cocina se gestiona en el entorno web de cocina o la app móvil, según el rol.</p>
-        </div>
-        <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
-          {puedeAbrirCocina && <Link href="/cocina" className="btn-ghost"><ChefHat size={15}/> Abrir cocina</Link>}
-          {sinImprimir > 0 && (
-            <span role="alert" style={{ color:'var(--error)', fontSize:13, fontWeight:700 }}>
-              {sinImprimir === 1 ? '1 comanda sin imprimir' : `${sinImprimir} comandas sin imprimir`}
-            </span>
-          )}
-          <button className="btn-ghost" onClick={() => refetch()}><RefreshCw size={15}/> Actualizar</button>
-        </div>
-      </div>
+    <div className="page-stack">
+      <PageHeader title="Comandas">
+        {puedeAbrirCocina && <Link href="/cocina" className="btn-ghost"><ChefHat size={15}/> Abrir cocina</Link>}
+        {sinImprimir > 0 && (
+          <span role="alert" style={{ color:'var(--error)', fontSize:13, fontWeight:700 }}>
+            {sinImprimir === 1 ? '1 comanda sin imprimir' : `${sinImprimir} comandas sin imprimir`}
+          </span>
+        )}
+        <BotonActualizar onClick={() => refetch()} cargando={isFetching} />
+      </PageHeader>
 
-      <div className="kitchen-kpis">
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))', gap:12 }}>
         {COLS.map(c => (
-          <div key={c.estado} className="card" data-state={c.estado} style={{ textAlign:'center' }}>
-            <p style={{ fontSize:30, fontWeight:900, color:c.color }}>{comandas.filter(x => x.estado === c.estado).length}</p>
-            <p style={{ fontSize:12, color:'var(--muted)', marginTop:2 }}>{c.label}</p>
-          </div>
+          <TarjetaDato key={c.estado} label={c.label} value={comandas.filter(x => x.estado === c.estado).length} color={c.texto} />
         ))}
       </div>
 
@@ -63,7 +55,7 @@ export default function ComandasScreen() {
             {COLS.map(col => {
               const items = comandas.filter(c => c.estado === col.estado)
               return (
-                <div key={col.estado} className="kitchen-column" data-state={col.estado} style={{ background:col.bg, border:`1px solid ${col.color}33`, borderRadius:16, padding:16, minHeight:200 }}>
+                <div key={col.estado} className="kitchen-column borde-ticket" data-state={col.estado} style={{ background:col.bg, border:`1px solid ${col.color}33`, borderRadius:16, padding:'16px 16px 24px', minHeight:200 }}>
                   <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:14 }}>
                     <span className="kitchen-column-dot" style={{ width:10, height:10, borderRadius:'50%', background:col.color }}/>
                     <h2 style={{ fontWeight:700, fontSize:14, color:col.color }}>{col.label}</h2>

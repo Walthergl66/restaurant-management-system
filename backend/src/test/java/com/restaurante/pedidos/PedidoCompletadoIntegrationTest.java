@@ -65,7 +65,7 @@ class PedidoCompletadoIntegrationTest extends AbstractIntegracionApi {
     }
 
     @Test
-    void pedidoEnCocinaAlCobrarSeCompletaAlEntregar() throws Exception {
+    void pedidoEnCocinaAlCobrarSeEntregaYSeCompleta() throws Exception {
         abrirCaja();
         long mesaId = crearMesa();
         String codigo = pedidoConfirmado(mesaId);
@@ -75,11 +75,19 @@ class PedidoCompletadoIntegrationTest extends AbstractIntegracionApi {
 
         mockMvc.perform(get("/api/v1/pedidos/" + codigo).header("Authorization", "Bearer " + admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.estado").value("EN_PREPARACION"))
-                .andExpect(jsonPath("$.completadoAt").doesNotExist());
+                .andExpect(jsonPath("$.estado").value("ENTREGADO"))
+                .andExpect(jsonPath("$.completadoAt").isNotEmpty());
+    }
 
-        marcarComanda(codigo, "listo");
-        mockMvc.perform(post("/api/v1/pedidos/" + codigo + "/entregar").header("Authorization", "Bearer " + mesero))
+    @Test
+    void pedidoSoloConfirmadoAlCobrarSeEntregaYSeCompleta() throws Exception {
+        abrirCaja();
+        long mesaId = crearMesa();
+        String codigo = pedidoConfirmado(mesaId);
+
+        cobrar(cuentaAbiertaDe(mesaId));
+
+        mockMvc.perform(get("/api/v1/pedidos/" + codigo).header("Authorization", "Bearer " + admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("ENTREGADO"))
                 .andExpect(jsonPath("$.completadoAt").isNotEmpty());

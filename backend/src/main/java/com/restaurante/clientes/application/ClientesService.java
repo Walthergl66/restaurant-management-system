@@ -529,16 +529,6 @@ public class ClientesService implements Clientes {
 
     @Override
     @Transactional(readOnly = true)
-    public List<com.restaurante.clientes.PedidoDomicilioSPI> pedidosDomicilioEnviados() {
-        return pedidoRepository
-                .findByMetodoEntregaAndEstadoOrderByIdAsc("DOMICILIO", EstadoPedidoCliente.ENVIADO)
-                .stream()
-                .map(this::toDomicilioSPI)
-                .toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public Optional<com.restaurante.clientes.PedidoDomicilioSPI> datosEntrega(Long pedidoClienteId) {
         if (pedidoClienteId == null) {
             return Optional.empty();
@@ -604,7 +594,7 @@ public class ClientesService implements Clientes {
     private PedidoCobroSPI aCobro(PedidoCliente p) {
         String nombre = clienteRepository.findById(p.getClienteId()).map(Cliente::getNombre).orElse(null);
         return new PedidoCobroSPI(p.getId(), p.getCodigo(), p.getEstado().name(), p.getMetodoEntrega(), p.getMetodoPago(),
-                toSPI(p).total(), nombre);
+                toSPI(p).total(), nombre, p.getCreadoAt(), p.getNoCobradoAt());
     }
 
     @Override
@@ -653,6 +643,19 @@ public class ClientesService implements Clientes {
         boolean completado = pedido.marcarCobrado(Instant.now());
         pedidoRepository.save(pedido);
         publicarSiCompletado(pedido, completado);
+    }
+
+    @Override
+    public List<com.restaurante.shared.VentaNoCobrada> marcarNoCobrados(Instant antesDe) {
+        Instant ahora = Instant.now();
+        List<com.restaurante.shared.VentaNoCobrada> marcados = new java.util.ArrayList<>();
+        for (PedidoCliente pedido : pedidoRepository.findSinCobrarCreadosAntesDe(antesDe)) {
+            if (pedido.marcarNoCobrado(ahora)) {
+                marcados.add(new com.restaurante.shared.VentaNoCobrada("APP", pedido.getCodigo(),
+                        toSPI(pedido).total(), pedido.getCreadoAt(), null));
+            }
+        }
+        return marcados;
     }
 
     /** Publica el evento una sola vez: solo cuando esta operación fue la que completó el pedido. */
@@ -879,7 +882,8 @@ public class ClientesService implements Clientes {
                 p.getCreadoAt(),
                 p.getActualizadoAt(),
                 p.getVersion() == null ? 0 : p.getVersion(),
-                p.getCompletadoAt());
+                p.getCompletadoAt(),
+                p.getNoCobradoAt());
     }
 
     private DireccionClienteSPI toSPI(DireccionCliente d) {

@@ -30,7 +30,6 @@ export default function ZonasPanel({ zonas }: { zonas: Zona[] }) {
           <h2 id="zonas-titulo" style={{ fontSize: 15, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6 }}>
             <MapPin size={15} /> Zonas del restaurante
           </h2>
-          <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 4 }}>El mesero las ve en este orden.</p>
         </div>
         <button className="btn-ghost" onClick={() => setModal({ editing: null })}><Plus size={14} /> Nueva zona</button>
       </div>

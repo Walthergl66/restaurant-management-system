@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { HandCoins } from 'lucide-react'
 import { hasPermiso, useAuthStore } from '@/features/auth'
-import { errMsg, fmt } from '@/shared/lib/utils'
+import { errMsg, fmt, pasoElDia, MENSAJE_PASO_EL_DIA } from '@/shared/lib/utils'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useRecibirRendicion, usePorCobrar, useRendiciones } from '../hooks'
@@ -40,10 +40,6 @@ function PorCobrarPanel() {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <h2 className="section-title">Pedidos por cobrar en caja</h2>
-      <p className="section-hint">
-        El retiro se paga aquí antes de entregarlo y la transferencia de un domicilio se verifica antes de enviarlo. El efectivo de
-        un domicilio lo cobra el repartidor.
-      </p>
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {isLoading ? <p style={{ padding: 32, textAlign: 'center', color: 'var(--dim)' }}>Cargando…</p>
           : isError ? <p style={{ padding: 32, textAlign: 'center', color: 'var(--error)' }}>{errMsg(error, 'No se pudieron cargar los pedidos')}</p>
@@ -60,7 +56,7 @@ function PorCobrarPanel() {
                       <td style={{ fontSize: 12, color: 'var(--muted)' }}>{etiquetaEntrega(p.metodoEntrega)}</td>
                       <td style={{ fontSize: 12 }}>{p.metodoPago === 'TRANSFERENCIA' ? 'Transferencia' : 'Efectivo'}</td>
                       <td style={{ fontWeight: 700 }}>{fmt(p.total)}</td>
-                      <td><button className="btn-yellow" style={{ padding: '6px 12px' }} onClick={() => setCobrando(p)}>Cobrar</button></td>
+                      <td><button className="btn-yellow" style={{ padding: '6px 12px' }} disabled={!!p.noCobradoAt || pasoElDia(p.creadoAt)} title={p.noCobradoAt || pasoElDia(p.creadoAt) ? MENSAJE_PASO_EL_DIA : undefined} onClick={() => setCobrando(p)}>Cobrar</button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -82,10 +78,7 @@ function RendicionesPanel({ puedeRecibir }: { puedeRecibir: boolean }) {
         <h2 className="section-title">Efectivo por rendir de los repartidores</h2>
         <span className="section-hint" style={{ fontSize: 13 }}>Total por recibir: <strong className="section-accent">{fmt(totalDeRendiciones(grupos))}</strong></span>
       </div>
-      <p className="section-hint">
-        Lo que cada repartidor cobró contra entrega. Se marca pagado cuando el cajero recibe el dinero, y entonces entra a la caja.
-        {!puedeRecibir && ' Tu usuario solo puede consultarlo.'}
-      </p>
+      {!puedeRecibir && <p className="section-hint">Tu usuario solo puede consultarlo.</p>}
       {isLoading ? <p style={{ padding: 24, textAlign: 'center', color: 'var(--dim)' }}>Cargando…</p>
         : isError ? <p style={{ padding: 24, textAlign: 'center', color: 'var(--error)' }}>{errMsg(error, 'No se pudo cargar el efectivo por rendir')}</p>
         : grupos.length === 0 ? <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--dim)' }}>Ningún repartidor debe efectivo</div>

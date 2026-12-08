@@ -23,6 +23,10 @@ public interface CajaRepository extends JpaRepository<Caja, Long> {
 
     List<Caja> findAllByOrderByAbiertaAtDesc();
 
+    @Query("SELECT c FROM Caja c WHERE c.abiertaAt < :hasta AND (c.cerradaAt IS NULL OR c.cerradaAt > :desde) "
+            + "ORDER BY c.abiertaAt")
+    List<Caja> findAbiertasEntre(@Param("desde") java.time.Instant desde, @Param("hasta") java.time.Instant hasta);
+
     Page<Caja> findAllByOrderByAbiertaAtDesc(Pageable pageable);
 
     Optional<Caja> findFirstByEstadoOrderByCerradaAtDesc(EstadoCaja estado);

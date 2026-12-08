@@ -62,5 +62,5 @@ export async function obtenerVentasSemana(): Promise<VentaDia[]> {
 }
 
 export async function listarPedidosRecientes(): Promise<PedidoMonitor[]> {
-  return (await listarPedidosMonitor()).slice(0, 8)
+  return (await listarPedidosMonitor()).slice(0, 2)
 }

@@ -1,7 +1,9 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, RefreshCw } from 'lucide-react'
+import { Search } from 'lucide-react'
+import FiltroLista from '@/shared/ui/FiltroLista'
+import PageHeader, { BotonActualizar, TarjetaDato } from '@/shared/ui/PageHeader'
 import { fmt, ESTADO_PEDIDO } from '@/shared/lib/utils'
 import { usePedidosMonitor } from '../hooks'
 import { origenPedido, rutaPedido } from '../presentacion'
@@ -21,9 +23,14 @@ export default function PedidosScreen() {
 
   const pedidosQuery = usePedidosMonitor()
   const { data: mesas = [] } = useMesas()
-  const { data: pedidos = [], isLoading, refetch } = pedidosQuery
+  const { data: pedidos = [], isLoading, isFetching, refetch } = pedidosQuery
 
   if (hasQueryIssue([pedidosQuery])) return <div className="page-stack"><h1>Pedidos</h1><QueryBoundary queries={[pedidosQuery]} label="los pedidos" /></div>
+
+  const completados = pedidos.filter(p => p.completadoAt).length
+  const anulados = pedidos.filter(p => p.estado === 'ANULADO').length
+  const noCobrados = pedidos.filter(p => p.noCobradoAt).length
+  const enCurso = pedidos.length - completados - anulados - noCobrados
 
   const filtered = pedidos.filter(p => {
     const okEstado = filtro === 'TODOS' || p.estado === filtro
@@ -35,12 +42,16 @@ export default function PedidosScreen() {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
-      {/* header */}
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:10 }}>
-        <h1 style={{ fontSize:20, fontWeight:800 }}>Pedidos</h1>
-        <div style={{ display:'flex', gap:8 }}>
-          <button className="btn-ghost" onClick={() => refetch()} aria-label="Actualizar pedidos"><RefreshCw size={15}/></button>
-        </div>
+      <PageHeader title="Pedidos">
+        <BotonActualizar onClick={() => refetch()} cargando={isFetching} />
+      </PageHeader>
+
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))', gap:12 }}>
+        <TarjetaDato label="Pedidos" value={pedidos.length} />
+        <TarjetaDato label="En curso" value={enCurso} color="var(--fuchsia)" />
+        <TarjetaDato label="Completados" value={completados} color="var(--success)" />
+        <TarjetaDato label="No cobrados" value={noCobrados} color="var(--error)" />
+        <TarjetaDato label="Anulados" value={anulados} color="var(--muted)" />
       </div>
 
       {/* filters */}
@@ -55,22 +66,13 @@ export default function PedidosScreen() {
             onChange={e => setSearch(e.target.value)}
           />
         </div>
-        <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
-          {ESTADOS.map(e => (
-            <button
-              key={e}
-              onClick={() => setFiltro(e)}
-              style={{
-                padding:'8px 14px', borderRadius:10, fontSize:12, fontWeight:600, cursor:'pointer', border:'none',
-                background: filtro === e ? 'var(--yellow)' : 'var(--surface)',
-                color: filtro === e ? '#000' : 'var(--muted)',
-                outline: filtro !== e ? '1px solid var(--border)' : 'none',
-              }}
-            >
-              {e === 'TODOS' ? 'Todos' : ESTADO_PEDIDO[e]?.label ?? e}
-            </button>
-          ))}
-        </div>
+        <FiltroLista
+          valor={filtro}
+          onChange={v => setFiltro(v as EstadoPedidoMonitor | 'TODOS')}
+          etiquetaTodos="Todos los estados"
+          ariaLabel="Filtrar por estado"
+          grupos={[{ titulo: '', opciones: ESTADOS.filter(e => e !== 'TODOS').map(e => ({ valor: e, etiqueta: ESTADO_PEDIDO[e]?.label ?? e })) }]}
+        />
       </div>
 
       {/* table */}
@@ -96,7 +98,9 @@ export default function PedidosScreen() {
                       <td>
                         {p.completadoAt
                           ? <span className="badge badge-entregado">Completado</span>
-                          : <span className={`badge ${ESTADO_PEDIDO[p.estado]?.badge ?? ''}`}>{ESTADO_PEDIDO[p.estado]?.label ?? p.estado}</span>}
+                          : p.noCobradoAt
+                            ? <span className="badge badge-cancelado">No cobrado</span>
+                            : <span className={`badge ${ESTADO_PEDIDO[p.estado]?.badge ?? ''}`}>{ESTADO_PEDIDO[p.estado]?.label ?? p.estado}</span>}
                       </td>
                       <td style={{ fontSize:12, color:'var(--muted)' }}>{p.createdAt ? format(new Date(p.createdAt),'dd/MM/yy HH:mm',{locale:es}) : '—'}</td>
                     </tr>

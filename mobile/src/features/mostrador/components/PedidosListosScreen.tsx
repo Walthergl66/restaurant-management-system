@@ -25,7 +25,7 @@ interface PedidosListosScreenProps {
 export default function PedidosListosScreen({ incluirSalon }: PedidosListosScreenProps) {
   const insets = useSafeAreaInsets();
   const { usuario } = useAuth();
-  // Cocina y mesero (con el permiso) también ven los domicilios para enviarlos a entrega.
+  // Cocina y mesero (con el permiso) también ven los domicilios listos, a la espera de un repartidor.
   const incluirDomicilio = puedeDespachar(usuario);
   const [pedidos, setPedidos] = useState<PedidoMostrador[]>([]);
   const [avisos, setAvisos] = useState<string[]>([]);
@@ -60,29 +60,6 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
   );
 
   useSondeo(cargar, INTERVALO_SONDEO_MS);
-
-  const confirmarDespacho = (pedido: PedidoMostrador) => {
-    mostrarDialogo('Enviar para entrega', `¿Enviar el pedido ${pedido.codigo} para entrega a domicilio? Un repartidor podrá tomarlo.`, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Sí, enviar', onPress: () => void despachar(pedido) },
-    ]);
-  };
-
-  const despachar = async (pedido: PedidoMostrador) => {
-    setEnCurso(actual => new Set(actual).add(pedido.codigo));
-    try {
-      await mostradorService.despachar(pedido);
-      await cargar();
-    } catch (e) {
-      mostrarDialogo('No se pudo enviar el pedido', e instanceof Error ? e.message : 'Inténtalo nuevamente');
-    } finally {
-      setEnCurso(actual => {
-        const siguiente = new Set(actual);
-        siguiente.delete(pedido.codigo);
-        return siguiente;
-      });
-    }
-  };
 
   const confirmarEntrega = (pedido: PedidoMostrador) => {
     const destino = pedido.origen === 'SALON' ? 'a la mesa' : 'al cliente';
@@ -190,7 +167,7 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
                   <Text style={styles.codigo}>Pedido {pedido.codigo}</Text>
                 </View>
                 <Badge
-                  text={pedido.origen === 'SALON' ? 'Salón' : pedido.origen === 'DOMICILIO' ? (pedido.enviado ? 'Enviado' : 'Domicilio') : 'Retiro'}
+                  text={pedido.origen === 'SALON' ? 'Salón' : pedido.origen === 'DOMICILIO' ? 'Domicilio' : 'Retiro'}
                   variant={pedido.origen === 'SALON' ? 'orange' : pedido.origen === 'DOMICILIO' ? 'pink' : 'success'}
                 />
               </View>
@@ -202,20 +179,10 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
                 ))}
               </View>
               {pedido.origen === 'DOMICILIO' ? (
-                pedido.enviado ? (
-                  <View style={styles.estadoInformativo}>
-                    <Ionicons name="bicycle-outline" size={16} color={colors.textSecondary} />
-                    <Text style={styles.enviado}>Enviado para entrega · esperando al repartidor</Text>
-                  </View>
-                ) : (
-                  <Button
-                    title="Enviar para entrega"
-                    onPress={() => confirmarDespacho(pedido)}
-                    disabled={enCurso.has(pedido.codigo)}
-                    loading={enCurso.has(pedido.codigo)}
-                    size="md"
-                  />
-                )
+                <View style={styles.estadoInformativo}>
+                  <Ionicons name="bicycle-outline" size={16} color={colors.textSecondary} />
+                  <Text style={styles.enviado}>En la bolsa de repartidores · esperando que lo tomen</Text>
+                </View>
               ) : pedido.origen === 'RETIRO' && !pedido.pagado ? (
                 <View style={styles.pendientePago}>
                   <Ionicons name="information-circle-outline" size={17} color="#9A5A00" />

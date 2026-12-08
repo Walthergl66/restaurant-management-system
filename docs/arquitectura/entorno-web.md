@@ -52,27 +52,26 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 - La TopBar se superpone al contenido principal: el contenido comienza debajo de ella y se desplaza por detrás. Se oculta al bajar cuando el contenido ya superó la altura del encabezado (con 8 px de histéresis) y reaparece al subir o cerca del inicio. Como el área de scroll conserva su altura al alternar el encabezado, mostrarlo u ocultarlo no desplaza el contenido; el listener se registra sobre el contenedor cuando el shell autenticado se monta. La navegación lateral acompaña el espacio recuperado. Al abrir la navegación móvil permanece visible; cuando está oculta queda inerte. El panel lateral y su fondo se ajustan al espacio disponible y las transiciones respetan `prefers-reduced-motion`.
 
 **Navegación administrativa** (`Sidebar.tsx`):
-- Operación: Resumen, Pedidos, Comandas, Mesas, Entregas.
+- Operación: Resumen, Pedidos, Comandas, Mesas.
+- Entregas: Asignaciones, Repartidores, Cobertura.
 - Caja y cobros: Cuentas, Cobros app, Caja.
 - Administración: Productos y catálogo, Usuarios y roles.
 - Control: Anulaciones, Reportes, Auditoría.
 - Filtrado por permisos con `hasPermiso`.
 
-### 3.3 Layout de cocina (Kitchen Pass)
+### 3.3 Layout de cocina
 
-`frontend/src/app/cocina/layout.tsx` es independiente del DashboardShell:
+`frontend/src/app/cocina/layout.tsx` usa el mismo `DashboardShell` que el resto de la web (misma barra lateral y TopBar, tema oscuro):
 
-- Usa `Providers` + `AuthGuard`.
-- El shell de cocina es `frontend/src/features/cocina/components/KitchenShell.tsx`.
-- **Sidebar**: fondo carbón, logo `estacion-burger-identidad.png`, marca **Kitchen Pass**, navegación solo con **Resumen** (`/cocina`) y **Comandas** (`/cocina/comandas`), estado activo en ámbar, iconografía gastronómica, opción de contraer/expandir y adaptación para tablet.
-- **Header**: fondo crema, marca Kitchen Pass con tipografía manuscrita, separador, icono de chef, título “Cocina”, indicador de conexión, reloj en tiempo real, última actualización, perfil de usuario, pantalla completa y cierre de sesión.
-- No muestra sidebar administrativo, ventas, caja, reportes financieros, usuarios, inventario, reservas ni configuración administrativa.
+- En la barra lateral aparece el grupo **Cocina** con **Resumen** (`/cocina`) y **Comandas** (`/cocina/comandas`). El rol COCINA solo ve ese grupo; ADMIN lo ve junto a los demás; CAJERO no.
+- `KitchenShell` ya no dibuja encabezado ni menú: solo envuelve el contenido de las pantallas de cocina.
+- Las pantallas de cocina usan las variables de color del tema oscuro (`--surface`, `--border`, `--text`…) y no muestran ventas, caja ni reportes financieros.
 
 ### 3.4 Identidad visual
 
 - El logo transparente aprobado `frontend/public/estacion-burger-identidad.png` unifica el acceso web, el TopBar administrativo, los shells de caja y cocina y el favicon.
 - Panel administrativo: shell oscuro/carbón, acentos ámbar/magenta, superficies de trabajo crema.
-- Cocina KDS: estética gastronómica cálida (crema/papel + carbón), acentos ámbar y detalles magenta discretos, tarjetas tipo ticket/comanda, pizarra operativa, tipografía manuscrita solo en encabezados, cantidades/tiempos/observaciones en tipografía legible. No usa apariencia de dashboard financiero ni gráficas comerciales.
+- Cocina KDS: mismo tema oscuro de la app, tarjetas tipo ticket/comanda y pizarra operativa; cantidades, tiempos y observaciones en tipografía legible. No usa apariencia de dashboard financiero ni gráficas comerciales.
 - Login: escritorio con panel de marca y formulario crema; móvil usa el mismo logo en una composición compacta. El arte es un logo transparente aislado; el diseño, los fondos y el formulario conservan la composición existente.
 
 ## 4. Autenticación, sesión y control de acceso
@@ -137,7 +136,7 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 
 | Ruta | Pantalla | Qué ofrece | Control de acceso visible |
 |---|---|---|---|
-| `/dashboard` | `DashboardScreen` | Resumen operativo, ventas de hoy y de ayer (pedidos completados, `/ventas/dias`; $0.00 si no hay fila), caja y hasta ocho pedidos recientes de salón y de la app. | Roles `ADMIN`,`CAJERO`. |
+| `/dashboard` | `DashboardScreen` | Resumen operativo, ventas de hoy y de ayer (pedidos completados, `/ventas/dias`; $0.00 si no hay fila), caja y los dos pedidos más recientes de salón y de la app, las últimas 5 ventas diarias (con enlace a Reportes) y los 5 productos más vendidos. | Roles `ADMIN`,`CAJERO`. |
 | `/pedidos` | `PedidosScreen` | Monitor de salón y app, con filtros por estado y búsqueda por código, mesa u origen; la insignia **Completado** (reutiliza el estilo de Entregado, contraste AA) reemplaza a Entregado cuando el pedido trae `completadoAt`. | `pedidos:ver`, roles admin/cajero. |
 | `/pedidos/[codigo]` | `PedidoDetalle` | Detalle de un pedido de salón. | `pedidos:ver`, roles admin/cajero. |
 | `/pedidos/app/[codigo]` | `PedidoDetalle` | Detalle web de un pedido de retiro o domicilio de la app. | `pedidos:ver`, roles admin/cajero. |
@@ -150,7 +149,9 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 | `/usuarios` | `UsuariosScreen` | Usuarios y roles, asignación de roles humanos (incluye crear repartidores con celular), cambio de contraseña por el administrador, permisos por usuario. | `usuarios:ver`; operaciones reforzadas por backend. |
 | `/anulaciones` | `AnulacionesScreen` | Solicitudes de anulación, aprobar/rechazar. | `anulaciones:solicitar`/`anulaciones:aprobar`. |
 | `/reportes` | `ReportesScreen` | Reportes y finanzas por rango: KPI y gráfica de **Cobrado** (cobros), panel **Ventas por día** (pedidos completados, con detalle por día vía `/ventas/dias`) y top de productos. | `reportes:ver`. |
-| `/entregas` | `EntregasScreen` | Ubicación, cobertura por radio o zonas dibujadas en el mapa, repartidores, asignaciones, seguimiento y confirmaciones. | `delivery:asignaciones-gestionar` y permisos delivery específicos. |
+| `/entregas` | `EntregasScreen` | **Asignaciones**: pedidos listos para asignar, estados de reparto (filtro de lista por estado) y pendientes de confirmación del cliente. | `delivery:asignaciones-gestionar`. |
+| `/entregas/repartidores` | `RepartidoresScreen` | Repartidores: habilitar o suspender. | `delivery:asignaciones-gestionar`; acciones `delivery:repartidores-gestionar`. |
+| `/entregas/cobertura` | `CoberturaScreen` | Ubicación del restaurante y cobertura a domicilio (apagada, radio o zonas) en un mapa grande con herramientas flotantes y un solo **Guardar**. | `delivery:config-gestionar`. |
 | `/auditoria` | `AuditoriaScreen` | Consulta de auditoría con filtros. | `auditoria:ver`. |
 
 ### 6.2 Rutas operativas de cocina

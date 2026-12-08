@@ -1,4 +1,5 @@
 'use client'
+import FiltroLista from '@/shared/ui/FiltroLista'
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -45,7 +46,6 @@ export default function CajeroPedidosScreen() {
       <div style={{ display: 'grid', gap: 18 }}>
         <CashierPageHeader
           title="Pedidos"
-          subtitle="Consulta pedidos, canales y estados para la atención en caja"
           action={<div style={{ display:'flex', gap:8, flexWrap:'wrap' }}><button className="c-action-primary" onClick={() => router.push('/cajero/pedidos/nuevo')}>+ Nuevo pedido</button><button className="c-action-secondary" onClick={() => pedidosQuery.refetch()}><RefreshCw size={16} /> Actualizar</button></div>}
         />
 
@@ -55,22 +55,13 @@ export default function CajeroPedidosScreen() {
               <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#8A7B6E' }} />
               <input className="c-input" style={{ paddingLeft: 36 }} placeholder="Buscar por código o mesa" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {ESTADOS.map((e) => (
-                <button
-                  key={e}
-                  onClick={() => setFiltro(e)}
-                  style={{
-                    padding: '8px 12px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                    border: filtro === e ? '1px solid #E09A10' : '1px solid #DDCDB9',
-                    background: filtro === e ? '#F5A719' : '#FFF9F0',
-                    color: filtro === e ? '#191715' : '#66584B',
-                  }}
-                >
-                  {e === 'TODOS' ? 'Todos' : ESTADO_PEDIDO[e]?.label ?? e}
-                </button>
-              ))}
-            </div>
+            <FiltroLista
+              valor={filtro}
+              onChange={(v) => setFiltro(v as EstadoPedido | 'TODOS')}
+              etiquetaTodos="Todos los estados"
+              ariaLabel="Filtrar por estado"
+              grupos={[{ titulo: '', opciones: ESTADOS.filter((e) => e !== 'TODOS').map((e) => ({ valor: e, etiqueta: ESTADO_PEDIDO[e]?.label ?? e })) }]}
+            />
           </div>
         </CashierCard>
 

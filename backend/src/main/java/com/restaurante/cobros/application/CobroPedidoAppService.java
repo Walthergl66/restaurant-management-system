@@ -148,12 +148,18 @@ public class CobroPedidoAppService implements EstadoCobroPedido, CobrosPedidoApp
     @Override
     @Transactional(readOnly = true)
     public void validarEntregable(Long pedidoClienteId) {
-        clientes.datosCobroPorId(pedidoClienteId).ifPresent(pedido -> {
-            if ("TRANSFERENCIA".equals(pedido.metodoPago()) && !estaPagado(pedidoClienteId)) {
-                throw new BusinessRuleException(
-                        "La transferencia de este pedido no está verificada en caja: no se puede entregar todavía");
-            }
-        });
+        if (!esEntregable(pedidoClienteId)) {
+            throw new BusinessRuleException(
+                    "La transferencia de este pedido no está verificada en caja: no se puede entregar todavía");
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean esEntregable(Long pedidoClienteId) {
+        return clientes.datosCobroPorId(pedidoClienteId)
+                .map(pedido -> !"TRANSFERENCIA".equals(pedido.metodoPago()) || estaPagado(pedidoClienteId))
+                .orElse(true);
     }
 
     @Override

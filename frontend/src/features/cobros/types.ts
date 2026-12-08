@@ -8,6 +8,8 @@ export interface PedidoPorCobrar {
   metodoPago: 'EFECTIVO' | 'TRANSFERENCIA'
   total: number
   clienteNombre?: string | null
+  creadoAt?: string | null
+  noCobradoAt?: string | null
 }
 
 /** Efectivo cobrado contra entrega y aún sin rendir al cajero. */

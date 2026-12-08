@@ -4,6 +4,7 @@ import com.restaurante.usuarios.PermisoCodigo;
 import com.restaurante.usuarios.application.UsuarioService;
 import com.restaurante.usuarios.web.dto.ActualizarEstadoRequest;
 import com.restaurante.usuarios.web.dto.ActualizarUsuarioRequest;
+import com.restaurante.usuarios.web.dto.CambiarPasswordPropiaRequest;
 import com.restaurante.usuarios.web.dto.CambiarPasswordRequest;
 import com.restaurante.usuarios.web.dto.CrearUsuarioRequest;
 import com.restaurante.usuarios.web.dto.PermisoDto;
@@ -17,6 +18,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -85,6 +87,15 @@ public class UsuarioController {
     public void cambiarPassword(@PathVariable Long id,
                                 @Valid @RequestBody CambiarPasswordRequest request) {
         usuarioService.cambiarPassword(id, request);
+    }
+
+    @PatchMapping("/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Cambia la contraseña de la cuenta autenticada (requiere la actual)")
+    public void cambiarPasswordPropia(Authentication authentication,
+                                      @Valid @RequestBody CambiarPasswordPropiaRequest request) {
+        usuarioService.cambiarPasswordPropia(authentication.getName(),
+                request.passwordActual(), request.nuevaPassword());
     }
 
     @DeleteMapping("/{id}")

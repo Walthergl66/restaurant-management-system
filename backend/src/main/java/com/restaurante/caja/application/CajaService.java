@@ -251,6 +251,13 @@ public class CajaService implements Cajas {
                 .map(this::resumen);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> cajerosEntre(Instant desde, Instant hasta) {
+        return cajaRepository.findAbiertasEntre(desde, hasta).stream()
+                .map(Caja::getAbiertaPor).filter(java.util.Objects::nonNull).distinct().toList();
+    }
+
     public void registrarIngreso(Long cajaId, String concepto, Money monto, String metodo, Long pagoId) {
         registrarIngreso(cajaId, concepto, monto, metodo, pagoId, metodoAfectaEfectivo(metodo));
     }

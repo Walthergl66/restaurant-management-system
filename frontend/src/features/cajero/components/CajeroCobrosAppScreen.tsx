@@ -9,7 +9,7 @@ import CashierCard from '@/features/cajero/ui/CashierCard'
 import CashierPageHeader from '@/features/cajero/ui/CashierPageHeader'
 import { CashierEmptyState, CashierErrorState, CashierLoadingState } from '@/features/cajero/ui/CashierState'
 import { hasPermiso, useAuthStore } from '@/features/auth'
-import { fmt, isNetworkError } from '@/shared/lib/utils'
+import { fmt, isNetworkError, pasoElDia, MENSAJE_PASO_EL_DIA } from '@/shared/lib/utils'
 import { useRecibirRendicion, usePorCobrar, useRendiciones } from '@/features/cobros/hooks'
 import { etiquetaEntrega, interpretarRecepcion, totalDeRendiciones } from '@/features/cobros/rendicion'
 import type { CobroPorRendir, PedidoPorCobrar } from '@/features/cobros/types'
@@ -42,7 +42,6 @@ export default function CajeroCobrosAppScreen() {
       <div style={{ display: 'grid', gap: 18 }}>
         <CashierPageHeader
           title="Cobros app"
-          subtitle="Cobros de pedidos móviles y liquidaciones de repartidores"
           action={<button className="c-action-secondary" onClick={() => { porCobrar.refetch(); rendiciones.refetch() }}><RefreshCw size={16} /> Actualizar</button>}
         />
 
@@ -75,7 +74,7 @@ export default function CajeroCobrosAppScreen() {
                           <td style={{ color: '#66584B' }}>{etiquetaEntrega(p.metodoEntrega)}</td>
                           <td>{p.metodoPago === 'TRANSFERENCIA' ? 'Transferencia' : 'Efectivo'}</td>
                           <td style={{ fontWeight: 800 }}>{fmt(p.total)}</td>
-                          <td><button className="c-action-primary" style={{ minHeight: 36, padding: '6px 12px' }} onClick={() => setCobrando(p)}>Cobrar</button></td>
+                          <td><button className="c-action-primary" style={{ minHeight: 36, padding: '6px 12px' }} disabled={!!p.noCobradoAt || pasoElDia(p.creadoAt)} title={p.noCobradoAt || pasoElDia(p.creadoAt) ? MENSAJE_PASO_EL_DIA : undefined} onClick={() => setCobrando(p)}>Cobrar</button></td>
                         </tr>
                       ))}
                     </tbody>

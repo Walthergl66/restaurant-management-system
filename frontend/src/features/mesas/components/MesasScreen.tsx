@@ -56,7 +56,6 @@ export default function MesasScreen() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <h1 style={{ fontSize: 20, fontWeight: 800 }}>Mesas</h1>
-          <p className="section-hint" style={{ marginTop: 4 }}>Identifica cada mesa por código, capacidad y zona.</p>
         </div>
         <button className="btn-fuchsia" onClick={() => abrirFormulario(null)}><Plus size={15} /> Nueva mesa</button>
       </div>
@@ -78,7 +77,7 @@ export default function MesasScreen() {
         <div className="card" style={{ padding: 32, textAlign: 'center' }}>
           <AlertCircle size={28} color="var(--error)" style={{ margin: '0 auto 10px' }} />
           <p style={{ fontWeight: 700 }}>No se pudo cargar el catálogo</p>
-          <p style={{ color: 'var(--muted)', fontSize: 12, margin: '6px 0 14px' }}>Comprueba la conexión con el backend e inténtalo nuevamente.</p>
+          <p style={{ color: 'var(--muted)', fontSize: 12, margin: '6px 0 14px' }}>Revisa tu conexión e inténtalo de nuevo.</p>
           <button className="btn-ghost" onClick={() => refetch()}><RefreshCw size={14} /> Reintentar</button>
         </div>
       )}

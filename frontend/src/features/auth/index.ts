@@ -1,5 +1,5 @@
 export { useAuthStore, hasPermiso } from './store'
-export { login, logout, me } from './api'
+export { login, logout, me, cambiarPassword } from './api'
 export { puedeUsarWeb, MENSAJE_SOLO_MOVIL, SoloMovilError } from './acceso'
 export type { UsuarioInfo, AuthResponse, UserInfo } from './types'
 export { default as AuthGuard } from './components/AuthGuard'

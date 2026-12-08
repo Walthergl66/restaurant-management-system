@@ -18,5 +18,7 @@ public record PedidoCobroSPI(
         String metodoEntrega,
         String metodoPago,
         BigDecimal total,
-        String clienteNombre) {
+        String clienteNombre,
+        java.time.Instant creadoAt,
+        java.time.Instant noCobradoAt) {
 }

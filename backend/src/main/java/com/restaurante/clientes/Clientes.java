@@ -95,8 +95,6 @@ public interface Clientes {
     /** Cobros: pedidos de la app que se pagan en caja: los de retiro y los de domicilio con transferencia, en
      *  curso (confirmados hasta enviados). Quien llama descarta los que ya tienen cobro. */
     List<PedidoCobroSPI> pedidosPorCobrar();
-    /** Delivery: pedidos a DOMICILIO ya ENVIADOS para entrega, los que un repartidor puede tomar. */
-    List<PedidoDomicilioSPI> pedidosDomicilioEnviados();
 
     /** Delivery (Fase 3): datos de entrega de un pedido por su id interno
      *  (el de {@code comercial.pedidos_clientes}, al que apunta
@@ -142,6 +140,12 @@ public interface Clientes {
     /** Cobros: el pedido ya está cobrado (en caja o contra entrega). Si además está entregado queda completado y
      *  se publica {@link PedidoClienteCompletado}. Idempotente. No cambia el estado del pedido. */
     void marcarCobrado(Long pedidoClienteId);
+
+    /**
+     * Marca como no cobrados los pedidos de la app confirmados antes del límite que siguen sin cobro; ya no podrán
+     * cobrarse. Devuelve los pedidos marcados.
+     */
+    java.util.List<com.restaurante.shared.VentaNoCobrada> marcarNoCobrados(java.time.Instant antesDe);
     /** Delivery: el administrador restablece el PIN (nuevo PIN, intentos en cero). El PIN nuevo no se devuelve. */
     void restablecerPin(Long pedidoClienteId);
 }

@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { DollarSign } from 'lucide-react'
-import { fmt } from '@/shared/lib/utils'
+import { fmt, pasoElDia, MENSAJE_PASO_EL_DIA } from '@/shared/lib/utils'
 import { mesaCode } from '@/shared/lib/mesaCode'
 import { useCuentas, useCerrarCuenta } from '../hooks'
 import type { CuentaResponse } from '../types'
@@ -9,6 +9,7 @@ import CobrarModal from './CobrarModal'
 import ConfirmDialog from '@/shared/ui/ConfirmDialog'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import PageHeader, { TarjetaDato } from '@/shared/ui/PageHeader'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
 
 export default function CuentasScreen() {
@@ -26,20 +27,17 @@ export default function CuentasScreen() {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
-      <h1 style={{ fontSize:20, fontWeight:800 }}>Cuentas de mesa</h1>
+      <PageHeader title="Cuentas de mesa" />
 
       {/* kpis */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))', gap:12 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))', gap:12 }}>
         {[
           { label:'Abiertas',       value: String(abiertas.length),                                            color:'var(--fuchsia)' },
           { label:'Cerradas',       value: String(cerradas.length),                                            color:'var(--muted)'   },
           { label:'Total abierto',  value: fmt(abiertas.reduce((s,c) => s+c.total,0)),                         color:'var(--yellow)'  },
           { label:'Total cerrado',  value: fmt(cerradas.reduce((s,c) => s+c.total,0)),                         color:'var(--success)' },
         ].map(k => (
-          <div key={k.label} className="card">
-            <p style={{ fontSize:11, color:'var(--muted)', marginBottom:4 }}>{k.label}</p>
-            <p style={{ fontSize:20, fontWeight:800, color:k.color }}>{k.value}</p>
-          </div>
+          <TarjetaDato key={k.label} label={k.label} value={k.value} color={k.color === 'var(--yellow)' ? '#805000' : k.color} />
         ))}
       </div>
 
@@ -64,7 +62,7 @@ export default function CuentasScreen() {
                       {c.pedidos?.length ?? 0} pedido(s) desde {c.createdAt ? format(new Date(c.createdAt),'HH:mm',{locale:es}) : '—'}
                     </p>
                     <div style={{ display:'flex', gap:6 }}>
-                      <button className="btn-fuchsia" style={{ flex:1, justifyContent:'center', fontSize:11, padding:'7px 8px' }} onClick={() => setCobrar(c)}>
+                      <button className="btn-fuchsia" style={{ flex:1, justifyContent:'center', fontSize:11, padding:'7px 8px' }} disabled={pasoElDia(c.createdAt)} title={pasoElDia(c.createdAt) ? MENSAJE_PASO_EL_DIA : undefined} onClick={() => setCobrar(c)}>
                         <DollarSign size={12}/> Cobrar
                       </button>
                       <button className="btn-ghost" style={{ flex:1, justifyContent:'center', fontSize:11, padding:'7px 8px' }} onClick={() => setCerrando(c)}>
@@ -87,11 +85,10 @@ export default function CuentasScreen() {
           ? <p style={{ padding:20, fontSize:13, color:'var(--dim)' }}>Sin historial</p>
           : (
             <table className="tbl">
-              <thead><tr>{['ID','Mesa','Atendió','Total','Cerrada el'].map(h => <th key={h}>{h}</th>)}</tr></thead>
+              <thead><tr>{['Mesa','Atendió','Total','Cerrada el'].map(h => <th key={h}>{h}</th>)}</tr></thead>
               <tbody>
                 {cerradas.map(c => (
                   <tr key={c.id}>
-                    <td style={{ color:'var(--muted)' }}>#{c.id}</td>
                     <td style={{ fontWeight:600 }}>Mesa {mesaCode(c.numeroMesa)}</td>
                     <td style={{ fontSize:12, color:'var(--muted)' }}>{c.atendidoPor ?? '—'}</td>
                     <td style={{ color:'var(--yellow)', fontWeight:700 }}>{fmt(c.total)}</td>

@@ -16,7 +16,8 @@ import type { ComandaResponse } from '@/features/comandas/types'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { fmt, isNetworkError } from '@/shared/lib/utils'
-import { mesaCode } from '@/shared/lib/mesaCode'
+import { mesaCode, etiquetaMesa } from '@/shared/lib/mesaCode'
+import { useMesas } from '@/features/mesas'
 import { etiquetaOrigen } from '@/features/comandas/origen'
 import { hasPermiso, useAuthStore } from '@/features/auth'
 import { codigoCorto } from '@/shared/lib/codigoPedido'
@@ -117,7 +118,7 @@ export default function CajeroHistorialScreen() {
   return (
     <CashierShell isFetching={isFetching} isError={isError} isOffline={isOffline} lastUpdatedAt={lastUpdatedAt}>
       <div style={{ display: 'grid', gap: 18 }}>
-        <CashierPageHeader title="Historial de operaciones" subtitle="Consulta registros y operaciones anteriores del restaurante" action={<button className="c-action-secondary" onClick={refetch}><RefreshCw size={16} /> Actualizar</button>} />
+        <CashierPageHeader title="Historial de operaciones" action={<button className="c-action-secondary" onClick={refetch}><RefreshCw size={16} /> Actualizar</button>} />
 
         <CashierCard style={{ padding: 16 }}>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -156,12 +157,13 @@ export default function CajeroHistorialScreen() {
 }
 
 function PedidosTab({ q, rows }: { q: { isLoading: boolean; isError: boolean; refetch: () => void }; rows: Array<{ codigo: string; createdAt?: string; mesaId?: number | null; estado: string; total: number }> }) {
+  const { data: mesas = [] } = useMesas()
   if (q.isLoading) return <CashierLoadingState label="Cargando pedidos..." />
   if (q.isError) return <CashierErrorState title="No pudimos cargar el historial de pedidos" message="Intenta actualizar nuevamente." onRetry={() => q.refetch()} retryLabel="Volver a intentar" />
   if (rows.length === 0) return <CashierEmptyState title="No hay pedidos en el período seleccionado" description="Ajusta los filtros para consultar otro período." />
   return (
     <div className="table-scroll"><table className="c-table"><thead><tr><th>Código</th><th>Fecha</th><th>Mesa</th><th>Estado</th><th>Total</th></tr></thead><tbody>
-      {rows.map((p) => <tr key={p.codigo}><td style={{ fontWeight: 800, color: '#B0064F' }}>#{codigoCorto(p.codigo)}</td><td style={{ color: '#66584B' }}>{p.createdAt ? format(new Date(p.createdAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td><td>{p.mesaId ?? '—'}</td><td>{p.estado}</td><td style={{ fontWeight: 800 }}>{fmt(p.total)}</td></tr>)}
+      {rows.map((p) => <tr key={p.codigo}><td style={{ fontWeight: 800, color: '#B0064F' }}>#{codigoCorto(p.codigo)}</td><td style={{ color: '#66584B' }}>{p.createdAt ? format(new Date(p.createdAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td><td>{p.mesaId != null ? etiquetaMesa(p.mesaId, mesas) : '—'}</td><td>{p.estado}</td><td style={{ fontWeight: 800 }}>{fmt(p.total)}</td></tr>)}
     </tbody></table></div>
   )
 }
@@ -192,8 +194,8 @@ function CuentasTab({ q, rows }: { q: { isLoading: boolean; isError: boolean; re
   if (q.isError) return <CashierErrorState title="No pudimos cargar el historial de cuentas" message="Intenta actualizar nuevamente." onRetry={() => q.refetch()} retryLabel="Volver a intentar" />
   if (rows.length === 0) return <CashierEmptyState title="No hay cuentas en el período seleccionado" description="Ajusta los filtros para consultar otro período." />
   return (
-    <div className="table-scroll"><table className="c-table"><thead><tr><th>Cuenta</th><th>Mesa</th><th>Estado</th><th>Total</th><th>Apertura</th><th>Cierre/Actualización</th></tr></thead><tbody>
-      {rows.map((c) => <tr key={c.id}><td style={{ fontWeight: 700 }}>#{c.id}</td><td>Mesa {mesaCode(c.numeroMesa)}</td><td>{c.estado}</td><td style={{ fontWeight: 800 }}>{fmt(c.total)}</td><td style={{ color: '#66584B', fontSize: 13 }}>{c.createdAt ? format(new Date(c.createdAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td><td style={{ color: '#66584B', fontSize: 13 }}>{c.updatedAt ? format(new Date(c.updatedAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td></tr>)}
+    <div className="table-scroll"><table className="c-table"><thead><tr><th>Mesa</th><th>Estado</th><th>Total</th><th>Apertura</th><th>Cierre/Actualización</th></tr></thead><tbody>
+      {rows.map((c) => <tr key={c.id}><td>Mesa {mesaCode(c.numeroMesa)}</td><td>{c.estado}</td><td style={{ fontWeight: 800 }}>{fmt(c.total)}</td><td style={{ color: '#66584B', fontSize: 13 }}>{c.createdAt ? format(new Date(c.createdAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td><td style={{ color: '#66584B', fontSize: 13 }}>{c.updatedAt ? format(new Date(c.updatedAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</td></tr>)}
     </tbody></table></div>
   )
 }

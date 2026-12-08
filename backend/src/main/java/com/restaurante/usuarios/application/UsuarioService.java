@@ -264,8 +264,35 @@ public class UsuarioService implements Usuarios {
     public void cambiarPassword(Long id, CambiarPasswordRequest request) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Usuario no encontrado"));
+        if (RolCodigo.CLIENTE.equals(usuario.getRol().getCodigo())) {
+            throw new BusinessRuleException(
+                    "La contraseña de un cliente no se cambia desde el panel: el cliente puede recuperarla por correo");
+        }
         usuario.cambiarPasswordHash(passwordEncoder.encode(request.nuevaPassword()));
         invalidarSesiones(usuario);
+    }
+
+    /**
+     * Cambio de la contraseña de la propia cuenta (cualquier rol). Exige la
+     * contraseña actual y revoca todas las sesiones, incluida la que hace la
+     * petición: el cliente debe iniciar sesión de nuevo.
+     */
+    public void cambiarPasswordPropia(String username, String passwordActual, String nuevaPassword) {
+        Usuario usuario = usuarioRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario no encontrado"));
+        if (!passwordEncoder.matches(passwordActual, usuario.getPasswordHash())) {
+            throw new BusinessRuleException("La contraseña actual no es correcta");
+        }
+        if (passwordEncoder.matches(nuevaPassword, usuario.getPasswordHash())) {
+            throw new BusinessRuleException("La nueva contraseña debe ser distinta de la actual");
+        }
+        usuario.cambiarPasswordHash(passwordEncoder.encode(nuevaPassword));
+        invalidarSesiones(usuario);
+        try {
+            auditoriaService.registrar(username, "PASSWORD_CAMBIADA", "USUARIO",
+                    username, "{\"accion\":\"CAMBIO_PROPIO\"}", "USUARIOS");
+        } catch (Exception ignored) {
+        }
     }
 
     /**

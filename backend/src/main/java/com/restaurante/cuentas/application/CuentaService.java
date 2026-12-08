@@ -135,6 +135,16 @@ public class CuentaService implements Cuentas {
         pedidos.marcarCobradosDeCuenta(cuentaId);
     }
 
+    @Override
+    public void cerrarSinCobro(Long cuentaId) {
+        cuentaRepository.findById(cuentaId).ifPresent(cuenta -> {
+            if (cuenta.getEstado() == EstadoCuenta.ABIERTA) {
+                cuenta.cerrar();
+                mesas.liberar(cuenta.getMesaId());
+            }
+        });
+    }
+
     private Cuenta cerrarValidando(Long id) {
         Cuenta cuenta = cargar(id);
         boolean hayBorradores = pedidos.pedidosDeCuenta(cuenta.getId()).stream()

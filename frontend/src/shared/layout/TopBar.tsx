@@ -1,10 +1,11 @@
 'use client'
-import type { Ref } from 'react'
+import { useEffect, useRef, useState, type Ref } from 'react'
 import { ChevronDown, LogOut, Menu, Settings, UserRound, X } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/features/auth'
 import toast from 'react-hot-toast'
+import PerfilModal from './PerfilModal'
 import type { SidebarMode } from './useSidebarMode'
 
 type TopBarProps = {
@@ -19,6 +20,18 @@ type TopBarProps = {
 export default function TopBar({ headerHidden, sidebarMode, mobileMenuOpen, topbarRef, onSidebarModeChange, onToggleMobileMenu }: TopBarProps) {
   const { user, logout } = useAuthStore()
   const router = useRouter()
+  const [perfilAbierto, setPerfilAbierto] = useState(false)
+  const menuRef = useRef<HTMLDetailsElement>(null)
+
+  // El menú de cuenta se cierra al hacer clic o tocar fuera de él.
+  useEffect(() => {
+    function cerrarSiFuera(event: PointerEvent) {
+      const menu = menuRef.current
+      if (menu?.open && !menu.contains(event.target as Node)) menu.open = false
+    }
+    document.addEventListener('pointerdown', cerrarSiFuera)
+    return () => document.removeEventListener('pointerdown', cerrarSiFuera)
+  }, [])
   const name = user?.nombre || user?.username || 'Equipo'
 
   async function handleLogout() {
@@ -46,7 +59,7 @@ export default function TopBar({ headerHidden, sidebarMode, mobileMenuOpen, topb
         <div className="topbar-greeting">
           <div className="topbar-dashboard-title"><h1>Estación Burger</h1></div>
         </div>
-        <details className="account-menu" onKeyDown={(event) => {
+        <details className="account-menu" ref={menuRef} onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.currentTarget.open = false
             event.currentTarget.querySelector('summary')?.focus()
@@ -58,11 +71,10 @@ export default function TopBar({ headerHidden, sidebarMode, mobileMenuOpen, topb
             <ChevronDown size={16} aria-hidden="true" />
           </summary>
           <div className="account-panel">
-            <div className="account-panel-heading"><strong>{name}</strong><span>{user?.username}</span></div>
-            <details className="account-section">
-              <summary><UserRound size={17} aria-hidden="true" /> Mi perfil</summary>
-              <div className="account-section-content"><span>Nombre: {name}</span><span>Usuario: {user?.username}</span><span>Rol: {user?.rol}</span></div>
-            </details>
+            <button type="button" className="account-profile" onClick={(event) => {
+              event.currentTarget.closest('details')?.removeAttribute('open')
+              setPerfilAbierto(true)
+            }}><UserRound size={17} aria-hidden="true" /> Mi perfil</button>
             <details className="account-section">
               <summary><Settings size={17} aria-hidden="true" /> Configuración</summary>
               <fieldset className="account-section-content account-preference">
@@ -81,6 +93,7 @@ export default function TopBar({ headerHidden, sidebarMode, mobileMenuOpen, topb
           </div>
         </details>
       </div>
+      {perfilAbierto && <PerfilModal onClose={() => setPerfilAbierto(false)} />}
     </header>
   )
 }

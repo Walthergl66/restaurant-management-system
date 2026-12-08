@@ -18,6 +18,9 @@ public interface CobrosPedidoApp {
      */
     void validarEntregable(Long pedidoClienteId);
 
+    /** Igual que {@link #validarEntregable(Long)} pero sin lanzar: {@code true} si el pedido se puede entregar ya. */
+    boolean esEntregable(Long pedidoClienteId);
+
     /** Efectivo que el repartidor debe cobrar al entregar el pedido, o vacío si no hay cobro en la puerta. */
     Optional<BigDecimal> montoContraEntrega(Long pedidoClienteId);
 

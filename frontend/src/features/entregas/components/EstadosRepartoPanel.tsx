@@ -5,6 +5,7 @@ import { useAsignaciones, useReasignar, useRepartidoresHabilitados, useRestablec
 import type { EstadoAsignacion } from '../types'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import FiltroLista from '@/shared/ui/FiltroLista'
 import { codigoCorto } from '@/shared/lib/codigoPedido'
 
 const CFG: Record<EstadoAsignacion, { label: string; badge: string }> = {
@@ -57,23 +58,15 @@ export default function EstadosRepartoPanel() {
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <h2 className="section-title">Estados de reparto</h2>
-
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-        {FILTROS.map(e => (
-          <button
-            key={e}
-            onClick={() => setFiltro(e)}
-            style={{
-              padding: '8px 14px', borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: 'none',
-              background: filtro === e ? 'var(--yellow)' : 'var(--surface)',
-              color: filtro === e ? '#000' : 'var(--muted)',
-              outline: filtro !== e ? '1px solid var(--border)' : 'none',
-            }}
-          >
-            {e === 'TODOS' ? 'Todas' : CFG[e].label}
-          </button>
-        ))}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <h2 className="section-title">Estados de reparto</h2>
+        <FiltroLista
+          valor={filtro}
+          onChange={v => setFiltro(v as EstadoAsignacion | 'TODOS')}
+          etiquetaTodos="Todas las asignaciones"
+          ariaLabel="Filtrar por estado de reparto"
+          grupos={[{ titulo: '', opciones: FILTROS.filter(e => e !== 'TODOS').map(e => ({ valor: e, etiqueta: CFG[e as EstadoAsignacion].label })) }]}
+        />
       </div>
 
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -143,17 +136,13 @@ export default function EstadosRepartoPanel() {
                         )}
                         {editando && (
                           <div className="inline-control" style={{ flexWrap: 'wrap' }}>
-                            <select
-                              className="input"
-                              style={{ maxWidth: 180 }}
-                              value={destino}
-                              onChange={e => setDestino(e.target.value === '' ? '' : Number(e.target.value))}
-                            >
-                              <option value="">Repartidor…</option>
-                              {habilitados.map(r => (
-                                <option key={r.id} value={r.id}>#{r.id} (usuario {r.usuarioId})</option>
-                              ))}
-                            </select>
+                            <FiltroLista
+                              valor={destino === '' ? 'TODOS' : String(destino)}
+                              onChange={v => setDestino(v === 'TODOS' ? '' : Number(v))}
+                              etiquetaTodos="Elegir repartidor"
+                              ariaLabel="Nuevo repartidor"
+                              grupos={[{ titulo: 'Repartidores habilitados', opciones: habilitados.map(r => ({ valor: String(r.id), etiqueta: `#${r.id} (usuario ${r.usuarioId})` })) }]}
+                            />
                             <button
                               className="btn-fuchsia"
                               onClick={() => confirmarReasignar(a.pedidoClienteId)}

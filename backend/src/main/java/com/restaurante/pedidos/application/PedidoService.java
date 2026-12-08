@@ -271,6 +271,19 @@ public class PedidoService implements Pedidos {
     }
 
     @Override
+    public List<com.restaurante.shared.VentaNoCobrada> marcarNoCobrados(Instant antesDe) {
+        Instant ahora = Instant.now();
+        List<com.restaurante.shared.VentaNoCobrada> marcados = new java.util.ArrayList<>();
+        for (Pedido pedido : pedidoRepository.findSinCobrarCreadosAntesDe(antesDe)) {
+            if (pedido.marcarNoCobrado(ahora)) {
+                marcados.add(new com.restaurante.shared.VentaNoCobrada("MESA", pedido.getCodigo(),
+                        pedido.totalLineas().getAmount(), pedido.getCreatedAt(), pedido.getCuentaId()));
+            }
+        }
+        return marcados;
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public boolean estaCobrado(String pedidoCodigo) {
         return pedidoRepository.findByCodigo(pedidoCodigo).map(Pedido::isCobrado).orElse(false);

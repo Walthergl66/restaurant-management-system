@@ -10,7 +10,7 @@ import EncabezadoRepartidor from './EncabezadoRepartidor';
 import { codigoCorto } from '@/shared/codigoPedido';
 
 /**
- * Pestaña "Disponibles": los domicilios que cocina o el mesero enviaron para entrega y aún no tienen repartidor.
+ * Pestaña "Disponibles": los domicilios listos (o ya enviados) que aún no tienen repartidor; entran apenas cocina los marca listos.
  * Antes de tomar un pedido solo se ve el primer nombre y la dirección; el teléfono y el resto de los datos
  * aparecen en "Mis entregas" una vez tomado. Hay un tope de pedidos sin entregar por repartidor (lo decide el
  * backend, que responde con el motivo).

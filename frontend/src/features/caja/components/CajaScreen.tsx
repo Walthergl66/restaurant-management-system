@@ -1,4 +1,5 @@
 'use client'
+import { TarjetaDato } from '@/shared/ui/PageHeader'
 import { useState } from 'react'
 import { Unlock, Lock, Plus, TrendingUp, TrendingDown } from 'lucide-react'
 import { fmt } from '@/shared/lib/utils'
@@ -46,17 +47,14 @@ export default function CajaScreen() {
         ? <p style={{ color:'var(--dim)', padding:16 }}>Cargando…</p>
         : caja
           ? (
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(180px,1fr))', gap:12 }}>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))', gap:12 }}>
               {[
                 { label:'Apertura inicial', value: fmt(caja.aperturaInicial), color:'var(--yellow)' },
                 { label:'Esperado cierre',  value: fmt(caja.cierreEsperado), color:'var(--success)' },
                 { label:'Estado',           value: caja.estado,              color:'var(--success)' },
                 { label:'Abierta por',      value: caja.abiertaPor ?? '—',   color:'var(--muted)' },
               ].map(k => (
-                <div key={k.label} className="card">
-                  <p style={{ fontSize:11, color:'var(--muted)', marginBottom:6 }}>{k.label}</p>
-                  <p style={{ fontSize:18, fontWeight:800, color:k.color }}>{k.value}</p>
-                </div>
+                <TarjetaDato key={k.label} label={k.label} value={k.value} color={k.color === 'var(--yellow)' ? '#805000' : k.color} />
               ))}
             </div>
           )

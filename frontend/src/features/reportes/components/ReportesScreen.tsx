@@ -1,4 +1,5 @@
 'use client'
+import { TarjetaDato } from '@/shared/ui/PageHeader'
 import { useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, Legend } from 'recharts'
 import { fmt } from '@/shared/lib/utils'
@@ -66,7 +67,6 @@ export default function ReportesScreen() {
               <div className="card" style={{ padding:0, overflow:'hidden' }}>
                 <div style={{ padding:'14px 20px', borderBottom:'1px solid var(--border)' }}>
                   <h2 style={{ fontWeight:700, fontSize:15 }}>Ventas por día</h2>
-                  <p className="section-hint">Pedidos completados (cobrados y entregados). Selecciona un día para ver sus pedidos.</p>
                 </div>
                 {ventasDias.length === 0
                   ? <p style={{ padding:20, fontSize:13, color:'var(--dim)' }}>Sin ventas en el período</p>
@@ -124,17 +124,14 @@ export default function ReportesScreen() {
 
       <QueryBoundary queries={[ventasQuery]} label="las ventas del período">
             {/* kpis */}
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(170px,1fr))', gap:12 }}>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))', gap:12 }}>
               {[
                 { label:'Cobrado',   value: fmt(rep?.total),                 color:'var(--yellow)'  },
                 { label:'Total pedidos',  value: String(rep?.numeroVentas??0),     color:'var(--fuchsia)' },
                 { label:'Ticket promedio',value: fmt(ticketPromedio),              color:'var(--yellow)'  },
                 { label:'Resultado neto', value: finanzasDisponibles ? fmt(fin?.resultado) : '—', color:finanzasDisponibles ? (fin?.resultado??0)>=0?'var(--success)':'var(--error)' : 'var(--muted)' },
               ].map(k => (
-                <div key={k.label} className="card">
-                  <p style={{ fontSize:11, color:'var(--muted)', marginBottom:4 }}>{k.label}</p>
-                  <p style={{ fontSize:22, fontWeight:900, color:k.color }}>{k.value}</p>
-                </div>
+                <TarjetaDato key={k.label} label={k.label} value={k.value} color={k.color === 'var(--yellow)' ? '#805000' : k.color} />
               ))}
             </div>
 

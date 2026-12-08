@@ -8,7 +8,7 @@ import { CashierShell } from '@/features/cajero'
 import CashierCard from '@/features/cajero/ui/CashierCard'
 import CashierPageHeader from '@/features/cajero/ui/CashierPageHeader'
 import { CashierEmptyState, CashierErrorState, CashierLoadingState } from '@/features/cajero/ui/CashierState'
-import { fmt, isNetworkError } from '@/shared/lib/utils'
+import { fmt, isNetworkError, pasoElDia, MENSAJE_PASO_EL_DIA } from '@/shared/lib/utils'
 import { mesaCode } from '@/shared/lib/mesaCode'
 import { useCuentas, useCerrarCuenta } from '@/features/cuentas/hooks'
 import type { CuentaResponse } from '@/features/cuentas/types'
@@ -35,7 +35,7 @@ export default function CajeroCuentasScreen() {
   return (
     <CashierShell isFetching={cuentasQuery.isFetching} isError={cuentasQuery.isError} isOffline={isNetworkError(cuentasQuery.error)} lastUpdatedAt={cuentasQuery.dataUpdatedAt || undefined}>
       <div style={{ display: 'grid', gap: 18 }}>
-        <CashierPageHeader title="Cuentas y cobros" subtitle="Gestiona cuentas pendientes, cobros y cierre de mesa" />
+        <CashierPageHeader title="Cuentas y cobros" />
         <CashierCard style={{ padding: 14 }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <span style={{ fontSize: 13, color: '#66584B', fontWeight: 700 }}>Per?odo:</span>
@@ -71,7 +71,7 @@ export default function CajeroCuentasScreen() {
                   <div style={{ fontSize: 12, color: '#66584B' }}>{c.pedidos?.length ?? 0} pedido(s) · {c.createdAt ? format(new Date(c.createdAt), 'HH:mm', { locale: es }) : '—'}</div>
                   {c.atendidoPor && <div style={{ fontSize: 12, color: '#66584B' }}>Atendió: {c.atendidoPor}</div>}
                   <div style={{ display: 'flex', gap: 8 }}>
-                    <button className="c-action-primary" style={{ flex: 1, justifyContent: 'center', minHeight: 40 }} onClick={() => setCobrar(c)}><DollarSign size={15} /> Cobrar</button>
+                    <button className="c-action-primary" style={{ flex: 1, justifyContent: 'center', minHeight: 40 }} disabled={pasoElDia(c.createdAt)} title={pasoElDia(c.createdAt) ? MENSAJE_PASO_EL_DIA : undefined} onClick={() => setCobrar(c)}><DollarSign size={15} /> Cobrar</button>
                     <button className="c-action-secondary" style={{ flex: 1, justifyContent: 'center', minHeight: 40 }} onClick={() => setCerrando(c)}>Cerrar</button>
                   </div>
                 </div>

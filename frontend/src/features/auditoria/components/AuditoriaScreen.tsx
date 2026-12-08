@@ -4,6 +4,7 @@ import { Search } from 'lucide-react'
 import { useAuditoria } from '../hooks'
 import { format, subDays } from 'date-fns'
 import { es } from 'date-fns/locale'
+import FiltroLista from '@/shared/ui/FiltroLista'
 import QueryBoundary from '@/shared/ui/QueryBoundary'
 
 const TIPO_COLOR: Record<string, string> = {
@@ -18,15 +19,17 @@ export default function AuditoriaScreen() {
   const [entidad, setEntidad] = useState('')
   const [search,  setSearch]  = useState('')
 
-  const auditoriaQuery = useAuditoria({ desde, hasta, entidad: entidad || undefined })
+  const auditoriaQuery = useAuditoria({ desde, hasta })
   const { data: eventos = [], isLoading } = auditoriaQuery
 
+  const entidades = [...new Set(eventos.map(e => e.entidad).filter(Boolean))].sort()
   const filtered = eventos.filter(e =>
+    (!entidad || e.entidad === entidad) && (
     !search ||
     e.usuario?.toLowerCase().includes(search.toLowerCase()) ||
     e.tipo?.toLowerCase().includes(search.toLowerCase()) ||
     e.entidad?.toLowerCase().includes(search.toLowerCase())
-  )
+  ))
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -47,17 +50,10 @@ export default function AuditoriaScreen() {
         <input type="date" value={desde} onChange={e => setDesde(e.target.value)} className="input" style={{ width: 148, fontSize: 13 }} />
         <span className="section-hint" style={{ alignSelf: 'center' }}>a</span>
         <input type="date" value={hasta} onChange={e => setHasta(e.target.value)} className="input" style={{ width: 148, fontSize: 13 }} />
-        <input placeholder="Filtrar entidad…" value={entidad} onChange={e => setEntidad(e.target.value)} className="input" style={{ width: 160, fontSize: 13 }} />
+        <FiltroLista valor={entidad || 'TODOS'} onChange={v => setEntidad(v === 'TODOS' ? '' : v)} etiquetaTodos="Todas las entidades" ariaLabel="Filtrar por entidad" grupos={[{ titulo: '', opciones: entidades.map(e => ({ valor: e, etiqueta: e })) }]} />
       </div>
 
-      {/* stat */}
       <QueryBoundary queries={[auditoriaQuery]} label="los eventos de auditoría">
-      <div style={{ display: 'flex', gap: 8 }}>
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '6px 14px', fontSize: 13 }}>
-          <span style={{ color: 'var(--muted)' }}>Total eventos: </span>
-          <strong style={{ color: 'var(--yellow)' }}>{filtered.length}</strong>
-        </div>
-      </div>
 
       {/* tabla */}
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>

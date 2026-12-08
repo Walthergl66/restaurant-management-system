@@ -12,6 +12,7 @@ import ConfirmDialog from './ConfirmDialog'
 import ProductoModal from './ProductoModal'
 import { useReordenCategorias } from '../hooks/useReordenCategorias'
 import AsaCategoria from './AsaCategoria'
+import FiltroLista from '@/shared/ui/FiltroLista'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
 
 type Tab = 'productos' | 'categorias' | 'areas' | 'extras'
@@ -24,7 +25,7 @@ export default function ProductosScreen() {
   const canManage = hasPermiso(user, 'catalogo:gestionar')
   const searchBox = <div className="search-box"><Search size={16}/><input placeholder={`Buscar ${tab}…`} aria-label={`Buscar ${tab}`} value={search} onChange={e => setSearch(e.target.value)}/></div>
   return <div className="page-stack">
-    <div className="page-header"><div><h1>Administración del catálogo</h1><p>Gestiona el menú que se publica en la aplicación móvil.</p></div></div>
+    <div className="page-header"><div><h1>Administración del catálogo</h1></div></div>
     <div className="catalog-tabs" role="tablist">{([
       ['productos', 'Productos'], ['categorias', 'Categorías'], ['areas', 'Áreas de preparación'], ['extras', 'Extras'],
     ] as [Tab, string][]).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => { setTab(id); setSearch('') }}>{label}</button>)}</div>
@@ -45,7 +46,7 @@ function ProductsPanel({ search, searchBox, canManage }: { search: string; searc
   const queries = [productosQuery, categoriasQuery, areasQuery, extrasQuery]
   if (hasQueryIssue(queries)) return <QueryBoundary queries={queries} label="el catálogo" />
   return <>
-    <div className="filter-row">{searchBox}<select className="input filter-select" value={category} onChange={e => setCategory(e.target.value === 'TODOS' ? 'TODOS' : Number(e.target.value))}><option value="TODOS">Todas las categorías</option>{categorias.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select><select className="input filter-select" value={status} onChange={e => setStatus(e.target.value as typeof status)}><option value="TODOS">Todos los estados</option><option value="ACTIVOS">Activos</option><option value="INACTIVOS">Inactivos</option></select>{canManage && <button className="btn-fuchsia toolbar-action" onClick={() => setEditing(null)} disabled={!categorias.some(c => c.activo) || !areas.some(a => a.activo)}><Plus size={15}/>Nuevo producto</button>}</div>
+    <div className="filter-row">{searchBox}<FiltroLista valor={String(category)} onChange={v => setCategory(v === 'TODOS' ? 'TODOS' : Number(v))} etiquetaTodos="Todas las categorías" ariaLabel="Filtrar por categoría" grupos={[{ titulo: '', opciones: categorias.map(c => ({ valor: String(c.id), etiqueta: c.nombre })) }]}/><FiltroLista valor={status} onChange={v => setStatus(v as typeof status)} etiquetaTodos="Todos los estados" ariaLabel="Filtrar por estado" grupos={[{ titulo: '', opciones: [{ valor: 'ACTIVOS', etiqueta: 'Activos' }, { valor: 'INACTIVOS', etiqueta: 'Inactivos' }] }]}/>{canManage && <button className="btn-fuchsia toolbar-action" onClick={() => setEditing(null)} disabled={!categorias.some(c => c.activo) || !areas.some(a => a.activo)}><Plus size={15}/>Nuevo producto</button>}</div>
     {!categorias.some(c => c.activo) || !areas.some(a => a.activo) ? <div className="notice-warning">Antes de crear productos necesitas al menos una categoría y un área de preparación activas.</div> : null}
     {!filtered.length ? <StateCard text="No hay productos que coincidan con los filtros."/> : <div className="product-admin-grid">{filtered.map(p => <article key={p.id} className={`product-admin-card${p.activo ? '' : ' inactive'}`}>
       <div className="product-admin-image">{p.imagenUrl ? <img // eslint-disable-line @next/next/no-img-element -- URL externa dinámica del gestor de archivos
@@ -69,7 +70,7 @@ function CatalogPanel({ kind, search, searchBox, canManage }: { kind: 'categoria
   const label = kind === 'categoria' ? 'categoría' : kind === 'area' ? 'área' : 'extra'
   if (hasQueryIssue([query])) return <QueryBoundary queries={[query]} label="los datos del catálogo" />
   return <>
-    <div className="panel-heading"><div className="panel-count"><strong>{filtered.length}</strong><span> registros</span></div>{searchBox}{canManage && <button className="btn-fuchsia" onClick={() => setEditing(null)}><Plus size={15}/>Nuevo {label}</button>}</div>
+    <div className="filter-row">{searchBox}{canManage && <button className="btn-fuchsia toolbar-action" onClick={() => setEditing(null)}><Plus size={15}/>Nuevo {label}</button>}</div>
     {!filtered.length ? <StateCard text={`No hay ${label}s para mostrar.`}/> : <div className="card table-card"><div className="table-scroll"><table className="tbl"><thead><tr>{kind === 'categoria' && canManage && <th aria-label="Reordenar"/>}<th>Nombre</th><th>Descripción</th>{kind === 'extra' && <th>Precio</th>}<th>Estado</th>{canManage && <th>Acciones</th>}</tr></thead><tbody ref={kind === 'categoria' ? orden.lista : undefined}>{filtered.map(item => <tr key={item.id} data-categoria-id={kind === 'categoria' ? item.id : undefined} className={kind === 'categoria' && orden.arrastrando === item.id ? 'category-table-dragging' : undefined}>{kind === 'categoria' && canManage && <td className="category-handle-cell"><AsaCategoria {...orden.getAsaProps(item as Categoria)}/></td>}<td className="strong-cell">{item.nombre}</td><td>{item.descripcion || '—'}</td>{kind === 'extra' && <td>${Number((item as Extra).precio).toFixed(2)}</td>}<td><span className={`status-pill ${item.activo ? 'active' : 'inactive'}`}>{item.activo ? 'Activo' : 'Inactivo'}</span></td>{canManage && <td><div className="row-actions"><button className="icon-button" onClick={() => setEditing(item)} aria-label={`Editar ${item.nombre}`}><Pencil size={14}/></button><button className={item.activo ? 'btn-ghost danger-text' : 'btn-yellow'} onClick={() => setConfirming(item)} disabled={habilitacion.isPending} aria-label={`${item.activo ? 'Desactivar' : 'Activar'} ${item.nombre}`}><Power size={14}/>{item.activo ? 'Desactivar' : 'Activar'}</button></div></td>}</tr>)}</tbody></table></div></div>}
     {kind === 'categoria' && <>
       <span id={orden.instruccionesId} className="category-order-announcement">Arrastra el asa arriba o abajo. Con teclado usa las flechas. Escape cancela el arrastre.</span>

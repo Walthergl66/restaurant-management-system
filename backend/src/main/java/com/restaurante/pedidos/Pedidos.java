@@ -76,6 +76,12 @@ public interface Pedidos {
     void marcarCobradosDeCuenta(Long cuentaId);
 
     /**
+     * Marca como no cobrados los pedidos confirmados creados antes del límite que siguen sin cobrar; ya no podrán
+     * cobrarse. Devuelve los pedidos marcados.
+     */
+    java.util.List<com.restaurante.shared.VentaNoCobrada> marcarNoCobrados(Instant antesDe);
+
+    /**
      * True si el pedido ya fue cobrado (su cuenta se cobró).
      */
     boolean estaCobrado(String pedidoCodigo);
