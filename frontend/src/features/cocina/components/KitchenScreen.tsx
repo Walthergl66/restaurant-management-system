@@ -6,6 +6,7 @@ import { useAreas } from '@/features/catalogo'
 import { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista, useReimprimir } from '@/features/comandas'
 import type { ComandaResponse } from '@/features/comandas/types'
 import FiltroLista from '@/shared/ui/FiltroLista'
+import PageHeader from '@/shared/ui/PageHeader'
 import KitchenShell from './KitchenShell'
 import { ordenarFifo, tieneTimestampVerificable } from '../lib/fifo'
 import { detalleOrigen, metaTipoPedido, tipoPedidoCocina, type TipoPedidoCocina } from '../lib/orderType'
@@ -85,7 +86,7 @@ export default function KitchenScreen() {
     <KitchenShell lastUpdatedAt={comandasQuery.dataUpdatedAt} isFetching={comandasQuery.isFetching} isError={comandasQuery.isError}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <section style={{ display: 'flex', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <h1 style={{ fontSize: 22, fontWeight: 800 }}>Comandas</h1>
+          <PageHeader title="Comandas" />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <BadgeInfo label="Orden FIFO" value="Más antiguas primero" tone="var(--yellow)" />
             <BadgeInfo label="Activas" value={String(activasCount)} tone="var(--text)" />
@@ -318,5 +319,5 @@ function chip(color: string, bg: string): React.CSSProperties {
 
 const timerPill: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 999,
-  background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--muted)', fontWeight: 700,
+  background: 'var(--surface-3)', border: '1px solid var(--border)', color: 'var(--muted)', fontWeight: 700,
 }

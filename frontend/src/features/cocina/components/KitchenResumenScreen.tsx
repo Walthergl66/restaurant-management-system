@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { AlertTriangle, ArrowRight, Bike, CheckCircle2, ChefHat, Clock3, CookingPot, PackageCheck, Printer, ShoppingBag, UtensilsCrossed } from 'lucide-react'
 import { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista, useReimprimir } from '@/features/comandas'
 import type { ComandaResponse } from '@/features/comandas/types'
+import PageHeader from '@/shared/ui/PageHeader'
 import KitchenShell from './KitchenShell'
 import { ordenarFifo, tieneTimestampVerificable } from '../lib/fifo'
 import { detalleOrigen, metaTipoPedido, tipoPedidoCocina } from '../lib/orderType'
@@ -38,7 +39,7 @@ export default function KitchenResumenScreen() {
   return (
     <KitchenShell lastUpdatedAt={comandasQuery.dataUpdatedAt} isFetching={comandasQuery.isFetching} isError={comandasQuery.isError}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800 }}>Resumen de cocina</h1>
+        <PageHeader title="Resumen de cocina" />
 
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)', gap: 16 }}>
           <section style={panelStyle}>
@@ -155,7 +156,7 @@ function ResumenRow({ comanda, now, pending, canReprint, reprinting, onPreparar,
           <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--muted)', background: 'var(--surface-3)', padding: '3px 8px', borderRadius: 999 }}>{comanda.estado.replace('_', ' ')}</span>
           {!tieneTimestampVerificable(comanda) && <span style={{ fontSize: 11, color: 'var(--yellow)' }}>Posición FIFO no verificable</span>}
         </div>
-        <div style={{ marginTop: 5, fontSize: 13, color: '#d4d4d4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div style={{ marginTop: 5, fontSize: 13, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {comanda.lineas.map((l) => `${l.cantidad}x ${l.nombreProducto}`).join(' · ')}
         </div>
       </div>
@@ -194,7 +195,7 @@ function PizarraStat({ icon, label, value, tone }: { icon: React.ReactNode; labe
 function CanalRow({ icon, label, value, color }: { icon: React.ReactNode; label: string; value: number; color: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '12px 14px', borderRadius: 14, background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#d4d4d4', fontSize: 14 }}><span style={{ color }}>{icon}</span>{label}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text)', fontSize: 14 }}><span style={{ color }}>{icon}</span>{label}</div>
       <strong style={{ fontSize: 20, color: 'var(--text)' }}>{value}</strong>
     </div>
   )
