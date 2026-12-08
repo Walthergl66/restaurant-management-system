@@ -264,6 +264,10 @@ public class UsuarioService implements Usuarios {
     public void cambiarPassword(Long id, CambiarPasswordRequest request) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Usuario no encontrado"));
+        if (RolCodigo.CLIENTE.equals(usuario.getRol().getCodigo())) {
+            throw new BusinessRuleException(
+                    "La contraseña de un cliente no se cambia desde el panel: el cliente puede recuperarla por correo");
+        }
         usuario.cambiarPasswordHash(passwordEncoder.encode(request.nuevaPassword()));
         invalidarSesiones(usuario);
     }
