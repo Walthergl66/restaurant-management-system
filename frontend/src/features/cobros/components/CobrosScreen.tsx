@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { HandCoins } from 'lucide-react'
 import { hasPermiso, useAuthStore } from '@/features/auth'
-import { errMsg, fmt } from '@/shared/lib/utils'
+import { errMsg, fmt, pasoElDia, MENSAJE_PASO_EL_DIA } from '@/shared/lib/utils'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useRecibirRendicion, usePorCobrar, useRendiciones } from '../hooks'
@@ -56,7 +56,7 @@ function PorCobrarPanel() {
                       <td style={{ fontSize: 12, color: 'var(--muted)' }}>{etiquetaEntrega(p.metodoEntrega)}</td>
                       <td style={{ fontSize: 12 }}>{p.metodoPago === 'TRANSFERENCIA' ? 'Transferencia' : 'Efectivo'}</td>
                       <td style={{ fontWeight: 700 }}>{fmt(p.total)}</td>
-                      <td><button className="btn-yellow" style={{ padding: '6px 12px' }} onClick={() => setCobrando(p)}>Cobrar</button></td>
+                      <td><button className="btn-yellow" style={{ padding: '6px 12px' }} disabled={!!p.noCobradoAt || pasoElDia(p.creadoAt)} title={p.noCobradoAt || pasoElDia(p.creadoAt) ? MENSAJE_PASO_EL_DIA : undefined} onClick={() => setCobrando(p)}>Cobrar</button></td>
                     </tr>
                   ))}
                 </tbody>

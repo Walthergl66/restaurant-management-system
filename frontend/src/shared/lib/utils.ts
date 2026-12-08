@@ -82,3 +82,14 @@ export const METODOS_PAGO: { value: string; label: string }[] = [
   { value: 'TRANSFERENCIA', label: 'Transferencia' },
   { value: 'OTRO', label: 'Otro' },
 ]
+
+/** True si el instante es de un día anterior al de hoy (hora local): ese cobro ya no se permite. */
+export function pasoElDia(instante?: string | null): boolean {
+  if (!instante) return false
+  const d = new Date(instante)
+  if (Number.isNaN(d.getTime())) return false
+  const hoy = new Date()
+  return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate() < hoy.getFullYear() * 10000 + hoy.getMonth() * 100 + hoy.getDate()
+}
+
+export const MENSAJE_PASO_EL_DIA = 'Pasó el día: ya no se puede cobrar'

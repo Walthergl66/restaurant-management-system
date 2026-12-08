@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { DollarSign } from 'lucide-react'
-import { fmt } from '@/shared/lib/utils'
+import { fmt, pasoElDia, MENSAJE_PASO_EL_DIA } from '@/shared/lib/utils'
 import { mesaCode } from '@/shared/lib/mesaCode'
 import { useCuentas, useCerrarCuenta } from '../hooks'
 import type { CuentaResponse } from '../types'
@@ -65,7 +65,7 @@ export default function CuentasScreen() {
                       {c.pedidos?.length ?? 0} pedido(s) desde {c.createdAt ? format(new Date(c.createdAt),'HH:mm',{locale:es}) : '—'}
                     </p>
                     <div style={{ display:'flex', gap:6 }}>
-                      <button className="btn-fuchsia" style={{ flex:1, justifyContent:'center', fontSize:11, padding:'7px 8px' }} onClick={() => setCobrar(c)}>
+                      <button className="btn-fuchsia" style={{ flex:1, justifyContent:'center', fontSize:11, padding:'7px 8px' }} disabled={pasoElDia(c.createdAt)} title={pasoElDia(c.createdAt) ? MENSAJE_PASO_EL_DIA : undefined} onClick={() => setCobrar(c)}>
                         <DollarSign size={12}/> Cobrar
                       </button>
                       <button className="btn-ghost" style={{ flex:1, justifyContent:'center', fontSize:11, padding:'7px 8px' }} onClick={() => setCerrando(c)}>
