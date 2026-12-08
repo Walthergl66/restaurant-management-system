@@ -479,8 +479,8 @@ body {
 .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .page-header h1 { font-size: 22px; font-weight: 800; }
 .page-header p { color: var(--muted); font-size: 13px; margin-top: 4px; }
-.catalog-tabs { display: flex; gap: 4px; padding: 4px; width: fit-content; max-width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
-.catalog-tabs button { border: 0; background: transparent; color: var(--muted); padding: 9px 14px; border-radius: 9px; cursor: pointer; white-space: nowrap; font-weight: 650; }
+.catalog-tabs { display: flex; gap: 4px; padding: 4px; width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.catalog-tabs button { flex: 1 1 auto; border: 0; background: transparent; color: var(--muted); padding: 9px 14px; border-radius: 9px; cursor: pointer; white-space: nowrap; font-weight: 650; }
 .catalog-tabs button.active { background: var(--yellow); color: #000; }
 .search-box { flex: 1; display: flex; align-items: center; gap: 9px; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--muted); }
 .search-box input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 14px; }
