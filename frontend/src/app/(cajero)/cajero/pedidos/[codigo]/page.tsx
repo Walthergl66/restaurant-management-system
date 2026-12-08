@@ -7,6 +7,8 @@ import CashierCard from '@/features/cajero/ui/CashierCard'
 import CashierPageHeader from '@/features/cajero/ui/CashierPageHeader'
 import { CashierEmptyState, CashierErrorState, CashierLoadingState } from '@/features/cajero/ui/CashierState'
 import { usePedido } from '@/features/pedidos/hooks'
+import { useMesas } from '@/features/mesas'
+import { etiquetaMesa } from '@/shared/lib/mesaCode'
 import { fmt, isNetworkError } from '@/shared/lib/utils'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -16,6 +18,7 @@ export default function CajeroPedidoDetallePage() {
   const router = useRouter()
   const codigo = String(params?.codigo ?? '')
   const q = usePedido(codigo)
+  const { data: mesas = [] } = useMesas()
 
   return (
     <CashierShell isFetching={q.isFetching} isError={q.isError} isOffline={isNetworkError(q.error)} lastUpdatedAt={q.dataUpdatedAt || undefined}>
@@ -28,7 +31,7 @@ export default function CajeroPedidoDetallePage() {
               <div style={{ display: 'grid', gap: 14 }}>
                 <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', color: '#66584B', fontSize: 14 }}>
                   <span><strong style={{ color: '#211A14' }}>Estado:</strong> {q.data.estado}</span>
-                  <span><strong style={{ color: '#211A14' }}>Mesa:</strong> {q.data.mesaId ?? '—'}</span>
+                  <span><strong style={{ color: '#211A14' }}>Mesa:</strong> {q.data.mesaId != null ? etiquetaMesa(q.data.mesaId, mesas) : '—'}</span>
                   <span><strong style={{ color: '#211A14' }}>Fecha:</strong> {q.data.createdAt ? format(new Date(q.data.createdAt), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}</span>
                 </div>
                 <div className="table-scroll">
