@@ -23,12 +23,13 @@ export function BotonActualizar({ onClick, cargando }: { onClick: () => void; ca
   )
 }
 
-/** Tarjeta de resumen: etiqueta pequeña arriba y cifra destacada, como en el Resumen. */
+/** Tarjeta de resumen con el estilo de ticket del Resumen: fondo blanco, borde fino y cifra destacada. */
 export function TarjetaDato({ label, value, color }: { label: string; value: string | number; color?: string }) {
   return (
-    <div className="card" style={{ minWidth: 0 }}>
-      <p style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 6 }}>{label}</p>
-      <p style={{ fontSize: 18, fontWeight: 800, color, overflowWrap: 'anywhere' }}>{value}</p>
+    <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 14px', background: '#fff', color: '#242022', border: '1px solid #d9c9b9', borderRadius: 8 }}>
+      <p style={{ fontSize: 13, fontWeight: 700, color: '#655b52', margin: 0 }}>{label}</p>
+      <div style={{ borderTop: '1px dashed #d9c9b9' }} />
+      <p style={{ fontSize: 24, fontWeight: 800, color: color ?? '#1f1710', margin: 0, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{value}</p>
     </div>
   )
 }
