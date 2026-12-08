@@ -1,7 +1,8 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, RefreshCw } from 'lucide-react'
+import { Search } from 'lucide-react'
+import PageHeader, { BotonActualizar, TarjetaDato } from '@/shared/ui/PageHeader'
 import { fmt, ESTADO_PEDIDO } from '@/shared/lib/utils'
 import { usePedidosMonitor } from '../hooks'
 import { origenPedido, rutaPedido } from '../presentacion'
@@ -21,9 +22,13 @@ export default function PedidosScreen() {
 
   const pedidosQuery = usePedidosMonitor()
   const { data: mesas = [] } = useMesas()
-  const { data: pedidos = [], isLoading, refetch } = pedidosQuery
+  const { data: pedidos = [], isLoading, isFetching, refetch } = pedidosQuery
 
   if (hasQueryIssue([pedidosQuery])) return <div className="page-stack"><h1>Pedidos</h1><QueryBoundary queries={[pedidosQuery]} label="los pedidos" /></div>
+
+  const completados = pedidos.filter(p => p.completadoAt).length
+  const anulados = pedidos.filter(p => p.estado === 'ANULADO').length
+  const enCurso = pedidos.length - completados - anulados
 
   const filtered = pedidos.filter(p => {
     const okEstado = filtro === 'TODOS' || p.estado === filtro
@@ -35,12 +40,15 @@ export default function PedidosScreen() {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
-      {/* header */}
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:10 }}>
-        <h1 style={{ fontSize:20, fontWeight:800 }}>Pedidos</h1>
-        <div style={{ display:'flex', gap:8 }}>
-          <button className="btn-ghost" onClick={() => refetch()} aria-label="Actualizar pedidos"><RefreshCw size={15}/></button>
-        </div>
+      <PageHeader title="Pedidos" subtitle="Todos los pedidos de salón y de la app.">
+        <BotonActualizar onClick={() => refetch()} cargando={isFetching} />
+      </PageHeader>
+
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))', gap:12 }}>
+        <TarjetaDato label="Pedidos" value={pedidos.length} />
+        <TarjetaDato label="En curso" value={enCurso} color="var(--fuchsia)" />
+        <TarjetaDato label="Completados" value={completados} color="var(--success)" />
+        <TarjetaDato label="Anulados" value={anulados} color="var(--muted)" />
       </div>
 
       {/* filters */}

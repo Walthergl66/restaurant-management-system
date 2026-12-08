@@ -78,7 +78,7 @@ export default function MesasScreen() {
         <div className="card" style={{ padding: 32, textAlign: 'center' }}>
           <AlertCircle size={28} color="var(--error)" style={{ margin: '0 auto 10px' }} />
           <p style={{ fontWeight: 700 }}>No se pudo cargar el catálogo</p>
-          <p style={{ color: 'var(--muted)', fontSize: 12, margin: '6px 0 14px' }}>Comprueba la conexión con el backend e inténtalo nuevamente.</p>
+          <p style={{ color: 'var(--muted)', fontSize: 12, margin: '6px 0 14px' }}>Revisa tu conexión e inténtalo de nuevo.</p>
           <button className="btn-ghost" onClick={() => refetch()}><RefreshCw size={14} /> Reintentar</button>
         </div>
       )}

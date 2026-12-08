@@ -9,6 +9,7 @@ import CobrarModal from './CobrarModal'
 import ConfirmDialog from '@/shared/ui/ConfirmDialog'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import PageHeader from '@/shared/ui/PageHeader'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
 
 export default function CuentasScreen() {
@@ -26,7 +27,7 @@ export default function CuentasScreen() {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
-      <h1 style={{ fontSize:20, fontWeight:800 }}>Cuentas de mesa</h1>
+      <PageHeader title="Cuentas de mesa" subtitle="Cobra y cierra las cuentas de cada mesa." />
 
       {/* kpis */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))', gap:12 }}>
