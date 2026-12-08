@@ -58,21 +58,19 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 - Control: Anulaciones, Reportes, Auditoría.
 - Filtrado por permisos con `hasPermiso`.
 
-### 3.3 Layout de cocina (Kitchen Pass)
+### 3.3 Layout de cocina
 
-`frontend/src/app/cocina/layout.tsx` es independiente del DashboardShell:
+`frontend/src/app/cocina/layout.tsx` usa el mismo `DashboardShell` que el resto de la web (misma barra lateral y TopBar, tema oscuro):
 
-- Usa `Providers` + `AuthGuard`.
-- El shell de cocina es `frontend/src/features/cocina/components/KitchenShell.tsx`.
-- **Sidebar**: fondo carbón, logo `estacion-burger-identidad.png`, marca **Kitchen Pass**, navegación solo con **Resumen** (`/cocina`) y **Comandas** (`/cocina/comandas`), estado activo en ámbar, iconografía gastronómica, opción de contraer/expandir y adaptación para tablet.
-- **Header**: fondo crema, marca Kitchen Pass con tipografía manuscrita, separador, icono de chef, título “Cocina”, indicador de conexión, reloj en tiempo real, última actualización, perfil de usuario, pantalla completa y cierre de sesión.
-- No muestra sidebar administrativo, ventas, caja, reportes financieros, usuarios, inventario, reservas ni configuración administrativa.
+- En la barra lateral aparece el grupo **Cocina** con **Resumen de cocina** (`/cocina`) y **Pantalla de cocina** (`/cocina/comandas`). El rol COCINA solo ve ese grupo; ADMIN lo ve junto a los demás; CAJERO no.
+- `KitchenShell` ya no dibuja encabezado ni menú: solo envuelve el contenido de las pantallas de cocina.
+- Las pantallas de cocina usan las variables de color del tema oscuro (`--surface`, `--border`, `--text`…) y no muestran ventas, caja ni reportes financieros.
 
 ### 3.4 Identidad visual
 
 - El logo transparente aprobado `frontend/public/estacion-burger-identidad.png` unifica el acceso web, el TopBar administrativo, los shells de caja y cocina y el favicon.
 - Panel administrativo: shell oscuro/carbón, acentos ámbar/magenta, superficies de trabajo crema.
-- Cocina KDS: estética gastronómica cálida (crema/papel + carbón), acentos ámbar y detalles magenta discretos, tarjetas tipo ticket/comanda, pizarra operativa, tipografía manuscrita solo en encabezados, cantidades/tiempos/observaciones en tipografía legible. No usa apariencia de dashboard financiero ni gráficas comerciales.
+- Cocina KDS: mismo tema oscuro de la app, tarjetas tipo ticket/comanda y pizarra operativa; cantidades, tiempos y observaciones en tipografía legible. No usa apariencia de dashboard financiero ni gráficas comerciales.
 - Login: escritorio con panel de marca y formulario crema; móvil usa el mismo logo en una composición compacta. El arte es un logo transparente aislado; el diseño, los fondos y el formulario conservan la composición existente.
 
 ## 4. Autenticación, sesión y control de acceso

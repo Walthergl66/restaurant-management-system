@@ -1,10 +1,5 @@
-import Providers from '@/shared/layout/Providers'
-import { AuthGuard } from '@/features/auth'
+import DashboardShell from '@/shared/layout/DashboardShell'
 
 export default function CocinaLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <Providers>
-      <AuthGuard>{children}</AuthGuard>
-    </Providers>
-  )
+  return <DashboardShell>{children}</DashboardShell>
 }

@@ -8,9 +8,11 @@ import {
 import { useAuthStore } from '@/features/auth'
 import { hasPermiso } from '@/shared/lib/permissions'
 
-type NavGroup = 'Operación' | 'Caja y cobros' | 'Administración' | 'Control'
+type NavGroup = 'Cocina' | 'Operación' | 'Caja y cobros' | 'Administración' | 'Control'
 
 const NAV: { href: string; label: string; icon: typeof LayoutDashboard; group: NavGroup; permisos?: string[] }[] = [
+  { href: '/cocina', group: 'Cocina',           label: 'Resumen de cocina',  icon: LayoutDashboard, permisos: ['comandas:ver'] },
+  { href: '/cocina/comandas', group: 'Cocina', label: 'Pantalla de cocina', icon: ChefHat,       permisos: ['comandas:ver'] },
   { href: '/dashboard', group: 'Operación',       label: 'Resumen',            icon: LayoutDashboard },
   { href: '/pedidos', group: 'Operación',         label: 'Pedidos',            icon: ShoppingBag,   permisos: ['pedidos:ver'] },
   { href: '/comandas', group: 'Operación',        label: 'Comandas',           icon: ChefHat,       permisos: ['comandas:ver'] },
@@ -40,7 +42,12 @@ export default function Sidebar({ pinned, onTogglePinned, onNavigate, onExpand, 
   const pathname = usePathname()
   const { user } = useAuthStore()
 
-  const nav = NAV.filter((item) => !item.permisos || hasPermiso(user, ...item.permisos))
+  const esCocina = user?.rol === 'COCINA'
+  const nav = NAV.filter((item) => {
+    if (esCocina) return item.group === 'Cocina'
+    if (item.group === 'Cocina' && user?.rol !== 'ADMIN') return false
+    return !item.permisos || hasPermiso(user, ...item.permisos)
+  })
 
   return (
     <aside
@@ -61,13 +68,13 @@ export default function Sidebar({ pinned, onTogglePinned, onNavigate, onExpand, 
       }}
     >
       <nav className="sidebar-nav" aria-label="Navegación principal">
-        {(['Operación', 'Caja y cobros', 'Administración', 'Control'] as const).map((group) => {
+        {(['Operación', 'Cocina', 'Caja y cobros', 'Administración', 'Control'] as const).map((group) => {
           const items = nav.filter((item) => item.group === group)
           if (!items.length) return null
           return <div className="sidebar-group" key={group}>
             <p className="sidebar-group-label">{group}</p>
             {items.map(({ href, label, icon: Icon }) => {
-              const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(`${href}/`))
+              const active = pathname === href || (href !== '/dashboard' && href !== '/cocina' && pathname.startsWith(`${href}/`))
               return <Link key={href} href={href} className={`nav-item${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined} aria-label={label} title={label} onClick={onNavigate}>
                 <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
                 <span className="sidebar-item-label">{label}</span>
