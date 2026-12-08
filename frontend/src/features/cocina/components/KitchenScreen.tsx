@@ -27,6 +27,7 @@ const COLS: Array<{ key: Columna; title: string; tone: string }> = [
 export default function KitchenScreen() {
   const [areaId, setAreaId] = useState<number | 'TODAS'>('TODAS')
   const [tipoFiltro, setTipoFiltro] = useState<FiltroTipo>('TODAS')
+  const [vigencia, setVigencia] = useState<'VIGENTES' | 'EXPIRADAS'>('VIGENTES')
   const areasQuery = useAreas()
   const comandasQuery = useComandas({ refetchInterval: 5000, refetchOnWindowFocus: true })
   const preparar = useMarcarComandaEnPreparacion()
@@ -44,12 +45,13 @@ export default function KitchenScreen() {
   const comandas = useMemo(() => {
     const all = comandasQuery.data ?? []
     return all.filter((c) => {
-      if (pasoElDia(c.createdAt)) return false
+      // Vigentes: las de hoy. Expiradas: de días anteriores que nunca se procesaron (no llegaron a LISTO).
+      if (vigencia === 'VIGENTES' ? pasoElDia(c.createdAt) : !(pasoElDia(c.createdAt) && c.estado !== 'LISTO')) return false
       if (areaId !== 'TODAS' && c.areaId !== areaId) return false
       if (tipoFiltro !== 'TODAS' && tipoPedidoCocina(c) !== tipoFiltro) return false
       return true
     })
-  }, [comandasQuery.data, areaId, tipoFiltro])
+  }, [comandasQuery.data, areaId, tipoFiltro, vigencia])
 
   const porEstado = useMemo(() => {
     const base: Record<Columna, ComandaResponse[]> = { PENDIENTE: [], EN_PREPARACION: [], LISTO: [] }
@@ -84,6 +86,13 @@ export default function KitchenScreen() {
             etiquetaTodos="Todos los tipos"
             ariaLabel="Filtrar por tipo de pedido"
             grupos={[{ titulo: '', opciones: [{ valor: 'SALON', etiqueta: 'Salón' }, { valor: 'DOMICILIO', etiqueta: 'Domicilio' }, { valor: 'RETIRO', etiqueta: 'Retiro' }] }]}
+          />
+          <FiltroLista
+            valor={vigencia === 'VIGENTES' ? 'TODOS' : vigencia}
+            onChange={v => setVigencia(v === 'TODOS' ? 'VIGENTES' : 'EXPIRADAS')}
+            etiquetaTodos="Comandas de hoy"
+            ariaLabel="Filtrar por vigencia"
+            grupos={[{ titulo: '', opciones: [{ valor: 'EXPIRADAS', etiqueta: 'No procesadas (expiradas)' }] }]}
           />
           <FiltroLista
             valor={areaId === 'TODAS' ? 'TODOS' : String(areaId)}
