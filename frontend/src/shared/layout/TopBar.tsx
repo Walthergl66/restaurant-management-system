@@ -1,5 +1,5 @@
 'use client'
-import { useState, type Ref } from 'react'
+import { useEffect, useRef, useState, type Ref } from 'react'
 import { ChevronDown, LogOut, Menu, Settings, UserRound, X } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
@@ -21,6 +21,17 @@ export default function TopBar({ headerHidden, sidebarMode, mobileMenuOpen, topb
   const { user, logout } = useAuthStore()
   const router = useRouter()
   const [perfilAbierto, setPerfilAbierto] = useState(false)
+  const menuRef = useRef<HTMLDetailsElement>(null)
+
+  // El menú de cuenta se cierra al hacer clic o tocar fuera de él.
+  useEffect(() => {
+    function cerrarSiFuera(event: PointerEvent) {
+      const menu = menuRef.current
+      if (menu?.open && !menu.contains(event.target as Node)) menu.open = false
+    }
+    document.addEventListener('pointerdown', cerrarSiFuera)
+    return () => document.removeEventListener('pointerdown', cerrarSiFuera)
+  }, [])
   const name = user?.nombre || user?.username || 'Equipo'
 
   async function handleLogout() {
@@ -48,7 +59,7 @@ export default function TopBar({ headerHidden, sidebarMode, mobileMenuOpen, topb
         <div className="topbar-greeting">
           <div className="topbar-dashboard-title"><h1>Estación Burger</h1></div>
         </div>
-        <details className="account-menu" onKeyDown={(event) => {
+        <details className="account-menu" ref={menuRef} onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.currentTarget.open = false
             event.currentTarget.querySelector('summary')?.focus()
@@ -60,7 +71,6 @@ export default function TopBar({ headerHidden, sidebarMode, mobileMenuOpen, topb
             <ChevronDown size={16} aria-hidden="true" />
           </summary>
           <div className="account-panel">
-            <div className="account-panel-heading"><strong>{name}</strong><span>{user?.username}</span></div>
             <button type="button" className="account-profile" onClick={(event) => {
               event.currentTarget.closest('details')?.removeAttribute('open')
               setPerfilAbierto(true)
