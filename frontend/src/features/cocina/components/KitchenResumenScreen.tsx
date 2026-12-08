@@ -57,10 +57,6 @@ export default function KitchenResumenScreen() {
               <PizarraStat icon={<CheckCircle2 size={20} />} label="Listas" value={listas.length} tone="var(--success)" />
               <PizarraStat icon={<AlertTriangle size={20} />} label="Atrasadas" value={atrasadas.length} tone="var(--error)" />
             </div>
-            <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 14, background: 'var(--surface-3)', color: 'var(--text)', display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>Orden FIFO · Más antiguas primero</span>
-              <span style={{ fontSize: 12, color: 'var(--border)' }}>Las nuevas comandas se ubican por hora real de recepción</span>
-            </div>
           </section>
 
           <section style={panelStyle}>
