@@ -19,6 +19,9 @@ import { origenPedido, rutaPedido } from '@/features/pedidos'
 import { useMesas } from '@/features/mesas'
 import { useReporte, useVentasSemana, useVentasHoy, useVentasAyer, usePedidos, useCaja } from '../hooks'
 import QueryBoundary from '@/shared/ui/QueryBoundary'
+import { codigoCorto } from '@/shared/lib/codigoPedido'
+import { formatDistanceToNow } from 'date-fns'
+import { es } from 'date-fns/locale'
 import styles from './VentasDashboard.module.css'
 
 function etiquetaDia(fecha: string): string {
@@ -79,13 +82,24 @@ export default function VentasDashboard() {
                         href={rutaPedido(p)}
                         key={rutaPedido(p)}
                       >
-                        <strong>#{p.codigo}</strong>
-                        <span>{ESTADO_PEDIDO[p.estado]?.label ?? p.estado}</span>
-                        <span>
-                          {origenPedido(p, mesas)} ·{' '}
-                          {p.lineas?.slice(0, 2).map(l => `${l.cantidad} × ${l.nombreProducto}`).join(' · ') || 'Sin productos'}
-                        </span>
-                        <b>{fmt(p.total)}</b>
+                        <div className={styles.ticketTop}>
+                          <strong>#{codigoCorto(p.codigo)}</strong>
+                          {p.completadoAt
+                            ? <span className="badge badge-entregado">Completado</span>
+                            : p.noCobradoAt
+                              ? <span className="badge badge-cancelado">No cobrado</span>
+                              : <span className={`badge ${ESTADO_PEDIDO[p.estado]?.badge ?? ''}`}>{ESTADO_PEDIDO[p.estado]?.label ?? p.estado}</span>}
+                        </div>
+                        <p className={styles.ticketOrigen}>{origenPedido(p, mesas)}</p>
+                        <ul className={styles.ticketItems}>
+                          {(p.lineas ?? []).slice(0, 3).map((l, i) => <li key={i}><b>{l.cantidad}×</b> {l.nombreProducto}</li>)}
+                          {(p.lineas?.length ?? 0) > 3 && <li className={styles.ticketMas}>+{(p.lineas?.length ?? 0) - 3} más</li>}
+                          {!p.lineas?.length && <li>Sin productos</li>}
+                        </ul>
+                        <div className={styles.ticketFoot}>
+                          <small>{p.createdAt ? formatDistanceToNow(new Date(p.createdAt), { addSuffix: true, locale: es }) : ''}</small>
+                          <b>{fmt(p.total)}</b>
+                        </div>
                       </Link>
                     ))}
                   </div>}
