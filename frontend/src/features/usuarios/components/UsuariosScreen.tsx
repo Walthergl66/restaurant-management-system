@@ -68,9 +68,6 @@ export default function UsuariosScreen() {
                   })
                 : roles.filter(r => !esRolTecnico(r.codigo)).map(r => <option key={r.id} value={r.codigo}>{etiquetaRol(r.codigo)}</option>)}
             </select>
-            {filtroRol !== 'TODOS' && (
-              <span className="section-hint">{usuariosVisibles.length} usuario(s) con rol {filtroRol}</span>
-            )}
           </>
         )}
       </div>
@@ -84,50 +81,54 @@ export default function UsuariosScreen() {
             : usuariosVisibles.length === 0
               ? <p style={{ padding: 32, textAlign: 'center', color: 'var(--dim)' }}>No hay usuarios con ese rol.</p>
               : (
-              <table className="tbl">
+              <div className="table-scroll"><table className="tbl">
                 <thead>
-                  <tr>{['Usuario', 'Nombre', 'Rol', 'Celular', 'Estado', 'Acciones'].map(h => <th key={h}>{h}</th>)}</tr>
+                  <tr>{['Usuario', 'Rol', 'Celular', 'Estado', 'Acciones'].map(h => <th key={h}>{h}</th>)}</tr>
                 </thead>
                 <tbody>
-                  {usuariosVisibles.map(u => (
-                    <tr key={u.id}>
-                      <td style={{ fontWeight: 700, color: 'var(--yellow)' }}>{u.username}</td>
-                      <td style={{ textTransform: 'uppercase' }}>{u.nombre}</td>
+                  {usuariosVisibles.map(u => {
+                    const esCliente = u.rol === 'CLIENTE'
+                    return (
+                    <tr key={u.id} style={u.activo ? undefined : { opacity: .7 }}>
                       <td>
-                        <span style={{ fontSize: 11, background: 'rgba(245,166,35,.15)', color: 'var(--yellow)', borderRadius: 20, padding: '2px 8px', fontWeight: 600 }}>
-                          {u.rol}
-                        </span>
+                        <div className="usuario-celda">
+                          <span className="usuario-avatar" aria-hidden="true">{(u.nombre || u.username).trim().charAt(0).toUpperCase()}</span>
+                          <div>
+                            <strong>{u.nombre}</strong>
+                            <small>{u.username}</small>
+                          </div>
+                        </div>
                       </td>
-                      <td style={{ fontSize: 12, color: 'var(--muted)' }}>{u.celular ?? '—'}</td>
-                      <td><span className={`badge ${u.activo ? 'badge-abierta' : 'badge-cerrada'}`}>{u.activo ? 'Activo' : 'Inactivo'}</span></td>
+                      <td><span className="usuario-rol">{etiquetaRol(u.rol)}</span></td>
+                      <td style={{ color: 'var(--muted)' }}>{u.celular ?? '—'}</td>
+                      <td><span className={`badge ${u.activo ? 'badge-abierta' : 'badge-cerrada'}`}>{u.activo ? 'Activo' : esCliente ? 'Bloqueado' : 'Inactivo'}</span></td>
                       <td>
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <button className="btn-ghost" style={{ padding: '6px 8px' }} title="Editar" onClick={() => { setEditing(u); setShowForm(true) }}><Pencil size={13} /></button>
-                          <button className="btn-ghost" style={{ padding: '6px 8px' }} title="Cambiar contraseña" onClick={() => setCambiandoPassword(u)}><KeyRound size={13} /></button>
+                        <div className="usuario-acciones">
+                          {!esCliente && <button className="btn-ghost" title="Editar" onClick={() => { setEditing(u); setShowForm(true) }}><Pencil size={14} /> Editar</button>}
+                          {!esCliente && <button className="btn-ghost" title="Cambiar contraseña" onClick={() => setCambiandoPassword(u)}><KeyRound size={14} /> Contraseña</button>}
                           <button
                             className="btn-ghost"
-                            style={{ padding: '6px 8px' }}
-                            title={u.activo ? 'Desactivar' : 'Activar'}
                             disabled={cambiarEstado.isPending}
                             onClick={() => setConfirma({ u, tipo: 'estado' })}
                           >
-                            {u.activo ? <UserX size={13} /> : <UserCheck size={13} />}
+                            {u.activo ? <UserX size={14} /> : <UserCheck size={14} />} {u.activo ? (esCliente ? 'Bloquear' : 'Desactivar') : (esCliente ? 'Desbloquear' : 'Activar')}
                           </button>
                           <button
                             className="btn-ghost"
-                            style={{ padding: '6px 8px', color: 'var(--error)' }}
+                            style={{ color: 'var(--error)' }}
                             title="Eliminar definitivamente"
                             disabled={eliminar.isPending}
                             onClick={() => setConfirma({ u, tipo: 'eliminar' })}
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={14} /> Eliminar
                           </button>
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    )
+                  })}
                 </tbody>
-              </table>
+              </table></div>
             )
           }
           </div>
@@ -206,9 +207,9 @@ export default function UsuariosScreen() {
 
       {confirma?.tipo === 'estado' && (
         <ConfirmDialog
-          title={`${confirma.u.activo ? 'Desactivar' : 'Activar'} usuario`}
-          message={`¿${confirma.u.activo ? 'Desactivar' : 'Activar'} a "${confirma.u.username}"? Se cerrarán todas sus sesiones activas.`}
-          confirmText={confirma.u.activo ? 'Desactivar' : 'Activar'}
+          title={`${confirma.u.activo ? (confirma.u.rol === 'CLIENTE' ? 'Bloquear' : 'Desactivar') : (confirma.u.rol === 'CLIENTE' ? 'Desbloquear' : 'Activar')} usuario`}
+          message={`¿${confirma.u.activo ? (confirma.u.rol === 'CLIENTE' ? 'Bloquear' : 'Desactivar') : (confirma.u.rol === 'CLIENTE' ? 'Desbloquear' : 'Activar')} a "${confirma.u.username}"? Se cerrarán todas sus sesiones activas.`}
+          confirmText={confirma.u.activo ? (confirma.u.rol === 'CLIENTE' ? 'Bloquear' : 'Desactivar') : (confirma.u.rol === 'CLIENTE' ? 'Desbloquear' : 'Activar')}
           variant={confirma.u.activo ? 'danger' : 'primary'}
           pending={cambiarEstado.isPending}
           onConfirm={() => cambiarEstado.mutate(

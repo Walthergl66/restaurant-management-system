@@ -100,6 +100,7 @@ respaldo (pídelo a quien administra la BD; procedimiento pendiente de definir) 
 | `V43__ventas_backfill_correcciones.sql` | Corrige V42: los domicilios en efectivo se fechan al cobrar (creación del cobro), no en la rendición a caja; los pedidos `ENTREGADO` sin `entregado_at` toman `updated_at`/`actualizado_at`; todo pedido vivo de una cuenta con pagos o con cobro de la app queda cobrado (así se completa al entregarse y ya no admite anulaciones); completa lo entregado y cobrado, guarda sus ventas y recalcula `ventas_dia` (borra los días que quedaron sin ventas). |
 | `V44__completar_pedidos_de_mesa_cobrados.sql` | Cobrar una cuenta de mesa da por servidos sus pedidos: los ya cobrados que seguían en `CONFIRMADO`, `EN_PREPARACION` o `LISTO` pasan a `ENTREGADO` en el instante del cobro y se completan; guarda sus ventas y recalcula `ventas_dia`. |
 | `V45__completar_pedidos_de_la_app_cobrados.sql` | Un pedido de la app cobrado cuenta como venta en el instante del cobro: completa los ya cobrados aunque no estén entregados, guarda sus ventas y recalcula `ventas_dia`. |
+| `V46__ventas_no_cobradas.sql` | Agrega `no_cobrado_at` a `operaciones.pedidos` y `comercial.pedidos_clientes`: los pedidos que pasan un día sin cobrarse se marcan solos como no cobrados. |
 
 V42 y V43 fechan las ventas con la zona **`America/Guayaquil` fija**, sin leer `APP_ZONA_HORARIA`: si el negocio
 usa otra zona, revisa las ventas históricas. El instante de entrega de los pedidos anteriores es aproximado (la base no

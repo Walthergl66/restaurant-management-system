@@ -14,6 +14,7 @@ Base URL: `http://localhost:8080/api/v1` (prod) o `http://localhost:8080` (dev, 
 - `POST /api/v1/auth/verificar-email` → `{username, codigo}` → tokens si el código es válido
 - `POST /api/v1/auth/solicitar-recuperacion` → `{username}`; envía un código numérico de recuperación al correo si la cuenta existe (vigencia 30 min)
 - `POST /api/v1/auth/restablecer-password` → `{token, nuevaPassword}`; `token` debe contener exactamente 8 dígitos numéricos y se puede usar una sola vez
+- `PATCH /api/v1/usuarios/{id}/password` → `{nuevaPassword}` (`usuarios:editar`): el administrador fija la contraseña de una cuenta del personal. **Rechaza (422) las cuentas de rol `CLIENTE`**: de un cliente solo se puede bloquear (`PATCH /usuarios/{id}/estado`) o eliminar la cuenta; el cliente recupera su contraseña por correo.
 - `PATCH /api/v1/usuarios/me/password` → `{passwordActual, nuevaPassword}` (autenticado, cualquier rol): cambia la contraseña propia; 422 si la actual no coincide o la nueva es igual a la actual, 400 si la nueva no cumple la política. Responde 204 y **revoca todas las sesiones** (también la actual: hay que iniciar sesión de nuevo). Registra `PASSWORD_CAMBIADA` en auditoría.
 
 Header: `Authorization: Bearer <accessToken>`.
@@ -98,6 +99,7 @@ Mesas (`/api/v1/mesas`):
 - `POST /api/v1/pedidos/{codigo}/entregar` (`pedidos:entregar`): el mesero marca **servido** un pedido que
   cocina dejó `LISTO`. Pasa a `ENTREGADO`; repetir la llamada responde 200 sin cambios; si el pedido no
   está `LISTO` responde **422**.
+- **No cobrado:** un pedido (de mesa o de la app) que pasa un día sin cobrarse se marca solo como no cobrado (`noCobradoAt` en la respuesta, con corte a medianoche de la zona del negocio; revisión diaria a las 00:05 y al arrancar). Ya no puede cobrarse (422), su cuenta de mesa se cierra sin cobro, no suma a ventas y queda en auditoría (`VENTA_NO_COBRADA`: monto, fecha del pedido y cajero que tenía la caja ese día, o «sin caja abierta ese día»).
 - La respuesta de pedido incluye `completadoAt` (instante en que el pedido quedó entregado **y** cobrado; `null`
   mientras falte alguna de las dos cosas). Al cobrar la cuenta de una mesa, todos sus pedidos (`CONFIRMADO`, `EN_PREPARACION` o `LISTO`) pasan a `ENTREGADO` y se
   completan en ese instante. En los pedidos de la app, el cobro (en caja o contra entrega) cuenta como venta en el instante del cobro, esté o no entregado el pedido; entregarlo después no mueve la venta.
