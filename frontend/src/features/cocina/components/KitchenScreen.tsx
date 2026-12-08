@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, ChefHat, Clock3, Filter, Maximize2, Minimize2, Printer, RefreshCw, TimerReset } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChefHat, Clock3, Maximize2, Minimize2, Printer, RefreshCw, TimerReset } from 'lucide-react'
 import { useAreas } from '@/features/catalogo'
 import { useComandas, useMarcarComandaEnPreparacion, useMarcarComandaLista, useReimprimir } from '@/features/comandas'
 import type { ComandaResponse } from '@/features/comandas/types'
@@ -95,20 +95,13 @@ export default function KitchenScreen() {
         </section>
 
         <section style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 16, padding: 12 }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--muted)', fontSize: 13, fontWeight: 700 }}><Filter size={16} color="var(--yellow)" /> Filtros</div>
-          <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
-            {([
-              ['TODAS', 'Todas'],
-              ['SALON', 'Salón'],
-              ['DOMICILIO', 'Domicilio'],
-              ['RETIRO', 'Retiro'],
-            ] as Array<[FiltroTipo, string]>).map(([val, label]) => {
-              const active = tipoFiltro === val
-              return (
-                <button key={val} onClick={() => setTipoFiltro(val)} style={filterBtn(active)}>{label}</button>
-              )
-            })}
-          </div>
+          <FiltroLista
+            valor={tipoFiltro === 'TODAS' ? 'TODOS' : tipoFiltro}
+            onChange={v => setTipoFiltro(v === 'TODOS' ? 'TODAS' : v as FiltroTipo)}
+            etiquetaTodos="Todos los tipos"
+            ariaLabel="Filtrar por tipo de pedido"
+            grupos={[{ titulo: '', opciones: [{ valor: 'SALON', etiqueta: 'Salón' }, { valor: 'DOMICILIO', etiqueta: 'Domicilio' }, { valor: 'RETIRO', etiqueta: 'Retiro' }] }]}
+          />
           <FiltroLista
             valor={areaId === 'TODAS' ? 'TODOS' : String(areaId)}
             onChange={v => setAreaId(v === 'TODOS' ? 'TODAS' : Number(v))}
@@ -284,13 +277,6 @@ function BadgeInfo({ label, value, tone }: { label: string; value: string; tone:
       <div style={{ fontSize: 13, fontWeight: 800, color: tone }}>{value}</div>
     </div>
   )
-}
-
-function filterBtn(active: boolean): React.CSSProperties {
-  return {
-    padding: '8px 12px', borderRadius: 10, border: active ? '1px solid #d8890b' : '1px solid var(--border)',
-    background: active ? '#f5a623' : 'var(--surface-2)', color: active ? '#1a1511' : 'var(--muted)', fontWeight: 800, fontSize: 12, cursor: 'pointer',
-  }
 }
 
 function actionBtn(active: boolean): React.CSSProperties {
