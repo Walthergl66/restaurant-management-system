@@ -445,13 +445,14 @@ body {
 .tbl { width: 100%; font-size: 14px; border-collapse: collapse; }
 .tbl th {
   text-align: left;
-  padding: 10px 16px;
-  font-size: 11px;
-  font-weight: 600;
+  padding: 12px 16px;
+  font-size: 12px;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: .05em;
-  color: var(--muted);
-  border-bottom: 1px solid var(--border);
+  letter-spacing: .06em;
+  color: #3a2e22;
+  background: #efdfc8;
+  border-bottom: 2px solid #f5a000;
 }
 .tbl td {
   padding: 12px 16px;
@@ -1218,7 +1219,7 @@ svg.spin { animation: spin .9s linear infinite; }
 .cashier-root .c-input:focus { border-color: #F5A719; box-shadow: 0 0 0 3px rgba(245,167,25,.18); }
 .cashier-root .c-input::placeholder { color: #8A7B6E; }
 .cashier-root .c-table { width: 100%; border-collapse: collapse; }
-.cashier-root .c-table th { text-align: left; padding: 12px 14px; font-size: 12px; font-weight: 800; color: #66584B; background: #F3E9DB; border-bottom: 1px solid #DDCDB9; white-space: nowrap; }
+.cashier-root .c-table th { text-align: left; padding: 12px 14px; font-size: 12px; font-weight: 800; color: #3a2e22; background: #efdfc8; border-bottom: 2px solid #f5a000; white-space: nowrap; }
 .cashier-root .c-table td { padding: 12px 14px; font-size: 14px; color: #211A14; border-bottom: 1px solid #EADCC9; vertical-align: middle; }
 .cashier-root .c-table tr:last-child td { border-bottom: none; }
 .cashier-root .c-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
