@@ -515,7 +515,7 @@ body {
 .product-admin-image img { width: 100%; height: 100%; object-fit: cover; }
 .product-admin-image .status-pill { position: absolute; top: 10px; right: 10px; backdrop-filter: blur(8px); }
 .product-admin-body { padding: 14px; display: flex; flex-direction: column; gap: 9px; }
-.product-admin-body h3 { font-size: 15px; }
+.product-admin-body h3 { font-size: 17px; font-weight: 800; color: #1f1710; line-height: 1.25; }
 .product-admin-body > p { color: var(--muted); font-size: 12px; min-height: 30px; }
 .product-meta { display: flex; gap: 5px; flex-wrap: wrap; }
 .product-meta span { font-size: 10px; padding: 3px 7px; border-radius: 8px; color: var(--muted); background: var(--surface-2); }
