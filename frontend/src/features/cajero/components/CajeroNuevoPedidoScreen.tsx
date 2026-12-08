@@ -1,4 +1,5 @@
 'use client'
+import FiltroLista from '@/shared/ui/FiltroLista'
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -120,11 +121,14 @@ export default function CajeroNuevoPedidoScreen() {
                     <input className="c-input" style={{ paddingLeft: 36 }} placeholder="Buscar producto" value={search} onChange={(e) => setSearch(e.target.value)} />
                   </div>
                 </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-                  <button onClick={() => setCategoriaId('TODAS')} style={{ padding: '7px 10px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: 'pointer', border: categoriaId === 'TODAS' ? '1px solid #E09A10' : '1px solid #DDCDB9', background: categoriaId === 'TODAS' ? '#F5A719' : '#FFF9F0', color: categoriaId === 'TODAS' ? '#191715' : '#66584B' }}>Todas</button>
-                  {categorias.map((c) => (
-                    <button key={c.id} onClick={() => setCategoriaId(c.id)} style={{ padding: '7px 10px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: 'pointer', border: categoriaId === c.id ? '1px solid #E09A10' : '1px solid #DDCDB9', background: categoriaId === c.id ? '#F5A719' : '#FFF9F0', color: categoriaId === c.id ? '#191715' : '#66584B' }}>{c.nombre}</button>
-                  ))}
+                <div style={{ marginBottom: 14 }}>
+                  <FiltroLista
+                    valor={categoriaId === 'TODAS' ? 'TODOS' : String(categoriaId)}
+                    onChange={(v) => setCategoriaId(v === 'TODOS' ? 'TODAS' : Number(v))}
+                    etiquetaTodos="Todas las categorías"
+                    ariaLabel="Filtrar por categoría"
+                    grupos={[{ titulo: '', opciones: categorias.map((c) => ({ valor: String(c.id), etiqueta: c.nombre })) }]}
+                  />
                 </div>
                 {filtered.length === 0 ? <CashierEmptyState title="No hay productos disponibles" description="Ajusta la búsqueda o categoría." /> : (
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12 }}>

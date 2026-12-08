@@ -1,4 +1,5 @@
 'use client'
+import FiltroLista from '@/shared/ui/FiltroLista'
 
 import { useMemo, useState } from 'react'
 import { Printer, RefreshCw, Search, ChefHat } from 'lucide-react'
@@ -56,13 +57,13 @@ export default function CajeroComandasScreen() {
               <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#8A7B6E' }} />
               <input className="c-input" style={{ paddingLeft: 36 }} placeholder="Buscar por comanda, pedido o mesa" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {ESTADOS.map((e) => (
-                <button key={e} onClick={() => setEstado(e)} style={{ padding: '8px 12px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: 'pointer', border: estado === e ? '1px solid #E09A10' : '1px solid #DDCDB9', background: estado === e ? '#F5A719' : '#FFF9F0', color: estado === e ? '#191715' : '#66584B' }}>
-                  {e === 'TODOS' ? 'Todos' : ESTADO_META[e]?.label ?? e}
-                </button>
-              ))}
-            </div>
+            <FiltroLista
+              valor={estado}
+              onChange={(v) => setEstado(v as ComandaEstado | 'TODOS')}
+              etiquetaTodos="Todos los estados"
+              ariaLabel="Filtrar por estado"
+              grupos={[{ titulo: '', opciones: ESTADOS.filter((e) => e !== 'TODOS').map((e) => ({ valor: e, etiqueta: ESTADO_META[e]?.label ?? e })) }]}
+            />
           </div>
         </CashierCard>
 
