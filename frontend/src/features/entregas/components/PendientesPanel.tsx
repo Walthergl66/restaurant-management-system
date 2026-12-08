@@ -49,17 +49,10 @@ export default function PendientesPanel() {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-      <h2 className="section-title">Pedidos listos para asignar</h2>
+      <h2 className="section-title">En la bolsa de repartidores</h2>
 
       {puedeGestionar && (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginLeft: 'auto' }}>
-          <FiltroLista
-            valor={repartidorId === '' ? 'TODOS' : String(repartidorId)}
-            onChange={v => setRepartidorId(v === 'TODOS' ? '' : Number(v))}
-            etiquetaTodos="Elegir repartidor"
-            ariaLabel="Repartidor para asignar"
-            grupos={[{ titulo: 'Repartidores habilitados', opciones: habilitados.map(r => ({ valor: String(r.id), etiqueta: `Repartidor #${r.id} (usuario ${r.usuarioId})` })) }]}
-          />
           <button
             className="btn-fuchsia"
             onClick={asignarVarios}
@@ -67,6 +60,13 @@ export default function PendientesPanel() {
           >
             Asignar varios ({seleccion.length})
           </button>
+          <FiltroLista
+            valor={repartidorId === '' ? 'TODOS' : String(repartidorId)}
+            onChange={v => setRepartidorId(v === 'TODOS' ? '' : Number(v))}
+            etiquetaTodos="Elegir repartidor"
+            ariaLabel="Repartidor para asignar"
+            grupos={[{ titulo: 'Repartidores habilitados', opciones: habilitados.map(r => ({ valor: String(r.id), etiqueta: `Repartidor #${r.id} (usuario ${r.usuarioId})` })) }]}
+          />
         </div>
       )}
       </div>
@@ -94,7 +94,7 @@ export default function PendientesPanel() {
               </thead>
               <tbody>
                 {pedidos.map(p => (
-                  <tr key={p.pedidoClienteId}>
+                  <tr key={p.pedidoClienteId} className={seleccion.includes(p.pedidoClienteId) ? 'fila-marcada' : undefined}>
                     {puedeGestionar && (
                       <td>
                         <input
