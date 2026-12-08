@@ -222,20 +222,30 @@ apertura, como exige la API.
 
 ## Docker
 
-Imagen multi-stage (build con Maven Wrapper + runtime temurin JRE):
+Imagen multi-stage (build con Maven Wrapper en `eclipse-temurin:25-jdk` y runtime en `eclipse-temurin:25-jre`, usuario no root `uid 1001`). El [`Dockerfile`](Dockerfile) documenta la imagen base de cada etapa, la instalación de dependencias, el puerto, las variables y el comando de arranque (`java -jar /app/app.jar`).
+
+- **Puerto:** la aplicación escucha en `SERVER_PORT` (8080); se publica con `-p <puerto-host>:8080`.
+- **Variables obligatorias:** `DB_PASSWORD` y `JWT_SECRET` (mínimo 32 caracteres). En `prod` también `ADMIN_INITIAL_EMAIL`, `ADMIN_INITIAL_PASSWORD` y `CORS_ALLOWED_ORIGINS`. Lista completa en `.env.example`.
+- **Conexión a la base:** `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_SSLMODE` (`disable` si PostgreSQL no usa TLS, por ejemplo un contenedor local).
+- **Identificación de réplica:** `INSTANCE_ID` aparece en las respuestas de `/api/health` y `/api/ready`; por defecto es el nombre de host del contenedor.
+
+Construir y ejecutar una instancia:
 
 ```bash
-cd backend
-docker build -t restaurant-backend .
-docker run --rm -p 8080:8080 \
-  -e DB_HOST=host.docker.internal \
-  -e DB_PORT=5432 \
-  -e DB_NAME=restaurante \
-  -e DB_USER=restaurante \
-  -e DB_PASSWORD="$DB_PASSWORD" \
-  -e JWT_SECRET="<secreto-512-bits>" \
-  restaurant-backend
+docker build -t restaurante-backend:4.1 backend
+docker run -d --name backend-1 -p 8081:8080   -e SPRING_PROFILES_ACTIVE=dev   -e DB_HOST=host.docker.internal -e DB_PORT=5432   -e DB_NAME=restaurante -e DB_USER=restaurante -e DB_SSLMODE=disable   -e DB_PASSWORD="$DB_PASSWORD"   -e JWT_SECRET="<minimo-32-caracteres>"   restaurante-backend:4.1
 ```
+
+Dos instancias de la misma imagen contra la misma base: cambian solo el nombre, el puerto publicado y `INSTANCE_ID`. Arranca la segunda cuando la primera esté `healthy`, porque ambas ejecutan Flyway sobre la misma base.
+
+```bash
+docker run -d --name backend-2 -p 8082:8080 -e INSTANCE_ID=backend-2 <mismas variables> restaurante-backend:4.1
+for p in 8081 8082; do curl -s http://127.0.0.1:$p/api/ready; echo; done
+# {"status":"READY","instance_id":"backend-1","checks":{"database":"UP"}}
+# {"status":"READY","instance_id":"backend-2","checks":{"database":"UP"}}
+```
+
+Un token emitido por una instancia es válido en la otra, porque comparten `JWT_SECRET` y base de datos. Los scripts de la práctica 4.1 (construcción, ejecución de dos instancias y prueba del mismo endpoint) y sus respuestas están en el informe del equipo.
 
 ## Despliegue producción (Fase 8)
 
