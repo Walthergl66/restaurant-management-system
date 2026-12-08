@@ -275,6 +275,7 @@ Reglas:
 
 - `despachar` solo aplica a un pedido de **domicilio** que está `LISTO`; un retiro o un pedido que aún no está
   listo responde **422**. Es **idempotente** (repetirlo responde 200) y avisa al cliente por su canal en vivo.
+  Es **opcional**: el pedido entra a la bolsa de repartidores apenas está `LISTO`, y la app móvil ya no lo llama.
   El permiso `pedidos:despachar` lo tienen `COCINA`, `MESERO` y el administrador (migración `V25`); a los
   usuarios con permisos explícitos se lo asigna el administrador.
 - `pin-entrega` responde `{pin, bloqueado}` y **solo al dueño** del pedido (otro cliente recibe **404**, sin

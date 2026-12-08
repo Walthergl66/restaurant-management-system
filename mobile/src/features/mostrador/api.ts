@@ -10,7 +10,6 @@ const ENDPOINTS = {
   domicilioEnviados: '/clientes/operacion/pedidos?estado=ENVIADO&entrega=DOMICILIO',
   entregarSalon: (codigo: string) => `/pedidos/${codigo}/entregar`,
   entregarRetiro: (codigo: string) => `/clientes/pedidos/${codigo}/entregar`,
-  despachar: (codigo: string) => `/clientes/pedidos/${codigo}/despachar`,
 } as const;
 
 async function cargarSalon(): Promise<PedidoMostrador[]> {
@@ -64,11 +63,6 @@ export const mostradorService = {
       ),
       avisos,
     };
-  },
-
-  /** Envía a entrega un domicilio que ya está listo: el repartidor podrá tomarlo (idempotente). */
-  async despachar(pedido: PedidoMostrador): Promise<void> {
-    await apiClient.post(ENDPOINTS.despachar(pedido.codigo));
   },
 
   /** Marca entregado: en salón sirve el pedido a la mesa; en retiro, se lo entrega al cliente. */

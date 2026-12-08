@@ -202,27 +202,27 @@ Pantalla compartida donde se entrega lo que cocina ya dejó listo. Se llama **Li
 
 | Quién | Qué ve |
 |---|---|
-| Mesero | Pedidos de **sus mesas** listos (botón *Entregar a la mesa*), pedidos de la app para **retirar** listos (*Entregar al cliente*) y **domicilios** (*Enviar para entrega*). |
-| Cocina | Pedidos de la app para **retirar** (*Entregar al cliente*) y **domicilios** (*Enviar para entrega*). |
+| Mesero | Pedidos de **sus mesas** listos (botón *Entregar a la mesa*), pedidos de la app para **retirar** listos (*Entregar al cliente*) y **domicilios** listos (solo informativos). |
+| Cocina | Pedidos de la app para **retirar** (*Entregar al cliente*) y **domicilios** listos (solo informativos). |
 
 - Cada tarjeta muestra el código, "Mesa N", "Retiro · nombre" o "Domicilio · nombre" y las líneas del pedido. Antes
-  de registrar la entrega o el envío se pide confirmación.
+  de registrar la entrega se pide confirmación.
 - En la app del mesero, filtros por **Todos / Mesas / Recoger / Domicilio** ayudan a encontrar el siguiente pedido;
   los contadores corresponden a los pedidos cargados y las acciones conservan las reglas de entrega existentes.
 - La entrega de retiro **no lleva PIN** (el cliente está presente), pero **solo se entrega pagado**: mientras no se
   cobre en caja la tarjeta muestra "Por cobrar en caja" en lugar del botón (`pagado` de `GET /clientes/operacion/pedidos`;
   el backend responde 422 si se intenta entregar sin pagar).
 - **Domicilios:** los repartidores pueden tomarlos desde su pestaña *Disponibles* apenas están `LISTO` (ver *App del
-  repartidor*). *Enviar para entrega* sigue disponible y los pasa a `ENVIADO`, pero ya no es necesario para que se
-  puedan tomar. Los ya enviados siguen en la
-  lista, al final y marcados "(enviado)", hasta que se entreguen, para no perderlos de vista. Solo se muestran a
+  repartidor*). La tarjeta no tiene botón: indica "En la bolsa de repartidores · esperando que lo tomen" y
+  desaparece cuando un repartidor lo toma. Ya no hay paso *Enviar para entrega* en la app (el endpoint
+  `POST /clientes/pedidos/{codigo}/despachar` sigue existiendo en el backend). Los domicilios solo se muestran a
   quien tiene el permiso `pedidos:despachar` (`COCINA` y `MESERO` por defecto; una sesión abierta lo recibe al
   renovar su token o volver a iniciar sesión).
 - Si una de las dos listas no se puede cargar (por ejemplo, un permiso que falta) se muestra la otra con un
   aviso; si falla una entrega, la tarjeta no cambia.
 - Usa `GET /pedidos?estado=LISTO`, `POST /pedidos/{codigo}/entregar`,
   `GET /clientes/operacion/pedidos?estado=LISTO&entrega=RETIRAR` (y `…=DOMICILIO` con `estado=LISTO` o `ENVIADO`),
-  `POST /clientes/pedidos/{codigo}/entregar` y `POST /clientes/pedidos/{codigo}/despachar`.
+  y `POST /clientes/pedidos/{codigo}/entregar`.
 
 ### Efectivo de los repartidores (mesero, solo lectura)
 
@@ -353,7 +353,7 @@ Su tabla de mapeo y casos de prueba están documentados en
 | Mesero: mesas y zonas | `GET /mesas` | sí |
 | Mesero: enviar pedido | `POST /pedidos` → `POST /pedidos/{codigo}/items` → `POST /pedidos/{codigo}/confirmar` (si falla, `DELETE /pedidos/{codigo}`) | sí |
 | Cocina / pestaña Cocina | `GET /comandas?activas=true`, `GET /areas`, `POST /comandas/{id}/en-preparacion`, `POST /comandas/{id}/listo` | sí |
-| Mostrador / pestaña Listos | `GET /pedidos?estado=LISTO`, `POST /pedidos/{codigo}/entregar`, `GET /clientes/operacion/pedidos`, `POST /clientes/pedidos/{codigo}/entregar`, `POST /clientes/pedidos/{codigo}/despachar` | sí |
+| Mostrador / pestaña Listos | `GET /pedidos?estado=LISTO`, `POST /pedidos/{codigo}/entregar`, `GET /clientes/operacion/pedidos`, `POST /clientes/pedidos/{codigo}/entregar` | sí |
 
 Notas de contrato:
 - Dinero: el backend serializa `BigDecimal` como **número** JSON.
