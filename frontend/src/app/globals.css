@@ -1287,11 +1287,10 @@ svg.spin { animation: spin .9s linear infinite; }
 .rol-card h3 { margin:0 0 4px; font-size:16px; font-weight:800; color:#1f1710; }
 .rol-card p { margin:0; font-size:13px; line-height:1.45; color:var(--muted); }
 
-/* Acabado de ticket: borde inferior perforado en las tarjetas del área principal, igual que el Resumen. */
-.dashboard-app-shell .dashboard-main .card, .dashboard-app-shell .dashboard-main .borde-ticket { position: relative; }
-.dashboard-app-shell .dashboard-main .card::after, .dashboard-app-shell .dashboard-main .borde-ticket::after {
+/* Acabado de ticket: borde inferior perforado en las tarjetas de datos y los paneles de cocina, igual que el Resumen. */
+.dashboard-app-shell .dashboard-main .borde-ticket { position: relative; }
+.dashboard-app-shell .dashboard-main .borde-ticket::after {
   content: ''; position: absolute; left: 15px; right: 15px; bottom: -1px; height: 10px;
   background: radial-gradient(circle at 10px 10px, #0b0a0a 8px, transparent 8.5px) repeat-x;
   background-size: 30px 10px; pointer-events: none;
 }
-.dashboard-app-shell .dashboard-main .card:has(> .table-scroll, > table, > div > table) { padding-bottom: 12px; }
