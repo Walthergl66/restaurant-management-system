@@ -63,7 +63,6 @@ export default function KitchenScreen() {
 
   const connectionBlocked = comandasQuery.isError
   const isPendingAction = (id: number) => connectionBlocked || (preparar.isPending && preparar.variables === id) || (listo.isPending && listo.variables === id)
-  const activasCount = comandas.filter((c) => c.estado === 'PENDIENTE' || c.estado === 'EN_PREPARACION' || c.estado === 'LISTO').length
   const lastUpdated = comandasQuery.dataUpdatedAt ? new Date(comandasQuery.dataUpdatedAt) : null
 
   return (
@@ -72,7 +71,6 @@ export default function KitchenScreen() {
         <section style={{ display: 'flex', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <PageHeader title="Comandas" />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <BadgeInfo label="Activas" value={String(activasCount)} tone="var(--text)" />
             <BadgeInfo label="Actualización" value={lastUpdated ? lastUpdated.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Sin datos'} tone="var(--muted)" />
           </div>
         </section>
