@@ -62,7 +62,7 @@ Convenciones: imports por barrel, sin fetching directo en componentes, estado se
 
 `frontend/src/app/cocina/layout.tsx` usa el mismo `DashboardShell` que el resto de la web (misma barra lateral y TopBar, tema oscuro):
 
-- En la barra lateral aparece el grupo **Cocina** con **Resumen de cocina** (`/cocina`) y **Pantalla de cocina** (`/cocina/comandas`). El rol COCINA solo ve ese grupo; ADMIN lo ve junto a los demás; CAJERO no.
+- En la barra lateral aparece el grupo **Cocina** con **Resumen** (`/cocina`) y **Comandas** (`/cocina/comandas`). El rol COCINA solo ve ese grupo; ADMIN lo ve junto a los demás; CAJERO no.
 - `KitchenShell` ya no dibuja encabezado ni menú: solo envuelve el contenido de las pantallas de cocina.
 - Las pantallas de cocina usan las variables de color del tema oscuro (`--surface`, `--border`, `--text`…) y no muestran ventas, caja ni reportes financieros.
 

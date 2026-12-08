@@ -11,8 +11,8 @@ import { hasPermiso } from '@/shared/lib/permissions'
 type NavGroup = 'Cocina' | 'Operación' | 'Caja y cobros' | 'Administración' | 'Control'
 
 const NAV: { href: string; label: string; icon: typeof LayoutDashboard; group: NavGroup; permisos?: string[] }[] = [
-  { href: '/cocina', group: 'Cocina',           label: 'Resumen de cocina',  icon: LayoutDashboard, permisos: ['comandas:ver'] },
-  { href: '/cocina/comandas', group: 'Cocina', label: 'Pantalla de cocina', icon: ChefHat,       permisos: ['comandas:ver'] },
+  { href: '/cocina', group: 'Cocina',           label: 'Resumen',            icon: LayoutDashboard, permisos: ['comandas:ver'] },
+  { href: '/cocina/comandas', group: 'Cocina', label: 'Comandas',           icon: ChefHat,       permisos: ['comandas:ver'] },
   { href: '/dashboard', group: 'Operación',       label: 'Resumen',            icon: LayoutDashboard },
   { href: '/pedidos', group: 'Operación',         label: 'Pedidos',            icon: ShoppingBag,   permisos: ['pedidos:ver'] },
   { href: '/comandas', group: 'Operación',        label: 'Comandas',           icon: ChefHat,       permisos: ['comandas:ver'] },
@@ -46,6 +46,8 @@ export default function Sidebar({ pinned, onTogglePinned, onNavigate, onExpand, 
   const nav = NAV.filter((item) => {
     if (esCocina) return item.group === 'Cocina'
     if (item.group === 'Cocina' && user?.rol !== 'ADMIN') return false
+    // El administrador usa el tablero de cocina como única pantalla de comandas.
+    if (item.href === '/comandas' && user?.rol === 'ADMIN') return false
     return !item.permisos || hasPermiso(user, ...item.permisos)
   })
 
