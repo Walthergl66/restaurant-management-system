@@ -111,7 +111,7 @@ Los endpoints están en la [API](../docs/api/README.md).
 El dashboard combina los pedidos recientes con el estado y apertura inicial de la
 caja del turno, métricas de ventas y métodos de pago, una gráfica de ventas de los
 últimos siete días y los productos más vendidos. Los pedidos enlazan a su detalle;
-los accesos de operación llevan a pedidos y caja. Muestra los ocho pedidos más
+los accesos de operación llevan a pedidos y caja. Muestra los dos pedidos más
 recientes por fecha de creación, ordenados de más nuevo a más antiguo. Combina pedidos
 de salón con pedidos de retiro y domicilio, e incluye estados como `ENTREGADO`,
 `ENVIADO` y `ANULADO`; en pedidos de la app no se muestran borradores. El origen se

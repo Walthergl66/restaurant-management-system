@@ -137,7 +137,7 @@ Protegidas por `DashboardShell` + `AuthGuard`. La autorización fina depende de 
 
 | Ruta | Pantalla | Qué ofrece | Control de acceso visible |
 |---|---|---|---|
-| `/dashboard` | `DashboardScreen` | Resumen operativo, ventas de hoy y de ayer (pedidos completados, `/ventas/dias`; $0.00 si no hay fila), caja y hasta ocho pedidos recientes de salón y de la app. | Roles `ADMIN`,`CAJERO`. |
+| `/dashboard` | `DashboardScreen` | Resumen operativo, ventas de hoy y de ayer (pedidos completados, `/ventas/dias`; $0.00 si no hay fila), caja y los dos pedidos más recientes de salón y de la app, las últimas 5 ventas diarias (con enlace a Reportes) y los 5 productos más vendidos. | Roles `ADMIN`,`CAJERO`. |
 | `/pedidos` | `PedidosScreen` | Monitor de salón y app, con filtros por estado y búsqueda por código, mesa u origen; la insignia **Completado** (reutiliza el estilo de Entregado, contraste AA) reemplaza a Entregado cuando el pedido trae `completadoAt`. | `pedidos:ver`, roles admin/cajero. |
 | `/pedidos/[codigo]` | `PedidoDetalle` | Detalle de un pedido de salón. | `pedidos:ver`, roles admin/cajero. |
 | `/pedidos/app/[codigo]` | `PedidoDetalle` | Detalle web de un pedido de retiro o domicilio de la app. | `pedidos:ver`, roles admin/cajero. |

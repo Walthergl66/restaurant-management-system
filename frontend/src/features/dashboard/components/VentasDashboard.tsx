@@ -51,7 +51,8 @@ export default function VentasDashboard() {
     monto: d.total,
     peak: maxMonto > 0 && d.total === maxMonto,
   }))
-  const topProductos = reporte?.porProducto?.slice(0, 4) ?? []
+  const ultimasVentas = [...porDia].reverse().filter(d => d.numeroPedidos > 0 || d.total > 0).slice(0, 5)
+  const topProductos = reporte?.porProducto?.slice(0, 5) ?? []
   const ticketPromedio = ventasHoy && ventasHoy.numeroPedidos > 0 ? ventasHoy.total / ventasHoy.numeroPedidos : 0
 
   return (
@@ -128,7 +129,10 @@ export default function VentasDashboard() {
       <section className={styles.analytics} aria-label="Estadísticas">
         <QueryBoundary queries={[semanaQuery]} label="las ventas de los últimos 7 días">
           <div className={styles.panel}>
-            <div className={styles.panelHeader}><h2>Ventas de los últimos 7 días</h2></div>
+            <div className={styles.panelHeader}>
+              <h2>Ventas de los últimos 7 días</h2>
+              <Link href="/reportes">Ver todas las ventas <ArrowRight size={17} /></Link>
+            </div>
             {loadSemana
               ? <p className={styles.empty}>Cargando…</p>
               : !hayVentasSemana
@@ -147,6 +151,17 @@ export default function VentasDashboard() {
                       </Bar>
                     </BarChart>
                   </ResponsiveContainer>}
+            {hayVentasSemana && (
+              <div className={styles.products} aria-label="Últimas ventas">
+                {ultimasVentas.map(d => (
+                  <div key={d.fecha}>
+                    <strong>{etiquetaDia(d.fecha)}</strong>
+                    <span>{d.numeroPedidos} {d.numeroPedidos === 1 ? 'pedido' : 'pedidos'}</span>
+                    <b>{fmt(d.total)}</b>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </QueryBoundary>
 
