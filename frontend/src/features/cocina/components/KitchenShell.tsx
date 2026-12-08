@@ -65,8 +65,8 @@ export default function KitchenShell({
         style={{
           width: collapsed ? 78 : 248,
           flexShrink: 0,
-          background: 'linear-gradient(180deg, #171412 0%, #12100e 100%)',
-          borderRight: '1px solid #2f2923',
+          background: 'var(--surface)',
+          borderRight: '1px solid var(--border)',
           display: 'flex',
           flexDirection: 'column',
           padding: collapsed ? '16px 10px' : '20px 14px',
@@ -131,13 +131,10 @@ export default function KitchenShell({
           })}
         </nav>
 
-        <div style={{ marginTop: 'auto', display: collapsed ? 'none' : 'flex', flexDirection: 'column', gap: 10, color: '#b8ab9c', fontSize: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#f0dfc9' }}>
+        <div style={{ marginTop: 'auto', display: collapsed ? 'none' : 'flex', flexDirection: 'column', gap: 10, color: 'var(--muted)', fontSize: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text)' }}>
             <UtensilsCrossed size={16} color="#f5a623" />
             <span>Estación de pase</span>
-          </div>
-          <div style={{ border: '1px dashed rgba(245,166,35,.35)', borderRadius: 14, padding: 12, background: 'rgba(255,255,255,.02)' }}>
-            <div style={{ fontSize: 11, color: '#d8c7b4', lineHeight: 1.4 }}>Cocina artesanal, comandas claras y salida a tiempo.</div>
           </div>
         </div>
       </aside>
@@ -151,54 +148,43 @@ export default function KitchenShell({
             justifyContent: 'space-between',
             gap: 16,
             padding: '14px 22px',
-            borderBottom: '1px solid #dccdb9',
-            background: 'linear-gradient(180deg, #fbf5ec 0%, #f3e8d8 100%)',
+            borderBottom: '1px solid var(--border)',
+            background: 'var(--surface)',
             position: 'sticky',
             top: 0,
             zIndex: 20,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span className="kitchen-script" style={{ fontSize: 44, lineHeight: 0.9, color: '#1f1a17' }}>Kitchen Pass</span>
-                <span style={{ width: 1, height: 28, background: '#cdb89e' }} />
-                <span style={{ display: 'inline-grid', placeItems: 'center', width: 34, height: 34, borderRadius: 999, background: 'rgba(245,166,35,.16)', color: '#b45309' }}><ChefHat size={18} /></span>
-                <span style={{ fontSize: 28, fontWeight: 800, color: '#1f1a17', letterSpacing: '-.02em' }}>Cocina</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
-                <span style={{ height: 3, width: 72, background: '#f5a623', borderRadius: 999 }} />
-                <span style={{ height: 6, width: 6, background: '#e83e8c', borderRadius: 999 }} />
-                <span style={{ fontSize: 12, color: '#6f6257' }}>Estación de pase · preparación y control</span>
-              </div>
-            </div>
+            <span style={{ display: 'inline-grid', placeItems: 'center', width: 34, height: 34, borderRadius: 999, background: 'rgba(245,166,35,.16)', color: 'var(--yellow)' }}><ChefHat size={18} /></span>
+            <span style={{ fontSize: 20, fontWeight: 800, color: 'var(--text)' }}>Cocina</span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            <div className="k-pill" title={connectionOk ? 'Conexión activa' : 'Error de conexión'} style={{ background: connectionOk ? 'rgba(47,143,91,.12)' : 'rgba(217,75,75,.12)', color: connectionOk ? '#17633d' : '#b33a3a', border: `1px solid ${connectionOk ? 'rgba(47,143,91,.25)' : 'rgba(217,75,75,.25)'}` }}>
+            <div className="k-pill" title={connectionOk ? 'Conexión activa' : 'Error de conexión'} style={{ background: connectionOk ? 'rgba(47,143,91,.12)' : 'rgba(217,75,75,.12)', color: connectionOk ? 'var(--success)' : 'var(--error)', border: `1px solid ${connectionOk ? 'rgba(47,143,91,.25)' : 'rgba(217,75,75,.25)'}` }}>
               {connectionOk ? <Wifi size={14} /> : <WifiOff size={14} />}
               {connectionOk ? (isFetching ? 'Actualizando' : 'Conectado') : 'Sin conexión'}
             </div>
-            <div className="k-pill" style={{ background: '#fffaf2', color: '#3d332b', border: '1px solid #d8c7b4' }}>
+            <div className="k-pill" style={{ background: 'var(--surface-2)', color: '#d4d4d4', border: '1px solid var(--border)' }}>
               <Clock3 size={14} />
               {now.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
             </div>
-            <div style={{ fontSize: 12, color: '#6f6257', minWidth: 140, textAlign: 'right' }}>
+            <div style={{ fontSize: 12, color: 'var(--muted)', minWidth: 140, textAlign: 'right' }}>
               {lastUpdated ? `Actualizado ${lastUpdated.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : 'Sin actualizar'}
             </div>
-            <div className="k-pill" style={{ background: '#fffaf2', color: '#1f1a17', border: '1px solid #d8c7b4' }}>
+            <div className="k-pill" style={{ background: 'var(--surface-2)', color: 'var(--text)', border: '1px solid var(--border)' }}>
               {user?.username ?? 'Usuario'}
             </div>
-            <button className="k-btn" onClick={toggleFullscreen} title={fullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'} aria-label={fullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'} style={{ background: '#fffaf2', color: '#1f1a17', borderColor: '#d8c7b4' }}>
+            <button className="k-btn" onClick={toggleFullscreen} title={fullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'} aria-label={fullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'} style={{ background: 'var(--surface-2)', color: 'var(--text)', borderColor: 'var(--border)' }}>
               {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
             </button>
-            <button className="k-btn" onClick={handleLogout} title="Cerrar sesión" aria-label="Cerrar sesión" style={{ background: '#fffaf2', color: '#b33a3a', borderColor: '#d8c7b4' }}>
+            <button className="k-btn" onClick={handleLogout} title="Cerrar sesión" aria-label="Cerrar sesión" style={{ background: 'var(--surface-2)', color: 'var(--error)', borderColor: 'var(--border)' }}>
               <LogOut size={16} />
             </button>
           </div>
         </header>
 
-        <main className="kitchen-main" style={{ flex: 1, minWidth: 0, padding: 22, background: 'radial-gradient(circle at top right, rgba(245,166,35,.08), transparent 28%), linear-gradient(180deg, #f7f1e7 0%, #f2e8da 100%)' }}>{children}</main>
+        <main className="kitchen-main" style={{ flex: 1, minWidth: 0, padding: 22, background: 'var(--bg)' }}>{children}</main>
       </div>
     </div>
   )

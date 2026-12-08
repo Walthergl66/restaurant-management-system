@@ -1062,8 +1062,8 @@ svg.spin { animation: spin .9s linear infinite; }
   --k-green: #2f8f5b;
   --k-red: #d94b4b;
   --k-border: #d8c7b4;
-  background: var(--k-cream);
-  color: var(--k-ink);
+  background: var(--bg);
+  color: var(--text);
 }
 .kitchen-script {
   font-family: 'Brush Script MT', 'Segoe Script', 'Segoe Print', cursive;
