@@ -2,13 +2,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, Filter } from 'lucide-react'
 
-export type GrupoRol = { titulo: string; opciones: { valor: string; etiqueta: string }[] }
+export type GrupoFiltro = { titulo: string; opciones: { valor: string; etiqueta: string }[] }
 
-/** Filtro de rol con lista propia: grupos con título, opción activa marcada y cierre al hacer clic fuera. */
-export default function FiltroRol({ valor, grupos, onChange }: { valor: string; grupos: GrupoRol[]; onChange: (valor: string) => void }) {
+/** Filtro con lista propia: grupos con título, opción activa marcada y cierre al hacer clic fuera. */
+export default function FiltroLista({ valor, grupos, onChange, etiquetaTodos, ariaLabel }: {
+  valor: string; grupos: GrupoFiltro[]; onChange: (valor: string) => void; etiquetaTodos: string; ariaLabel: string
+}) {
   const [abierto, setAbierto] = useState(false)
   const raiz = useRef<HTMLDivElement>(null)
-  const actual = grupos.flatMap(g => g.opciones).find(o => o.valor === valor)?.etiqueta ?? 'Todos los roles'
+  const actual = grupos.flatMap(g => g.opciones).find(o => o.valor === valor)?.etiqueta ?? etiquetaTodos
 
   useEffect(() => {
     if (!abierto) return
@@ -30,13 +32,13 @@ export default function FiltroRol({ valor, grupos, onChange }: { valor: string; 
         <ChevronDown size={16} aria-hidden="true" className={abierto ? 'girada' : undefined} />
       </button>
       {abierto && (
-        <div className="filtro-rol-lista" role="listbox" aria-label="Filtrar por rol">
+        <div className="filtro-rol-lista" role="listbox" aria-label={ariaLabel}>
           <button type="button" role="option" aria-selected={valor === 'TODOS'} className={valor === 'TODOS' ? 'activa' : undefined} onClick={() => elegir('TODOS')}>
-            <span>Todos los roles</span>{valor === 'TODOS' && <Check size={15} aria-hidden="true" />}
+            <span>{etiquetaTodos}</span>{valor === 'TODOS' && <Check size={15} aria-hidden="true" />}
           </button>
           {grupos.map(g => (
-            <div key={g.titulo} role="group" aria-label={g.titulo}>
-              <p className="filtro-rol-grupo">{g.titulo}</p>
+            <div key={g.titulo || 'sin-titulo'} role="group" aria-label={g.titulo || undefined}>
+              {g.titulo && <p className="filtro-rol-grupo">{g.titulo}</p>}
               {g.opciones.map(o => (
                 <button key={o.valor} type="button" role="option" aria-selected={valor === o.valor} className={valor === o.valor ? 'activa' : undefined} onClick={() => elegir(o.valor)}>
                   <span>{o.etiqueta}</span>{valor === o.valor && <Check size={15} aria-hidden="true" />}

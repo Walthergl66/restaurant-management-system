@@ -6,6 +6,7 @@ import { useAnulaciones, useAprobarAnulacion, useRechazarAnulacion } from '../ho
 import type { EstadoAnulacion } from '../types'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import FiltroLista from '@/shared/ui/FiltroLista'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
 
 const CFG: Record<EstadoAnulacion, { label: string; badge: string }> = {
@@ -35,20 +36,15 @@ export default function AnulacionesScreen() {
             {pendientes} pendiente{pendientes > 1 ? 's' : ''}
           </span>
         )}
-      </div>
-
-      {/* filtros */}
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-        {(['TODOS', 'SOLICITADA', 'APROBADA', 'RECHAZADA'] as const).map(e => (
-          <button key={e} onClick={() => setFiltro(e)} style={{
-            padding: '8px 14px', borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: 'none',
-            background: filtro === e ? 'var(--yellow)' : 'var(--surface)',
-            color: filtro === e ? '#000' : 'var(--muted)',
-            outline: filtro !== e ? '1px solid var(--border)' : 'none',
-          }}>
-            {e === 'TODOS' ? 'Todas' : CFG[e].label}
-          </button>
-        ))}
+        <div style={{ marginLeft: 'auto' }}>
+          <FiltroLista
+            valor={filtro}
+            grupos={[{ titulo: '', opciones: (['SOLICITADA', 'APROBADA', 'RECHAZADA'] as const).map(e => ({ valor: e, etiqueta: CFG[e].label })) }]}
+            onChange={v => setFiltro(v as EstadoAnulacion | 'TODOS')}
+            etiquetaTodos="Todas las anulaciones"
+            ariaLabel="Filtrar por estado"
+          />
+        </div>
       </div>
 
       {/* tabla */}

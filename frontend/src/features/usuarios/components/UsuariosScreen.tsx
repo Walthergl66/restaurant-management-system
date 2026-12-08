@@ -4,7 +4,7 @@ import { Plus, Pencil, Trash2, Shield, UserCheck, UserX, KeyRound, Filter } from
 import { useUsuarios, useRoles, useTaxonomiaRoles, useEliminarUsuario, useCambiarEstadoUsuario } from '../hooks'
 import type { UsuarioAdminResponse } from '../types'
 import UsuarioModal from './UsuarioModal'
-import FiltroRol, { type GrupoRol } from './FiltroRol'
+import FiltroLista, { type GrupoFiltro } from '@/shared/ui/FiltroLista'
 import CambiarPasswordModal from './CambiarPasswordModal'
 import ConfirmDialog from '@/shared/ui/ConfirmDialog'
 import QueryBoundary, { hasQueryIssue } from '@/shared/ui/QueryBoundary'
@@ -31,7 +31,7 @@ export default function UsuariosScreen() {
 
   const queries = tab === 'usuarios' ? [usuariosQuery, taxonomiaQuery] : [taxonomiaQuery]
 
-  const gruposRol: GrupoRol[] = taxonomia?.categorias.length
+  const gruposRol: GrupoFiltro[] = taxonomia?.categorias.length
     ? taxonomia.categorias
         .map(c => ({ titulo: c.descripcion, opciones: c.roles.filter(r => !esRolTecnico(r.codigo)).map(r => ({ valor: r.codigo, etiqueta: etiquetaRol(r.codigo) })) }))
         .filter(g => g.opciones.length > 0)
@@ -56,7 +56,7 @@ export default function UsuariosScreen() {
           ))}
         </div>
         {tab === 'usuarios' && (
-          <FiltroRol valor={filtroRol} grupos={gruposRol} onChange={setFiltroRol} />
+          <FiltroLista valor={filtroRol} grupos={gruposRol} onChange={setFiltroRol} etiquetaTodos="Todos los roles" ariaLabel="Filtrar por rol" />
         )}
       </div>
 
