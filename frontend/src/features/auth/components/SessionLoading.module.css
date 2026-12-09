@@ -8,120 +8,76 @@
   padding: 24px;
   color: #fff;
   background:
-    radial-gradient(ellipse at 50% 46%, rgba(245, 166, 35, 0.14), transparent 34rem),
+    radial-gradient(ellipse at 50% 44%, rgba(245, 166, 35, 0.18), transparent 30rem),
     #0a0a0a;
 }
 
 .content {
   display: flex;
-  width: min(100%, 320px);
+  width: min(100%, 380px);
   flex-direction: column;
   align-items: center;
-  gap: 17px;
+  gap: 18px;
 }
 
+/* Ciclo completo: las capas caen en orden (de abajo hacia arriba), la hamburguesa se asienta, humea y se desarma. */
 .burger {
-  position: relative;
-  width: 116px;
-  height: 100px;
-  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.42));
+  --ciclo: 3.6s;
+  width: 280px;
+  height: 256px;
+  overflow: visible;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
+}
+
+.shadow {
+  fill: rgba(0, 0, 0, 0.55);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: shadow var(--ciclo) ease-in-out infinite;
+}
+
+.stack {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: squish var(--ciclo) ease-out infinite;
 }
 
 .layer {
-  position: absolute;
-  display: block;
   opacity: 0;
-  animation: assemble 2.25s cubic-bezier(0.2, 0.75, 0.25, 1) infinite;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation-duration: var(--ciclo);
+  animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.35, 1);
 }
 
-.topBun {
-  top: 20px;
-  left: 17px;
-  width: 82px;
-  height: 32px;
-  border: 2px solid #ffd36f;
-  border-radius: 48px 48px 13px 13px;
-  background: linear-gradient(180deg, #ffc654 0%, #f5a623 78%);
-  box-shadow: inset 0 -4px 0 rgba(194, 111, 10, 0.23);
-  animation-delay: 0.12s;
-}
+.bottomBun { animation-name: dropBottomBun; }
+.patty { animation-name: dropPatty; }
+.cheese { animation-name: dropCheese; }
+.tomato { animation-name: dropTomato; }
+.lettuce { animation-name: dropLettuce; }
+.topBun { animation-name: dropTopBun; }
 
-.topBun i {
-  position: absolute;
-  width: 4px;
-  height: 7px;
-  border-radius: 50%;
-  background: #fff0bd;
-  transform: rotate(36deg);
-}
-
-.sesameOne { top: 9px; left: 27px; }
-.sesameTwo { top: 6px; left: 44px; }
-.sesameThree { top: 12px; left: 59px; }
-
-.lettuce {
-  top: 51px;
-  left: 14px;
-  width: 88px;
-  height: 11px;
-  border-radius: 50%;
-  background: #78ae3d;
-  clip-path: polygon(0 43%, 10% 10%, 21% 44%, 32% 6%, 44% 44%, 56% 5%, 68% 43%, 81% 9%, 92% 43%, 100% 21%, 98% 76%, 85% 100%, 73% 70%, 60% 100%, 47% 70%, 34% 100%, 21% 68%, 8% 100%);
-  animation-delay: 0.35s;
-}
-
-.cheese {
-  top: 59px;
-  left: 24px;
-  width: 68px;
-  height: 9px;
-  border-radius: 3px;
-  background: #f7c83e;
-  clip-path: polygon(0 0, 100% 0, 100% 70%, 85% 100%, 70% 72%, 53% 100%, 35% 72%, 18% 100%, 0 72%);
-  animation-delay: 0.58s;
-}
-
-.patty {
-  top: 65px;
-  left: 18px;
-  width: 82px;
-  height: 15px;
-  border: 1px solid #92512a;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #8b4a2b, #5c3022);
-  box-shadow: inset 0 3px 0 rgba(255, 189, 106, 0.12);
-  animation-delay: 0.81s;
-}
-
-.bottomBun {
-  top: 78px;
-  left: 21px;
-  width: 76px;
-  height: 15px;
-  border: 2px solid #e99b2d;
-  border-radius: 5px 5px 18px 18px;
-  background: linear-gradient(180deg, #f6b94c, #e89425);
-  animation-delay: 1.04s;
+/* El queso se derrite sobre la carne al caer. */
+.melt {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: melt var(--ciclo) ease-out infinite;
 }
 
 .steam {
-  position: absolute;
-  top: 4px;
-  width: 3px;
-  height: 14px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 244, 214, 0.8));
-  animation: steam 1.35s ease-in-out infinite;
+  opacity: 0;
+  stroke-dasharray: 48;
+  animation: steam var(--ciclo) ease-out infinite;
 }
 
-.steamOne { left: 44px; }
-.steamTwo { top: 0; left: 57px; animation-delay: 0.2s; }
-.steamThree { left: 70px; animation-delay: 0.4s; }
+.steamTwo { animation-delay: 0.14s; }
+.steamThree { animation-delay: 0.28s; }
 
 .message {
   margin: 0;
   color: #f7ead8;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: 0.01em;
 }
@@ -135,8 +91,8 @@
 }
 
 .track {
-  width: 128px;
-  height: 3px;
+  width: 180px;
+  height: 4px;
   overflow: hidden;
   border-radius: 99px;
   background: rgba(255, 255, 255, 0.12);
@@ -151,16 +107,72 @@
   animation: progress 1.5s ease-in-out infinite;
 }
 
-@keyframes assemble {
-  0%, 5% { opacity: 0; transform: translateY(-13px) scale(0.88); }
-  18%, 82% { opacity: 1; transform: translateY(0) scale(1); }
-  100% { opacity: 0.35; transform: translateY(4px) scale(0.98); }
+/* Cada capa: aparece arriba, cae con un pequeño rebote, se mantiene y se desvanece al final del ciclo. */
+@keyframes dropBottomBun {
+  0% { opacity: 0; transform: translateY(-70px); }
+  9% { opacity: 1; transform: translateY(3px); }
+  12%, 86% { opacity: 1; transform: translateY(0); }
+  96%, 100% { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes dropPatty {
+  0%, 8% { opacity: 0; transform: translateY(-80px); }
+  17% { opacity: 1; transform: translateY(3px); }
+  20%, 86% { opacity: 1; transform: translateY(0); }
+  96%, 100% { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes dropCheese {
+  0%, 16% { opacity: 0; transform: translateY(-85px); }
+  25% { opacity: 1; transform: translateY(2px); }
+  28%, 86% { opacity: 1; transform: translateY(0); }
+  96%, 100% { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes dropTomato {
+  0%, 24% { opacity: 0; transform: translateY(-90px); }
+  33% { opacity: 1; transform: translateY(2px); }
+  36%, 86% { opacity: 1; transform: translateY(0); }
+  96%, 100% { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes dropLettuce {
+  0%, 32% { opacity: 0; transform: translateY(-95px) rotate(-3deg); }
+  41% { opacity: 1; transform: translateY(2px) rotate(1deg); }
+  44%, 86% { opacity: 1; transform: translateY(0) rotate(0); }
+  96%, 100% { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes dropTopBun {
+  0%, 40% { opacity: 0; transform: translateY(-100px); }
+  50% { opacity: 1; transform: translateY(4px); }
+  54%, 86% { opacity: 1; transform: translateY(0); }
+  96%, 100% { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes melt {
+  0%, 25% { transform: scaleY(0.72); }
+  40%, 100% { transform: scaleY(1); }
+}
+
+@keyframes squish {
+  0%, 50% { transform: scale(1, 1); }
+  55% { transform: scale(1.05, 0.93); }
+  60% { transform: scale(0.98, 1.03); }
+  65%, 100% { transform: scale(1, 1); }
+}
+
+@keyframes shadow {
+  0% { opacity: 0.2; transform: scaleX(0.55); }
+  12% { opacity: 0.45; transform: scaleX(0.9); }
+  55%, 86% { opacity: 0.7; transform: scaleX(1); }
+  100% { opacity: 0.2; transform: scaleX(0.55); }
 }
 
 @keyframes steam {
-  0%, 100% { opacity: 0; transform: translateY(5px) scaleY(0.7); }
-  45% { opacity: 0.8; }
-  65% { opacity: 0; transform: translateY(-11px) scaleY(1.15); }
+  0%, 56% { opacity: 0; stroke-dashoffset: 48; transform: translateY(6px); }
+  66% { opacity: 0.75; stroke-dashoffset: 0; transform: translateY(0); }
+  84%, 100% { opacity: 0; stroke-dashoffset: -48; transform: translateY(-10px); }
 }
 
 @keyframes dots {
@@ -174,11 +186,16 @@
 
 @media (max-width: 520px) {
   .content { gap: 14px; }
-  .message { font-size: 15px; }
+  .burger { width: 210px; height: 192px; }
+  .message { font-size: 16px; }
+  .track { width: 150px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .shadow,
+  .stack,
   .layer,
+  .melt,
   .steam,
   .ellipsis,
   .track span {
@@ -186,6 +203,7 @@
   }
 
   .layer { opacity: 1; transform: none; }
+  .shadow { opacity: 0.6; }
   .steam { display: none; }
   .ellipsis { width: 1.1em; }
   .track span { width: 100%; transform: none; }
