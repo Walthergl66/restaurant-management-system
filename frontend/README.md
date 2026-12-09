@@ -230,8 +230,8 @@ que indica contactar a un administrador y mensajes en línea para campos incompl
 o errores de autenticación. Los campos y botones muestran foco de teclado; los controles
 de contraseña y recuperación tienen áreas táctiles amplias.
 Mientras se comprueba la sesión, tanto en rutas protegidas como al abrir el login con
-una sesión activa, aparece una pantalla centrada con capas de hamburguesa que se
-ensamblan, el texto “Preparando tu espacio…” y una barra de progreso. El overlay no
+una sesión activa, aparece una pantalla centrada con una hamburguesa grande que se
+arma de abajo hacia arriba (pan, carne, queso, tomate, lechuga y pan), se asienta y humea, el texto “Preparando tu espacio…” y una barra de progreso. El overlay no
 muestra el logo. Cuando el sistema solicita movimiento reducido, la animación se
 presenta de forma estática.
 
