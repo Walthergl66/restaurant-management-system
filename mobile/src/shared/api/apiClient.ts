@@ -54,7 +54,10 @@ class ApiClient {
         });
 
         if (!response.ok) {
-          this.handleSessionExpired();
+          // Solo un rechazo explícito invalida la sesión; un 5xx/gateway caído es transitorio.
+          if (response.status >= 400 && response.status < 500) {
+            this.handleSessionExpired();
+          }
           return null;
         }
 
@@ -73,7 +76,7 @@ class ApiClient {
 
         return data.accessToken;
       } catch {
-        this.handleSessionExpired();
+        // Sin red al renovar: se conserva la sesión; la petición original falla y se puede reintentar.
         return null;
       } finally {
         this.refreshPromise = null;
