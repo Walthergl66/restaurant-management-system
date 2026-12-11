@@ -59,9 +59,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Valida el access token (y refresca internamente si hace falta).
         const me = await authService.getMe();
         setUsuario(me);
+        // Si getMe renovó los tokens, hay que conservar los nuevos: releer el
+        // almacenamiento en vez de reescribir los de antes (el refresh token
+        // viejo ya está consumido y su reuso revoca toda la familia).
+        const vigente = (await authStorage.load()) ?? stored;
         await authStorage.save({
-          accessToken: stored.accessToken,
-          refreshToken: stored.refreshToken,
+          accessToken: vigente.accessToken,
+          refreshToken: vigente.refreshToken,
           usuario: me,
         });
       } catch (e) {
