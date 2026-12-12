@@ -25,7 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/theme/colors';
-import { useCart, claveLinea } from '@/features/carrito';
+import { useCart, claveLinea, aLineaPedido } from '@/features/carrito';
 import { pedidosService } from '@/features/pedidos';
 import {
   coordDesdeDireccion,
@@ -196,12 +196,7 @@ export default function CheckoutScreen() {
         metodoEntrega,
         direccionId,
         idempotencyKey: idempotencyKey.current,
-          items: items.map(item => ({
-            productoId: item.producto.id,
-            cantidad: item.cantidad,
-            extraIds: item.extras.map(extra => extra.id),
-            observaciones: item.observaciones,
-          })),
+        items: items.map(aLineaPedido),
       });
 
       // 2) Confirmar con la MISMA clave (congela el total)
