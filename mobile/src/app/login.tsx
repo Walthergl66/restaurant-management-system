@@ -150,9 +150,9 @@ export default function LoginScreen() {
 }
 
 const TAMANO_LOGO = 170;
-/** Tamaño de bienvenido-arco.png en pantalla (el archivo está a 4x de 181×50, así que se ve nítido agrandado). */
-const ANCHO_SALUDO = 235;
-const ALTO_SALUDO = 65;
+/** Tamaño de bienvenido-arco.png en pantalla (el archivo está a 5x de 180×49, así que se ve nítido agrandado). */
+const ANCHO_SALUDO = 290;
+const ALTO_SALUDO = 79;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#202022' },
