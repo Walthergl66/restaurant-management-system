@@ -15,6 +15,7 @@ DockerFn = Callable[..., Awaitable[str]]  # misma firma que ejecutar_docker
 COMANDO_CREAR = ('docker compose --env-file ../backend/.env --env-file ../frontend/.env '
                  '-f ../docker-compose.yml -f compose.yml create --no-build --no-recreate backend-2')
 SEGUNDOS_ARRANQUE = 60
+SALTADAS = ('host', 'connection', 'upgrade', 'content-length', 'transfer-encoding')
 
 
 def crear_app_panel(config: Config, estado: Estado, sesion: ClientSession,
@@ -99,7 +100,9 @@ def crear_app_panel(config: Config, estado: Estado, sesion: ClientSession,
         if request.method != 'GET':
             raise web.HTTPNotFound()
         try:
-            async with sesion.get(config.vista_url + request.rel_url.raw_path_qs) as r:
+            enviadas = {k: v for k, v in request.headers.items() if k.lower() not in SALTADAS}
+            async with sesion.get(config.vista_url + request.rel_url.raw_path_qs,
+                                  headers=enviadas) as r:
                 cabeceras = [(k, v) for k, v in r.headers.items()
                              if k.lower() not in ('connection', 'transfer-encoding')]
                 return web.Response(body=await r.read(), status=r.status, headers=cabeceras)

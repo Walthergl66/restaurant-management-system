@@ -144,3 +144,22 @@ async def test_apagar_limpia_arrancando(montar):
     r = await cliente.post('/power/stop/0', headers=H, allow_redirects=False)
     assert r.status == 303
     assert estado.backends[0].starting_until == 0
+
+
+async def test_vista_recibe_cabeceras_del_cliente(montar, aiohttp_server):
+    from aiohttp import web
+
+    async def eco(request):
+        return web.json_response({k: request.headers.get(k) for k in
+                                  ('RSC', 'Next-Router-State-Tree', 'Host')})
+
+    app = web.Application()
+    app.router.add_get('/{cola:.*}', eco)
+    vista = await aiohttp_server(app)
+    config = replace(Config(), vista_url=str(vista.make_url('')).rstrip('/'))
+    cliente, _, _ = await montar(config)
+    r = await cliente.get('/?_rsc=x', headers={**H, 'RSC': '1', 'Next-Router-State-Tree': 'abc'})
+    datos = await r.json()
+    assert datos['RSC'] == '1'
+    assert datos['Next-Router-State-Tree'] == 'abc'
+    assert datos['Host'] != '127.0.0.1:9191'
