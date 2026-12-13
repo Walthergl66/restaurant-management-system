@@ -1,0 +1,46 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f5f7fa; color: #20283a; font: 14px "Segoe UI", sans-serif; }
+.wrap { width: min(1200px, 94%); margin: auto; }
+header { background: white; border-bottom: 1px solid #dfe4eb; }
+header .wrap { display: flex; align-items: center; gap: 24px; height: 70px; color: #667084; }
+header b { color: #20283a; font-size: 18px; }
+.live { margin-left: auto; border-radius: 30px; padding: 7px 13px; color: #00805e; background: #e3f7ee; }
+.heading, .actions { display: flex; align-items: center; gap: 10px; }
+.heading { justify-content: space-between; margin: 30px 0 20px; flex-wrap: wrap; }
+h1 { font-size: 32px; letter-spacing: -1px; margin: 0; }
+h2 { margin: 0; font-size: 21px; }
+button { font: 600 14px "Segoe UI", sans-serif; border: 1px solid #d7dce4; background: white; color: #263044; border-radius: 9px; padding: 10px 15px; cursor: pointer; }
+button:hover { background: #f1f4f8; }
+button:focus-visible, a:focus-visible { outline: 3px solid #496ad8; }
+button.primary { color: white; background: #e04a17; border-color: #e04a17; }
+button.danger { color: #b82e31; }
+form { margin: 0; }
+.canvas,.traffic { background: white; border: 1px solid #dfe4eb; border-radius: 17px; overflow: hidden; }
+.map { display: grid; grid-template-columns: 1.1fr 1.4fr 1.1fr 1fr; gap: 22px; align-items: center; min-height: 410px; padding: 32px; background: radial-gradient(#d9dde5 .8px,transparent 1px) center/18px 18px,#fbfcfe; }
+.clients,.servers { display: grid; gap: 65px; }
+.node { background: white; border: 1px solid #d5dce7; border-radius: 13px; padding: 16px; box-shadow: 0 4px 12px #17243a0b; }
+.node strong,.node small { display: block; }
+.node strong { font-size: 16px; }
+.node small { color: #707a8c; margin: 5px 0 12px; }
+.node button { margin-top: 12px; display: block; padding: 6px 12px; font-size: 12px; }
+.node a { display: inline-block; margin-left: 8px; color: #4765bb; }
+.badge { font-size: 12px; color: #69778b; }
+.badge:before { content: '● '; }
+.badge.up { color: #00815c; }
+.paths h3 { margin: 10px 0; font-size: 13px; color: #687386; }
+.paths h3:not(:first-child) { margin-top: 36px; }
+.route { border-left: 4px solid #abb4c1; margin: 8px 0; padding: 5px 8px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+.route.active { border-color: #e04a17; color: #ad3c16; background: #fff4ed; }
+.route.standby { border-color: #6686dc; color: #4766b5; }
+.route.cut { opacity: .65; border-left-style: dotted; }
+.route button { font-size: 12px; padding: 6px 9px; }
+.legend { padding: 16px 24px; border-top: 1px solid #e2e6ed; color: #687386; font-size: 12px; }
+.traffic { padding: 20px 24px; margin-top: 22px; }
+.traffic h2 span { font-size: 12px; background: #edf0f5; border-radius: 12px; padding: 4px 8px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin-top: 20px; text-align: left; white-space: nowrap; }
+th,td { border-top: 1px solid #e8ecf1; padding: 12px; }
+th { color: #758093; font-size: 12px; }
+.note { color: #758093; font-size: 12px; }
+@media (max-width: 850px) { .map { grid-template-columns: 1fr 1.4fr 1fr; padding: 18px; gap: 10px; } .database { grid-column: 2; } }
+@media (max-width: 550px) { .map { grid-template-columns: 1fr; } .database { grid-column: 1; } .clients,.servers { gap: 12px; } .heading { gap: 14px; } header .wrap { gap: 10px; } header b { font-size: 14px; } }

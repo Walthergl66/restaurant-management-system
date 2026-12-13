@@ -11,6 +11,15 @@ por separado y proporciona failover HTTP para frontend y mobile. Configura sus
 upstreams según la red de cada despliegue y ubica el gateway en un host
 independiente de ambos backends. Consulta la [guía de gateway HA](gateway-ha.md).
 
+Para presentar los flujos desde un equipo local se puede usar el
+[panel `orquestacion/`](../../orquestacion/README.md). Sus rutas en `7071` para
+la web y `2325` para Expo son independientes del gateway Caddy. Los
+interruptores controlan entradas por cliente, y las acciones de energía operan
+los contenedores Docker reales `restaurante-backend` y
+`restaurante-backend-2`. Ambas réplicas acceden a la misma base configurada en
+`backend/.env`. Es una herramienta de desarrollo y demostración, no una consola
+para producción.
+
 Al ejecutar el backend directamente con Maven (por ejemplo, desde WSL), el perfil
 base limita Hikari a 3 conexiones máximas y 1 ociosa para reducir el consumo sobre
 una base compartida. El perfil `prod` conserva 20 máximas y 5 ociosas. Estos

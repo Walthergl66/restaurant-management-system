@@ -17,6 +17,7 @@ Documentación basada en la implementación del monorepo de gestión de restaura
 - [Patrón de traducción de pedidos](api/patrones-traduccion-pedidos.md)
 - [Despliegue](operacion/despliegue.md)
 - [Gateway de API con failover](operacion/gateway-ha.md)
+- [Orquestación visual local para presentar los flujos de la aplicación](../orquestacion/README.md)
 - [Manual de incidentes: caída de una instancia del backend](operacion/manual-incidentes.md)
 - [Pruebas de carga](operacion/pruebas-carga.md)
 - [Impresión de comandas: agente, instalación y formato del ticket](operacion/impresion.md)
@@ -28,6 +29,7 @@ Documentación basada en la implementación del monorepo de gestión de restaura
 - [Web](../frontend/README.md)
 - [Aplicación móvil](../mobile/README.md)
 - [Gateway de API](../gateway/README.md)
+- [Panel de orquestación](../orquestacion/README.md)
 
 
 ## Entregas sobre archivos multimedia

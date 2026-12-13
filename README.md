@@ -26,6 +26,12 @@ Repositorio estructurado como **monorepo**: cada componente reside en su propio 
 │   ├── package.json    # Dependencias npm y scripts (start, android, ios, web)
 │   ├── README.md       # Guía de la app móvil (cliente y mesero)
 │   └── src/            # Rutas Expo Router, features/ y shared/
+├── orquestacion/       # Panel local para presentar y controlar los flujos entre clientes y API
+│   ├── server.py       # Inicio de operaciones Python
+│   ├── operaciones.py  # Docker, sondeos y rutas entre clientes y backend
+│   ├── visualizacion.py # Confirmaciones HTML
+│   └── visualizaciones/ # Aplicación Next.js para mapa, tráfico y conexiones
+│   └── README.md       # Instalación, demostración y recuperación
 ├── docs/               # Documentación complementaria (API, carga, producción, escalado)
 ├── docker-compose.yml  # Configuración para ejecutar el Backend en Docker (lee backend/.env)
 └── README.md           # Guía principal del repositorio
@@ -186,6 +192,14 @@ docker compose --env-file backend/.env -f docker-compose.prod.yml up --build -d
 ```
 
 Consulta más detalles en [docs/operacion/despliegue.md](docs/operacion/despliegue.md).
+
+## Presentación visual de flujos
+
+Para una demostración local con un panel que muestra el tráfico y permite
+cambiar rutas de la web y el móvil, encender o detener backends, sigue la
+[guía del panel de orquestación](orquestacion/README.md). El panel controla
+contenedores Docker reales y sus backends usan PostgreSQL compartido. Es una
+herramienta de presentación en desarrollo, separada del gateway de producción.
 
 Documentación complementaria:
 
