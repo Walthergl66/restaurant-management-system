@@ -145,7 +145,8 @@ claro.
 
 Orden de precedencia: variables del entorno, luego `orquestacion/.env`, luego
 los valores por defecto. Se ignoran otras variables y nunca se leen
-`backend/.env` ni `frontend/.env`.
+`backend/.env` ni `frontend/.env`. Guarda `orquestacion/.env` en UTF-8 (con o sin
+BOM); otra codificación o un archivo ilegible impide arrancar con un mensaje claro.
 
 | Variable | Defecto | Uso |
 | --- | --- | --- |
@@ -168,6 +169,9 @@ compilar o verificar en otra carpeta sin tocar una vista en ejecución.
 - «Apagar ambos» detiene los contenedores reales `restaurante-backend` y
   `restaurante-backend-2` en Docker. Por tanto, también afecta a la API directa
   en `8080` y `8082`, al Compose principal y a cualquier cliente que los use.
+  Si el contenedor 2 aún no se ha creado, solo detiene backend 1; si ninguno
+  existe, responde `409`. Si una de las réplicas falla, la página `502` indica
+  cuál y con qué error, y la otra conserva el resultado de su operación.
 - Para recuperar el servicio, enciende backend 1 o ambos y espera a que se
   marquen «En línea». El backend vuelve a estar listo cuando `/api/ready` y
   `/actuator/health` responden correctamente. Spring ejecuta Flyway y tareas al

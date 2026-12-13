@@ -31,10 +31,16 @@ Repositorio estructurado como **monorepo**: cada componente reside en su propio 
 │   ├── operaciones.py  # Compone los módulos y arranca los puertos
 │   ├── config.py       # Configuración y validación del entorno
 │   ├── proxy.py        # Proxy HTTP/WebSocket y conmutación entre réplicas
+│   ├── estado.py       # Estado en memoria: réplicas, rutas, trazas y sockets
+│   ├── docker_cli.py   # Ejecución de Docker con errores legibles
+│   ├── sondeo.py       # Sondeo periódico de Docker, frontend y réplicas
 │   ├── panel.py        # Rutas y acciones del panel
+│   ├── paginas.py      # Páginas HTML de confirmación y mensajes
 │   ├── mobile.py       # Inicio de Expo con la URL del canal móvil
 │   ├── compose.yml     # Contenedor backend-2 de la presentación
 │   ├── .env.example    # Plantilla de configuración del panel
+│   ├── requirements-dev.txt # Dependencias de desarrollo y pruebas
+│   ├── pytest.ini      # Configuración de pytest
 │   ├── tests/          # Pruebas automáticas (pytest)
 │   ├── visualizaciones/ # Aplicación Next.js para mapa, tráfico y conexiones
 │   └── README.md       # Instalación, demostración y recuperación
