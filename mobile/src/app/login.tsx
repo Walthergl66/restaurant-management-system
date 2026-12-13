@@ -53,9 +53,11 @@ export default function LoginScreen() {
   };
 
   // En pantallas bajas el saludo y el logo se encogen para que todo quepa sin desplazar.
-  const { height } = useWindowDimensions();
-  const escala = Math.min(1, Math.max(0.62, (height - 460) / 300));
+  const { width, height } = useWindowDimensions();
+  const escala = Math.min(1, Math.max(0.5, (height - 500) / 300));
   const tamanoLogo = Math.round(TAMANO_LOGO * escala);
+  // «Bienvenido» ocupa el mismo ancho que los campos: contenido (máx. 420) menos el relleno y borde de la tarjeta.
+  const anchoSaludo = Math.min(width - 48, 420) - 2 * 18 - 2;
 
   const estiloCampo = (campo: 'usuario' | 'password') => [
     styles.field,
@@ -78,7 +80,7 @@ export default function LoginScreen() {
                 iOS, Android y web: curvar texto en tiempo real recortaba letras en los teléfonos. */}
             <Image
               source={saludo}
-              style={{ width: ANCHO_SALUDO * escala, height: ALTO_SALUDO * escala, marginBottom: 4 * escala }}
+              style={{ width: anchoSaludo, height: anchoSaludo * PROPORCION_SALUDO, marginBottom: 4 * escala }}
               resizeMode="contain"
               accessibilityLabel="Bienvenido"
             />
@@ -150,9 +152,8 @@ export default function LoginScreen() {
 }
 
 const TAMANO_LOGO = 170;
-/** Tamaño de bienvenido-arco.png en pantalla (el archivo está a 5x de 180×49, así que se ve nítido agrandado). */
-const ANCHO_SALUDO = 290;
-const ALTO_SALUDO = 79;
+/** Alto/ancho de bienvenido-arco.png (generada a alta resolución para verse nítida al ancho de los campos). */
+const PROPORCION_SALUDO = 321 / 1234;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#202022' },
