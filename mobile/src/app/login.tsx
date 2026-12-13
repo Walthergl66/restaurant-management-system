@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useFonts } from 'expo-font';
 import Svg, { Path, Text as SvgText, TextPath } from 'react-native-svg';
-import { View, Text, StyleSheet, Image, TextInput, TouchableOpacity, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Image, TextInput, TouchableOpacity, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -54,6 +54,11 @@ export default function LoginScreen() {
     }
   };
 
+  // En pantallas bajas el saludo y el logo se encogen para que todo quepa sin desplazar.
+  const { height } = useWindowDimensions();
+  const escala = Math.min(1, Math.max(0.7, (height - 460) / 300));
+  const tamanoLogo = Math.round(TAMANO_LOGO * escala);
+
   const estiloCampo = (campo: 'usuario' | 'password') => [
     styles.field,
     campoActivo === campo && styles.fieldActivo,
@@ -71,7 +76,7 @@ export default function LoginScreen() {
 
           <View style={styles.content}>
             {/* Saludo en arco sobre el logo, en el naranja del pan de la hamburguesa. */}
-            <Svg width={260} height={92} viewBox="0 0 260 92" style={styles.arco} accessibilityLabel="Bienvenido">
+            <Svg width={260 * escala} height={92 * escala} viewBox="0 0 260 92" style={{ marginBottom: -64 * escala }} accessibilityLabel="Bienvenido">
               <Path id="arcoBienvenido" d="M 24 88 A 112 112 0 0 1 236 88" fill="none" />
               <SvgText
                 fill="#F59D00"
@@ -83,7 +88,7 @@ export default function LoginScreen() {
                 <TextPath href="#arcoBienvenido" startOffset="50%">Bienvenido</TextPath>
               </SvgText>
             </Svg>
-            <Image source={logo} style={styles.logo} resizeMode="contain" accessibilityLabel="Estación Burger" />
+            <Image source={logo} style={[styles.logo, { width: tamanoLogo, height: tamanoLogo }]} resizeMode="contain" accessibilityLabel="Estación Burger" />
 
             <View style={styles.card}>
               <Text style={styles.subtitle}>Inicia sesión para pedir y seguir tus pedidos.</Text>
@@ -158,9 +163,7 @@ const styles = StyleSheet.create({
   help: { alignSelf: 'flex-end', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 5 },
   helpText: { color: '#FFF8EF', fontSize: 15 },
   content: { width: '100%', maxWidth: 420, alignSelf: 'center', flex: 1, justifyContent: 'center', alignItems: 'center' },
-  arco: { marginBottom: -64 },
-  // El logo se monta sobre el borde superior de la tarjeta.
-  logo: { width: TAMANO_LOGO, height: TAMANO_LOGO, marginBottom: -TAMANO_LOGO * 0.16, zIndex: 1 },
+  logo: { marginBottom: 14 },
   card: {
     width: '100%',
     backgroundColor: '#2B2B2E',
@@ -168,7 +171,7 @@ const styles = StyleSheet.create({
     borderColor: '#3A3A3E',
     borderRadius: 24,
     paddingHorizontal: 18,
-    paddingTop: TAMANO_LOGO * 0.16 + 14,
+    paddingTop: 20,
     paddingBottom: 20,
   },
   subtitle: { color: '#D8CFC4', fontSize: 15, lineHeight: 22, textAlign: 'center', marginBottom: 18 },
