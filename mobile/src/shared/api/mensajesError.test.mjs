@@ -16,8 +16,10 @@ test('el aviso técnico de token JWT se muestra como sesión expirada', () => {
   assert.equal(m.mensajeAmigable(error(401, 'Token de refresco inválido')), m.MENSAJE_SESION_EXPIRADA);
 });
 
-test('las credenciales incorrectas conservan el texto del servidor', () => {
+test('las credenciales incorrectas conservan el texto del servidor aunque el tipo sea no-autenticado', () => {
   assert.equal(m.mensajeAmigable(error(401, 'Usuario o contraseña incorrectos')), 'Usuario o contraseña incorrectos');
+  const e = error(401, 'Usuario o contraseña incorrectos', { type: 'urn:problem:restaurante:no-autenticado' });
+  assert.equal(m.mensajeAmigable(e), 'Usuario o contraseña incorrectos');
 });
 
 test('sin conexión, errores del servidor y límite de intentos', () => {

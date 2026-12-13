@@ -35,7 +35,9 @@ export function mensajeAmigable(error: ErrorApiPlano): string {
   const texto = (message ?? '').trim();
 
   if (status === 0) return MENSAJE_SIN_CONEXION;
-  if (type.endsWith(':no-autenticado') || (status === 401 && (texto === '' || esTecnico(texto)))) {
+  // El backend usa el tipo "no-autenticado" también para credenciales incorrectas: solo se trata como
+  // sesión vencida cuando el texto está vacío o es técnico.
+  if (status === 401 && (texto === '' || esTecnico(texto))) {
     return MENSAJE_SESION_EXPIRADA;
   }
   if (status === 429) return MENSAJE_DEMASIADOS_INTENTOS;

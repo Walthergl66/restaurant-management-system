@@ -57,4 +57,14 @@ function resolveApiUrl(): string {
   return DEFAULT_API_URL;
 }
 
-export const API_BASE_URL = resolveApiUrl();
+/**
+ * Todas las rutas de la API cuelgan de /api/v1. Si la URL configurada es solo el origen
+ * (p. ej. `http://192.168.1.5:8080`), se completa el prefijo: sin él, cada petición cae fuera
+ * de la API y el backend responde 401 "no autenticado" incluso al iniciar sesión.
+ */
+export function normalizarApiUrl(url: string): string {
+  const limpia = url.trim().replace(/\/+$/, '');
+  return /\/api\/v\d+$/.test(limpia) ? limpia : `${limpia}/api/v1`;
+}
+
+export const API_BASE_URL = normalizarApiUrl(resolveApiUrl());
