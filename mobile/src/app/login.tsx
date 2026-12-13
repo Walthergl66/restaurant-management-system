@@ -1,6 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { useFonts } from 'expo-font';
-import Svg, { Path, Text as SvgText, TextPath } from 'react-native-svg';
 import { View, Text, StyleSheet, Image, TextInput, TouchableOpacity, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -9,6 +7,7 @@ import { useAuth } from '@/features/auth';
 import { ApiError, mensajeDeError } from '@/shared/api/apiError';
 import { useToast } from '@/components/ui/Toast';
 import logo from '../../assets/estacion-burger-identidad.png';
+import saludo from '../../assets/bienvenido-arco.png';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -20,7 +19,6 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const toast = useToast();
   const [campoActivo, setCampoActivo] = useState<'usuario' | 'password' | null>(null);
-  const [fuentesListas] = useFonts({ KaushanScript: require('../../assets/KaushanScript-Regular.ttf') });
 
   useEffect(() => {
     if (error) toast.mostrar({ titulo: 'No pudimos iniciar sesión', mensaje: error });
@@ -75,19 +73,15 @@ export default function LoginScreen() {
           </TouchableOpacity>
 
           <View style={styles.content}>
-            {/* Saludo en arco sobre el logo, en el naranja del pan de la hamburguesa. En iOS y Android el SVG
-                recorta lo que sale del lienzo y no respeta bien textAnchor="middle" con startOffset en %, así
-                que el texto arranca en una posición fija que lo centra (arco de 278 u., texto de 167 u.). */}
-            {fuentesListas ? (
-              <Svg width={260 * escala} height={128 * escala} viewBox="0 0 260 128" style={{ marginBottom: -64 * escala }} accessibilityLabel="Bienvenido">
-                <Path id="arcoBienvenido" d="M 24 124 A 112 112 0 0 1 236 124" fill="none" />
-                <SvgText fill="#F59D00" fontSize={38} fontFamily="KaushanScript">
-                  <TextPath href="#arcoBienvenido" startOffset={INICIO_SALUDO}>Bienvenido</TextPath>
-                </SvgText>
-              </Svg>
-            ) : (
-              <View style={{ width: 260 * escala, height: 128 * escala, marginBottom: -64 * escala }} />
-            )}
+            {/* Saludo en arco sobre el logo, en el naranja del pan de la hamburguesa. Es una imagen
+                (assets/bienvenido-arco.png, generada con la fuente Kaushan Script) para que se vea igual en
+                iOS, Android y web: curvar texto en tiempo real recortaba letras en los teléfonos. */}
+            <Image
+              source={saludo}
+              style={{ width: ANCHO_SALUDO * escala, height: ALTO_SALUDO * escala, marginBottom: -14 * escala }}
+              resizeMode="contain"
+              accessibilityLabel="Bienvenido"
+            />
             <Image source={logo} style={[styles.logo, { width: tamanoLogo, height: tamanoLogo }]} resizeMode="contain" accessibilityLabel="Estación Burger" />
 
             <View style={styles.card}>
@@ -156,8 +150,9 @@ export default function LoginScreen() {
 }
 
 const TAMANO_LOGO = 170;
-/** Desplazamiento sobre el arco que centra «Bienvenido»: (largo del arco − largo del texto) / 2. */
-const INICIO_SALUDO = (278 - 167) / 2;
+/** Tamaño de bienvenido-arco.png a 1x (el archivo está a 3x). */
+const ANCHO_SALUDO = 177;
+const ALTO_SALUDO = 50;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#202022' },
