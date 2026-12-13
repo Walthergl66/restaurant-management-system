@@ -78,7 +78,7 @@ export default function LoginScreen() {
                 iOS, Android y web: curvar texto en tiempo real recortaba letras en los teléfonos. */}
             <Image
               source={saludo}
-              style={{ width: ANCHO_SALUDO * escala, height: ALTO_SALUDO * escala, marginBottom: -14 * escala }}
+              style={{ width: ANCHO_SALUDO * escala, height: ALTO_SALUDO * escala, marginBottom: 10 * escala }}
               resizeMode="contain"
               accessibilityLabel="Bienvenido"
             />
@@ -151,7 +151,7 @@ export default function LoginScreen() {
 
 const TAMANO_LOGO = 170;
 /** Tamaño de bienvenido-arco.png a 1x (el archivo está a 3x). */
-const ANCHO_SALUDO = 177;
+const ANCHO_SALUDO = 181;
 const ALTO_SALUDO = 50;
 
 const styles = StyleSheet.create({
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   help: { alignSelf: 'flex-end', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 5 },
   helpText: { color: '#FFF8EF', fontSize: 15 },
   content: { width: '100%', maxWidth: 420, alignSelf: 'center', flex: 1, justifyContent: 'center', alignItems: 'center' },
-  logo: { marginBottom: 14 },
+  logo: { marginBottom: 6 },
   card: {
     width: '100%',
     backgroundColor: '#2B2B2E',
