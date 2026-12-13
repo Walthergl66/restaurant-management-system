@@ -135,3 +135,12 @@ async def test_vista_caida_503(montar):
     cliente, _, _ = await montar(config)
     r = await cliente.get('/', headers=H)
     assert r.status == 503
+
+
+async def test_apagar_limpia_arrancando(montar):
+    cliente, estado, _ = await montar()
+    await cliente.post('/power/start/0', headers=H, allow_redirects=False)
+    assert estado.backends[0].starting_until > 0
+    r = await cliente.post('/power/stop/0', headers=H, allow_redirects=False)
+    assert r.status == 303
+    assert estado.backends[0].starting_until == 0

@@ -68,9 +68,9 @@ def crear_app_panel(config: Config, estado: Estado, sesion: ClientSession,
             for i in ids:
                 estado.backends[i].stopping = accion == 'stop'
             await asyncio.gather(*(docker(accion, config.contenedores[i]) for i in ids))
-            if accion == 'start':
-                for i in ids:
-                    estado.backends[i].starting_until = time.monotonic() + SEGUNDOS_ARRANQUE
+            for i in ids:
+                estado.backends[i].starting_until = (
+                    time.monotonic() + SEGUNDOS_ARRANQUE if accion == 'start' else 0.0)
             await refrescar()
         except DockerError as e:
             return pagina_mensaje('Docker no pudo completar la operación', str(e), 502)
