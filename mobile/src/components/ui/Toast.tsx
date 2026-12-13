@@ -9,7 +9,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { ESTILO_ALERTA, type VarianteAlerta } from './Alerta';
+import type { VarianteAlerta } from './Alerta';
 
 export interface OpcionesToast {
   mensaje: string;
@@ -56,9 +56,17 @@ export function useToast(): ToastContextType {
   return ctx;
 }
 
+/** Colores por tipo: tarjeta crema de la marca con un acento que cambia el icono y la barra de tiempo. */
+const PALETA: Record<VarianteAlerta, { icono: keyof typeof Ionicons.glyphMap; acento: string; titulo: string }> = {
+  error: { icono: 'close', acento: '#E5484D', titulo: 'Algo salió mal' },
+  aviso: { icono: 'information', acento: '#F5A623', titulo: 'Ten en cuenta' },
+  exito: { icono: 'checkmark', acento: '#22A06B', titulo: '¡Listo!' },
+};
+
 function Emergente({ mensaje, variante = 'error', titulo, onTerminar }: OpcionesToast & { onTerminar: () => void }) {
-  const estilo = ESTILO_ALERTA[variante];
+  const paleta = PALETA[variante];
   const progreso = useRef(new Animated.Value(0)).current;
+  const barra = useRef(new Animated.Value(1)).current;
   const cerrando = useRef(false);
 
   const cerrar = useCallback(() => {
@@ -69,9 +77,11 @@ function Emergente({ mensaje, variante = 'error', titulo, onTerminar }: Opciones
 
   useEffect(() => {
     Animated.spring(progreso, { toValue: 1, friction: 7, tension: 90, useNativeDriver: true }).start();
+    // La barra se vacía en el mismo tiempo que tarda en cerrarse la ventana.
+    Animated.timing(barra, { toValue: 0, duration: DURACION_TOAST_MS, easing: Easing.linear, useNativeDriver: false }).start();
     const temporizador = setTimeout(cerrar, DURACION_TOAST_MS);
     return () => clearTimeout(temporizador);
-  }, [progreso, cerrar]);
+  }, [progreso, barra, cerrar]);
 
   return (
     <Animated.View style={[styles.capa, { opacity: progreso }]} accessibilityViewIsModal>
@@ -81,48 +91,65 @@ function Emergente({ mensaje, variante = 'error', titulo, onTerminar }: Opciones
         pointerEvents="none"
         accessibilityRole="alert"
         accessibilityLiveRegion="assertive"
-        style={[
-          styles.tarjeta,
-          { backgroundColor: estilo.solido, borderColor: estilo.borde },
-          { transform: [{ scale: progreso.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] },
-        ]}
+        style={[styles.tarjeta, { transform: [{ scale: progreso.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) }] }]}
       >
-        <View style={[styles.icono, { backgroundColor: estilo.fondo, borderColor: estilo.borde }]}>
-          <Ionicons name={estilo.icono} size={34} color={estilo.acento} />
+        <View style={[styles.icono, { backgroundColor: paleta.acento }]}>
+          <Ionicons name={paleta.icono} size={38} color="#FFFFFF" />
         </View>
-        {titulo ? <Text style={[styles.titulo, { color: estilo.acento }]}>{titulo}</Text> : null}
-        <Text style={styles.mensaje}>{mensaje}</Text>
+        <View style={styles.cuerpo}>
+          <Text style={styles.titulo}>{titulo ?? paleta.titulo}</Text>
+          <Text style={styles.mensaje}>{mensaje}</Text>
+        </View>
+        <View style={styles.pista}>
+          <Animated.View
+            style={[styles.relleno, { backgroundColor: paleta.acento, width: barra.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]}
+          />
+        </View>
       </Animated.View>
     </Animated.View>
   );
 }
 
+const TAMANO_ICONO = 72;
+
 const styles = StyleSheet.create({
   capa: {
-    ...StyleSheet.absoluteFill as object,
+    ...(StyleSheet.absoluteFill as object),
     zIndex: 1000,
     elevation: 20,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(10, 10, 10, 0.62)',
   },
   tarjeta: {
     width: '100%',
     maxWidth: 340,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 20,
-    paddingHorizontal: 22,
-    paddingTop: 22,
-    paddingBottom: 24,
+    marginTop: TAMANO_ICONO / 2,
+    backgroundColor: '#F8EEE2',
+    borderRadius: 26,
     shadowColor: '#000',
-    shadowOpacity: 0.45,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 12,
+    shadowOpacity: 0.5,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 14 },
+    elevation: 14,
   },
-  icono: { width: 64, height: 64, borderRadius: 32, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
-  titulo: { fontSize: 17, fontWeight: '800', textAlign: 'center', marginBottom: 6 },
-  mensaje: { color: '#FFF8EF', fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  // El icono sobresale por el borde superior; el aro del color de la tarjeta lo recorta visualmente.
+  icono: {
+    position: 'absolute',
+    top: -TAMANO_ICONO / 2,
+    alignSelf: 'center',
+    width: TAMANO_ICONO,
+    height: TAMANO_ICONO,
+    borderRadius: TAMANO_ICONO / 2,
+    borderWidth: 6,
+    borderColor: '#F8EEE2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cuerpo: { alignItems: 'center', paddingHorizontal: 24, paddingTop: TAMANO_ICONO / 2 + 14, paddingBottom: 24 },
+  titulo: { color: '#211D1B', fontSize: 19, fontWeight: '800', textAlign: 'center', marginBottom: 6 },
+  mensaje: { color: '#5C5048', fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  pista: { height: 5, backgroundColor: 'rgba(33, 29, 27, 0.08)', borderBottomLeftRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden' },
+  relleno: { height: '100%', alignSelf: 'flex-start' },
 });
