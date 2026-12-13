@@ -124,7 +124,7 @@ def crear_app_panel(config: Config, estado: Estado, sesion: ClientSession,
         try:
             enviadas = {k: v for k, v in request.headers.items() if k.lower() not in SALTADAS}
             async with sesion.get(config.vista_url + request.rel_url.raw_path_qs,
-                                  headers=enviadas) as r:
+                                  headers=enviadas, timeout=ClientTimeout(total=10)) as r:
                 cabeceras = [(k, v) for k, v in r.headers.items()
                              if k.lower() not in ('connection', 'transfer-encoding')]
                 return web.Response(body=await r.read(), status=r.status, headers=cabeceras)

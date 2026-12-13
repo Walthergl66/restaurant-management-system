@@ -45,7 +45,8 @@ async def refrescar(estado: Estado, config: Config, sesion: ClientSession,
         backend.responding = st_ready is not None or st_health is not None
         backend.ready = (st_ready == 200 and st_health == 200
                          and cuerpo.get('status') == 'READY')
-        backend.database = (cuerpo.get('checks') or {}).get('database')
+        checks = cuerpo.get('checks')
+        backend.database = checks.get('database') if isinstance(checks, dict) else None
         backend.instance = cuerpo.get('instance_id')
         if backend.ready:
             backend.starting_until = 0.0

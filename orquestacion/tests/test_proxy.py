@@ -1,10 +1,11 @@
 from dataclasses import replace
 
 import aiohttp
+import pytest
 
 from config import Config
 from estado import nuevo_estado
-from proxy import crear_app_proxy
+from proxy import _codigo_cierre, crear_app_proxy
 from tests.conftest import puerto_libre
 
 
@@ -127,3 +128,9 @@ async def test_ws_cierre_upstream_limpia_sockets(backend_falso, aiohttp_client):
     assert estado.sockets[('web', 0)] == set()
     assert estado.history[0].method == 'WS'
     assert estado.history[0].status == 101
+
+
+@pytest.mark.parametrize('codigo, esperado', [(None, 1000), (1005, 1000), (1006, 1000),
+                                              (1000, 1000), (4000, 4000), (1011, 1011)])
+def test_codigo_cierre_reservado_se_normaliza(codigo, esperado):
+    assert _codigo_cierre(codigo) == esperado

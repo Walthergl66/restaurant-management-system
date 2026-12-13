@@ -31,6 +31,11 @@ def _cabeceras(request: web.Request, websocket: bool) -> CIMultiDict:
     return cabeceras
 
 
+def _codigo_cierre(codigo: int | None) -> int:
+    """Los códigos 1005 y 1006 son reservados y no pueden enviarse en un cierre."""
+    return 1000 if codigo in (None, 1005, 1006) else codigo
+
+
 def _ms(inicio: float) -> int:
     return int((time.monotonic() - inicio) * 1000)
 
@@ -75,8 +80,8 @@ async def _websocket(request, sesion, url, cabeceras, estado, clave, traza, inic
             if clave:
                 estado.sockets[clave].discard(ws)
             try:
-                await ws.close(code=upstream.close_code or 1000)
-                await upstream.close(code=ws.close_code or 1000)
+                await ws.close(code=_codigo_cierre(upstream.close_code))
+                await upstream.close(code=_codigo_cierre(ws.close_code))
             except Exception:
                 log.exception('Cierre WebSocket %s falló', request.path)
         return ws

@@ -77,3 +77,22 @@ async def test_sonda_lenta_no_bloquea_otra(backend_falso):
     assert time.monotonic() - inicio < 1.5
     assert estado.backends[0].ready is False
     assert estado.backends[1].ready is True
+
+
+async def test_checks_no_dict_no_rompe(backend_falso, aiohttp_server):
+    from aiohttp import web
+
+    async def ready(request):
+        return web.json_response({'status': 'READY', 'instance_id': 'raro', 'checks': ['x']})
+
+    async def health(request):
+        return web.json_response({'status': 'UP'})
+
+    app = web.Application()
+    app.router.add_get('/api/ready', ready)
+    app.router.add_get('/actuator/health', health)
+    raro, b2 = await aiohttp_server(app), await backend_falso('b2')
+    estado = await _correr((_url(raro), _url(b2)), _url(b2))
+    assert estado.backends[0].ready is True
+    assert estado.backends[0].database is None
+    assert estado.backends[1].database == 'UP'
