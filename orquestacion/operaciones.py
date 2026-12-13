@@ -5,7 +5,7 @@ import time
 import ipaddress
 from pathlib import Path
 from aiohttp import ClientError, ClientSession, ClientTimeout, WSMsgType, web
-from visualizacion import confirm
+from paginas import pagina_confirmar as confirm
 
 ROOT = Path(__file__).resolve().parent
 BACKENDS = ['http://127.0.0.1:8080', 'http://127.0.0.1:8082']
