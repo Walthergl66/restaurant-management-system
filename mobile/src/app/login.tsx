@@ -75,20 +75,19 @@ export default function LoginScreen() {
           </TouchableOpacity>
 
           <View style={styles.content}>
-            {/* Saludo en arco sobre el logo, en el naranja del pan de la hamburguesa. El lienzo deja
-                espacio sobre la curva: en iOS y Android el SVG recorta lo que sale de él. */}
-            <Svg width={260 * escala} height={128 * escala} viewBox="0 0 260 128" style={{ marginBottom: -64 * escala }} accessibilityLabel="Bienvenido">
-              <Path id="arcoBienvenido" d="M 24 124 A 112 112 0 0 1 236 124" fill="none" />
-              <SvgText
-                fill="#F59D00"
-                fontSize={38}
-                fontFamily={fuentesListas ? 'KaushanScript' : undefined}
-                fontWeight={fuentesListas ? 'normal' : 'bold'}
-                textAnchor="middle"
-              >
-                <TextPath href="#arcoBienvenido" startOffset="50%">Bienvenido</TextPath>
-              </SvgText>
-            </Svg>
+            {/* Saludo en arco sobre el logo, en el naranja del pan de la hamburguesa. En iOS y Android el SVG
+                recorta lo que sale del lienzo y no respeta bien textAnchor="middle" con startOffset en %, así
+                que el texto arranca en una posición fija que lo centra (arco de 278 u., texto de 167 u.). */}
+            {fuentesListas ? (
+              <Svg width={260 * escala} height={128 * escala} viewBox="0 0 260 128" style={{ marginBottom: -64 * escala }} accessibilityLabel="Bienvenido">
+                <Path id="arcoBienvenido" d="M 24 124 A 112 112 0 0 1 236 124" fill="none" />
+                <SvgText fill="#F59D00" fontSize={38} fontFamily="KaushanScript">
+                  <TextPath href="#arcoBienvenido" startOffset={INICIO_SALUDO}>Bienvenido</TextPath>
+                </SvgText>
+              </Svg>
+            ) : (
+              <View style={{ width: 260 * escala, height: 128 * escala, marginBottom: -64 * escala }} />
+            )}
             <Image source={logo} style={[styles.logo, { width: tamanoLogo, height: tamanoLogo }]} resizeMode="contain" accessibilityLabel="Estación Burger" />
 
             <View style={styles.card}>
@@ -157,6 +156,8 @@ export default function LoginScreen() {
 }
 
 const TAMANO_LOGO = 170;
+/** Desplazamiento sobre el arco que centra «Bienvenido»: (largo del arco − largo del texto) / 2. */
+const INICIO_SALUDO = (278 - 167) / 2;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#202022' },
