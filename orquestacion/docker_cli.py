@@ -17,10 +17,15 @@ async def ejecutar_docker(*args: str, timeout: float = 45.0,
         raise DockerError(
             'No se encontró el comando docker. ¿Está Docker Desktop instalado y en el PATH?'
         ) from exc
+    except OSError as exc:
+        raise DockerError(f'No se pudo ejecutar docker: {exc}') from exc
     try:
         salida, errores = await asyncio.wait_for(proc.communicate(), timeout)
     except asyncio.TimeoutError as exc:
-        proc.kill()
+        try:
+            proc.kill()
+        except ProcessLookupError:
+            pass
         await proc.wait()
         raise DockerError(f'Docker no respondió en {timeout:g} s') from exc
     if proc.returncode != 0:
@@ -29,11 +34,11 @@ async def ejecutar_docker(*args: str, timeout: float = 45.0,
     return salida.decode(errors='replace')
 
 
-async def estados_contenedores(nombres: Sequence[str],
-                               binario: Sequence[str] = ('docker',)) -> dict[str, str]:
+async def estados_contenedores(nombres: Sequence[str], binario: Sequence[str] = ('docker',),
+                               timeout: float = 5.0) -> dict[str, str]:
     try:
         texto = await ejecutar_docker(
-            'ps', '-a', '--format', '{{.Names}} {{.State}}', binario=binario)
+            'ps', '-a', '--format', '{{.Names}} {{.State}}', timeout=timeout, binario=binario)
     except DockerError:
         return {n: 'unknown' for n in nombres}
     encontrados = {}

@@ -1,3 +1,4 @@
+import asyncio
 import sys
 import time
 
@@ -42,3 +43,23 @@ async def test_estados_docker_caido_unknown():
     res = await estados_contenedores(
         ['restaurante-backend', 'restaurante-backend-2'], binario=falso('import sys; sys.exit(1)'))
     assert res == {'restaurante-backend': 'unknown', 'restaurante-backend-2': 'unknown'}
+
+
+async def test_estados_docker_colgado_unknown_rapido():
+    inicio = time.monotonic()
+    res = await estados_contenedores(
+        ['restaurante-backend', 'restaurante-backend-2'], timeout=0.3,
+        binario=falso('import time; time.sleep(10)'))
+    assert res == {'restaurante-backend': 'unknown', 'restaurante-backend-2': 'unknown'}
+    assert time.monotonic() - inicio < 3
+
+
+async def test_oserror_al_lanzar_es_docker_error(monkeypatch):
+    async def denegado(*args, **kwargs):
+        raise PermissionError('Acceso denegado')
+
+    monkeypatch.setattr(asyncio, 'create_subprocess_exec', denegado)
+    with pytest.raises(DockerError) as info:
+        await ejecutar_docker('ps')
+    assert 'No se pudo ejecutar docker' in str(info.value)
+    assert 'Acceso denegado' in str(info.value)
