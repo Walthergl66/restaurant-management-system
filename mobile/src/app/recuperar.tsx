@@ -8,7 +8,7 @@
  * El backend responde igual exista o no el usuario (no filtra existencia).
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -26,7 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { authService } from '@/features/auth';
-import { Alerta } from '@/components/ui/Alerta';
+import { useToast } from '@/components/ui/Toast';
 import { mensajeDeError } from '@/shared/api/apiError';
 import logo from '../../assets/estacion-burger-identidad.png';
 
@@ -44,6 +44,11 @@ export default function RecuperarScreen() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const toast = useToast();
+
+  useEffect(() => {
+    if (error) toast.mostrar({ mensaje: error });
+  }, [error, toast]);
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [mostrarConfirmar, setMostrarConfirmar] = useState(false);
 
@@ -133,7 +138,6 @@ export default function RecuperarScreen() {
                 <TouchableOpacity style={styles.eye} accessibilityRole="button" accessibilityLabel={mostrarConfirmar ? 'Ocultar confirmación de contraseña' : 'Mostrar confirmación de contraseña'} onPress={() => setMostrarConfirmar(!mostrarConfirmar)}><Ionicons name={mostrarConfirmar ? 'eye-outline' : 'eye-off-outline'} size={22} color="#171717" /></TouchableOpacity>
               </View>
             </>}
-            {error && <Alerta mensaje={error} onCerrar={() => setError(null)} />}
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: loading, busy: loading }} disabled={loading} onPress={paso === 'solicitar' ? handleSolicitar : handleRestablecer} style={[styles.button, loading && styles.disabled]}>
               {loading ? <ActivityIndicator color="#171717" /> : <Text style={styles.buttonText}>{paso === 'solicitar' ? 'Enviar código' : 'Restablecer'}</Text>}
             </Pressable>

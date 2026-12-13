@@ -5,7 +5,7 @@
  * correo. Al validarlo el backend emite los tokens y la sesión inicia.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -22,7 +22,7 @@ import { colors } from '@/theme/colors';
 import { useAuth } from '@/features/auth';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { Alerta } from '@/components/ui/Alerta';
+import { useToast } from '@/components/ui/Toast';
 import { mensajeDeError } from '@/shared/api/apiError';
 
 export default function VerificarScreen() {
@@ -36,6 +36,15 @@ export default function VerificarScreen() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [reenviando, setReenviando] = useState(false);
+  const toast = useToast();
+
+  useEffect(() => {
+    if (error) toast.mostrar({ mensaje: error });
+  }, [error, toast]);
+
+  useEffect(() => {
+    if (aviso) toast.mostrar({ variante: 'exito', mensaje: aviso });
+  }, [aviso, toast]);
 
   const handleVerificar = async () => {
     if (!correo) {
@@ -119,14 +128,6 @@ export default function VerificarScreen() {
             style={styles.codigoInput}
             textAlign="center"
           />
-
-          {error && (
-            <Alerta mensaje={error} onCerrar={() => setError(null)} />
-          )}
-
-          {aviso && (
-            <Alerta variante="exito" mensaje={aviso} onCerrar={() => setAviso(null)} />
-          )}
 
           <Button
             title="VERIFICAR"

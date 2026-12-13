@@ -14,6 +14,7 @@ import { AuthProvider, useAuth } from '@/features/auth';
 import { grupoInicio } from '@/features/auth';
 import type { GrupoInicio } from '@/features/auth';
 import { CartProvider } from '@/features/carrito';
+import { ToastProvider } from '@/components/ui/Toast';
 import { colors } from '@/theme/colors';
 
 /** Grupos de rutas por tipo de usuario. */
@@ -103,7 +104,9 @@ function SessionContent() {
   const { usuario } = useAuth();
   return <CartProvider key={usuario?.id ?? 'sin-sesion'}>
     <StatusBar style="light" />
-    <RootNavigator />
+    <ToastProvider>
+      <RootNavigator />
+    </ToastProvider>
   </CartProvider>;
 }
 

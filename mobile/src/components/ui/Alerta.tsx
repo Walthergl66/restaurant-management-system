@@ -7,7 +7,7 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 export type VarianteAlerta = 'error' | 'aviso' | 'exito';
@@ -19,15 +19,18 @@ interface AlertaProps {
   titulo?: string;
   /** Si se pasa, aparece el botón para cerrar la alerta. */
   onCerrar?: () => void;
+  /** Fondo sólido (sin transparencia), para alertas que flotan sobre otro contenido. */
+  flotante?: boolean;
+  style?: StyleProp<ViewStyle>;
 }
 
-const ESTILO: Record<VarianteAlerta, { icono: keyof typeof Ionicons.glyphMap; acento: string; fondo: string; borde: string }> = {
-  error: { icono: 'alert-circle', acento: '#FF8A7A', fondo: 'rgba(255, 99, 80, 0.12)', borde: 'rgba(255, 138, 122, 0.4)' },
-  aviso: { icono: 'information-circle', acento: '#FFB84D', fondo: 'rgba(255, 184, 77, 0.12)', borde: 'rgba(255, 184, 77, 0.4)' },
-  exito: { icono: 'checkmark-circle', acento: '#6EE7A0', fondo: 'rgba(74, 222, 128, 0.12)', borde: 'rgba(110, 231, 160, 0.4)' },
+const ESTILO: Record<VarianteAlerta, { icono: keyof typeof Ionicons.glyphMap; acento: string; fondo: string; borde: string; solido: string }> = {
+  error: { icono: 'alert-circle', acento: '#FF8A7A', solido: '#3B2523', fondo: 'rgba(255, 99, 80, 0.12)', borde: 'rgba(255, 138, 122, 0.4)' },
+  aviso: { icono: 'information-circle', acento: '#FFB84D', solido: '#3B2F1D', fondo: 'rgba(255, 184, 77, 0.12)', borde: 'rgba(255, 184, 77, 0.4)' },
+  exito: { icono: 'checkmark-circle', acento: '#6EE7A0', solido: '#1F3A2B', fondo: 'rgba(74, 222, 128, 0.12)', borde: 'rgba(110, 231, 160, 0.4)' },
 };
 
-export function Alerta({ mensaje, variante = 'error', titulo, onCerrar }: AlertaProps) {
+export function Alerta({ mensaje, variante = 'error', titulo, onCerrar, flotante = false, style }: AlertaProps) {
   const entrada = useRef(new Animated.Value(0)).current;
   const temblor = useRef(new Animated.Value(0)).current;
   const estilo = ESTILO[variante];
@@ -53,7 +56,9 @@ export function Alerta({ mensaje, variante = 'error', titulo, onCerrar }: Alerta
       accessibilityLiveRegion="polite"
       style={[
         styles.tarjeta,
-        { backgroundColor: estilo.fondo, borderColor: estilo.borde },
+        { backgroundColor: flotante ? estilo.solido : estilo.fondo, borderColor: estilo.borde },
+        flotante && styles.sombra,
+        style,
         {
           opacity: entrada,
           transform: [
@@ -95,6 +100,7 @@ const styles = StyleSheet.create({
     paddingRight: 12,
     marginBottom: 14,
   },
+  sombra: { shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
   franja: { alignSelf: 'stretch', width: 4, marginRight: 12, marginVertical: -12 },
   icono: { marginRight: 10 },
   texto: { flex: 1 },
