@@ -1,14 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import * as m from './mensajesError.ts';
+import type { ErrorApiPlano } from './mensajesError.ts';
 
-const codigo = ts.transpileModule(readFileSync(new URL('./mensajesError.ts', import.meta.url), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const m = await import(`data:text/javascript;base64,${Buffer.from(codigo).toString('base64')}`);
-
-const error = (status, message, extra = {}) => ({ status, type: 'urn:problem:restaurante:x', message, ...extra });
+const error = (status: number, message: string, extra: Partial<ErrorApiPlano> = {}): ErrorApiPlano => ({ status, type: 'urn:problem:restaurante:x', message, ...extra });
 
 test('el aviso técnico de token JWT se muestra como sesión expirada', () => {
   const e = error(401, 'Autenticación requerida: envía un token JWT válido', { type: 'urn:problem:restaurante:no-autenticado' });

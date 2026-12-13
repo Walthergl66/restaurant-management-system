@@ -1,14 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { disenarMesa, MAX_SILLAS } from './geometriaMesa.ts';
+import type { DisenoMesa } from './geometriaMesa.ts';
 
-const { outputText } = ts.transpileModule(readFileSync(new URL('./geometriaMesa.ts', import.meta.url), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-});
-const { disenarMesa, MAX_SILLAS } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
-
-const dentro = (d, s) => s.x >= 0 && s.y >= 0 && s.x + s.w <= d.ancho && s.y + s.h <= d.alto;
+const dentro = (d: DisenoMesa, s: DisenoMesa['cuerpo']) => s.x >= 0 && s.y >= 0 && s.x + s.w <= d.ancho && s.y + s.h <= d.alto;
 
 test('la forma depende de la capacidad', () => {
   assert.equal(disenarMesa(1).forma, 'cuadrada');

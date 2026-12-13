@@ -1,18 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { grupoInicio } from './rutaInicial.ts';
+import type { UsuarioInfo } from './types.ts';
 
-const transpilar = (archivo) => ts.transpileModule(readFileSync(new URL(archivo, import.meta.url), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const comoModulo = (codigo) => `data:text/javascript;base64,${Buffer.from(codigo).toString('base64')}`;
-
-// rutaInicial.ts importa ./permisos: se enlaza la versión transpilada para no duplicar las reglas.
-const permisosUrl = comoModulo(transpilar('./permisos.ts'));
-const { grupoInicio } = await import(comoModulo(transpilar('./rutaInicial.ts').replace("'./permisos'", `'${permisosUrl}'`)));
-
-const usuario = (...permisos) => ({ id: 1, username: 'u', nombre: 'U', rol: 'X', permisos });
+const usuario = (...permisos: string[]): UsuarioInfo => ({ id: 1, username: 'u', nombre: 'U', activo: true, rol: 'X', permisos });
 
 test('repartidor va a delivery', () => {
   assert.equal(grupoInicio(usuario('delivery:mis-entregas')), '/(delivery)');
@@ -37,5 +28,5 @@ test('el repartidor tiene prioridad sobre cocina y mesero', () => {
 test('cliente y sesión ausente van a las pestañas', () => {
   assert.equal(grupoInicio(usuario('clientes:menu-ver')), '/(tabs)');
   assert.equal(grupoInicio(null), '/(tabs)');
-  assert.equal(grupoInicio({ id: 1, username: 'u', nombre: 'U', rol: 'CLIENTE' }), '/(tabs)');
+  assert.equal(grupoInicio({ id: 1, username: 'u', nombre: 'U', rol: 'CLIENTE' } as UsuarioInfo /* sin permisos: el backend puede omitirlos */), '/(tabs)');
 });

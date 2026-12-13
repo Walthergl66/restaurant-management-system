@@ -1,15 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { desdeSalon, desdeRetiro, desdeDomicilio, unirListos, etiquetaEntrega } from './unir.ts';
+import type { PedidoRetiroApi, PedidoSalonApi } from './types.ts';
 
-const { outputText } = ts.transpileModule(readFileSync(new URL('./unir.ts', import.meta.url), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-});
-const { desdeSalon, desdeRetiro, desdeDomicilio, unirListos, etiquetaEntrega } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
-
-const salon = (codigo, mesaId, createdAt, lineas = []) => ({ codigo, mesaId, estado: 'LISTO', createdAt, lineas });
-const retiro = (codigo, clienteNombre = 'Ana') => ({ codigo, estado: 'LISTO', entrega: 'RETIRAR', clienteNombre, lineas: [{ nombreProducto: 'Burger', cantidad: 2 }] });
+const salon = (codigo: string, mesaId: number, createdAt: string, lineas: (PedidoSalonApi['lineas'][number] & { precioUnitario?: number })[] = []): PedidoSalonApi => ({ codigo, mesaId, estado: 'LISTO', createdAt, lineas });
+const retiro = (codigo: string, clienteNombre = 'Ana'): PedidoRetiroApi => ({ codigo, estado: 'LISTO', entrega: 'RETIRAR', clienteNombre, lineas: [{ nombreProducto: 'Burger', cantidad: 2 }] });
 
 test('desdeSalon toma el número de la mesa y las líneas del pedido', () => {
   const pedido = desdeSalon(
@@ -57,7 +52,7 @@ test('unirListos con listas vacías devuelve una lista vacía y no modifica las 
   assert.equal(originalSalon.length, 1);
 });
 
-const domicilio = (codigo, estado, clienteNombre = 'Eva') => ({ codigo, estado, entrega: 'DOMICILIO', clienteNombre, lineas: [{ nombreProducto: 'Burger', cantidad: 1 }] });
+const domicilio = (codigo: string, estado: string, clienteNombre = 'Eva'): PedidoRetiroApi => ({ codigo, estado, entrega: 'DOMICILIO', clienteNombre, lineas: [{ nombreProducto: 'Burger', cantidad: 1 }] });
 
 test('desdeDomicilio marca si el pedido ya fue enviado para entrega', () => {
   assert.equal(desdeDomicilio(domicilio('D-1', 'LISTO')).enviado, false);

@@ -1,0 +1,17 @@
+{
+  "//": "Código que corre en Node y no en la app: la configuración de Expo y los tests.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "app.config.ts",
+    "**/*.test.ts",
+    "expo-env.d.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

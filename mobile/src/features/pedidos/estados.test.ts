@@ -1,13 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
-
-const codigo = ts.transpileModule(readFileSync(new URL('./estados.ts', import.meta.url), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const { ESTADOS_PEDIDO, ETIQUETA_ESTADO, etiquetaEstado, esEstadoActivo, debeMostrarPin, pinParaMostrar } =
-  await import(`data:text/javascript;base64,${Buffer.from(codigo).toString('base64')}`);
+import { ESTADOS_PEDIDO, ETIQUETA_ESTADO, etiquetaEstado, esEstadoActivo, debeMostrarPin, pinParaMostrar } from './estados.ts';
 
 test('todos los estados del pedido tienen etiqueta, incluido ENVIADO', () => {
   for (const estado of ESTADOS_PEDIDO) {

@@ -25,14 +25,19 @@
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
     "react-native-web": "^0.21.2",
-    "react-native-webview": "14.0.1",
-    "typescript": "~6.0.3"
+    "react-native-webview": "14.0.1"
   },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "test": "node --test \"src/**/*.test.ts\" \"tests/**/*.test.ts\""
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^6.0.3"
+  }
 }

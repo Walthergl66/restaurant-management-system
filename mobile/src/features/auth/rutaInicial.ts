@@ -1,4 +1,4 @@
-import { puedeAtenderMesas, puedeOperarCocina, puedeRepartir } from './permisos';
+import { puedeAtenderMesas, puedeOperarCocina, puedeRepartir } from './permisos.ts';
 import type { UsuarioInfo } from './types';
 
 /** Grupos de rutas de la app: uno por tipo de usuario. */

@@ -158,12 +158,23 @@ El mesero (permiso `pedidos:crear`) entra directamente a su grupo de rutas `(wai
    dejar un pedido abierto que bloquee el cobro de la mesa. Al salir con productos sin enviar se pide
    confirmación.
 
-La lógica pura se prueba con `node --test` (por ejemplo `src/features/mesero/zonas.test.mjs`,
-`geometriaMesa.test.mjs` y `enviarPedido.test.mjs`).
+Todo el mobile está en TypeScript, incluida la configuración de Expo (`app.config.ts`) y los tests;
+`tsconfig.json` tiene `allowJs: false`. La lógica pura se prueba con los `*.test.ts` junto a cada
+módulo (por ejemplo `src/features/mesero/zonas.test.ts`, `geometriaMesa.test.ts` y `enviarPedido.test.ts`),
+que Node 22.18+ ejecuta directamente sin compilar:
+
+```powershell
+npm test            # node --test sobre src/**/*.test.ts y tests/**/*.test.ts
+npm run typecheck   # tsc de la app y de tsconfig.node.json (tests y app.config.ts)
+```
+
+Los tests y `app.config.ts` corren en Node, así que tienen su propio `tsconfig.node.json` con los tipos de
+Node; la app no los ve. Los datos de prueba que solo rellenan algunos campos usan `parcial<T>()`
+(`src/test/parcial.ts`).
 
 El código de pedido que genera la app (`MOB-` + hora + aleatorio, en `features/pedidos/idempotencia.ts`) se
 muestra abreviado a sus últimos 6 caracteres con `codigoCorto` (`shared/codigoPedido.ts`, prueba en
-`shared/codigoPedido.test.mjs`). Es solo visual: el backend, las rutas y la comanda usan el código completo.
+`shared/codigoPedido.test.ts`). Es solo visual: el backend, las rutas y la comanda usan el código completo.
 
 ## Pantalla de inicio según el usuario
 
