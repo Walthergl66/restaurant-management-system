@@ -26,6 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { authService } from '@/features/auth';
+import { mensajeDeError } from '@/shared/api/apiError';
 import logo from '../../assets/estacion-burger-identidad.png';
 
 type Paso = 'solicitar' | 'restablecer';
@@ -58,8 +59,8 @@ export default function RecuperarScreen() {
         'Si el usuario existe, se generó un código de recuperación. Ingrésalo aquí abajo.'
       );
       setPaso('restablecer');
-    } catch (err: any) {
-      setError(err.message || 'No se pudo solicitar la recuperación');
+    } catch (err) {
+      setError(mensajeDeError(err, 'No se pudo solicitar la recuperación. Inténtalo de nuevo.'));
     } finally {
       setLoading(false);
     }
@@ -84,8 +85,8 @@ export default function RecuperarScreen() {
       await authService.restablecerPassword(token.trim(), password);
       setAviso(null);
       router.replace('/login');
-    } catch (err: any) {
-      setError(err.message || 'El código es inválido o ya expiró');
+    } catch (err) {
+      setError(mensajeDeError(err, 'El código es inválido o ya expiró.'));
     } finally {
       setLoading(false);
     }

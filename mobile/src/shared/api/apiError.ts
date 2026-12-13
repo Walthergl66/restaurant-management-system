@@ -11,6 +11,8 @@
  * }
  */
 
+import { mensajeAmigable, MENSAJE_GENERICO } from './mensajesError';
+
 /** Mapa campo -> mensaje de validación (GlobalExceptionHandler del backend). */
 export type FieldErrors = Record<string, string>;
 
@@ -33,6 +35,11 @@ export class ApiError extends Error {
     this.status = options.status;
     this.type = options.type ?? 'urn:problem:restaurante:desconocido';
     this.fieldErrors = options.fieldErrors ?? {};
+  }
+
+  /** Texto apto para el usuario final (el técnico queda en `message`). */
+  get mensajeUsuario(): string {
+    return mensajeAmigable(this);
   }
 }
 
@@ -67,4 +74,9 @@ export function firstFieldErrorMessage(
 ): string | null {
   const entries = Object.entries(fieldErrors);
   return entries.length > 0 ? entries[0][1] : null;
+}
+
+/** Mensaje para mostrar en pantalla ante cualquier error capturado: nunca expone texto técnico. */
+export function mensajeDeError(error: unknown, fallback: string = MENSAJE_GENERICO): string {
+  return error instanceof ApiError ? error.mensajeUsuario : fallback;
 }

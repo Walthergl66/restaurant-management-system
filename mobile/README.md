@@ -28,6 +28,7 @@ src/
 │   ├── hooks/useSondeo.ts      # Sondeo periódico mientras la pantalla está enfocada
 │   ├── api/apiClient.ts        # Único boundary HTTP + inyección JWT
 │   ├── api/apiError.ts         # ApiError ← ProblemDetail (RFC 7807)
+│   ├── api/mensajesError.ts    # Traduce errores de la API a texto para el usuario (sin jerga técnica)
 │   └── storage/authStorage.ts  # Sesión en AsyncStorage
 ├── features/                   # Módulos por capacidad (cada uno con barrel)
 │   ├── auth/                   # index.ts · api.ts · AuthContext · types · PerfilSheet

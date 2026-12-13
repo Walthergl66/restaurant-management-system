@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useAuth, PasswordStrength, esCedulaValida, esCelularValido, esCorreoValido, evaluarPassword } from '@/features/auth';
-import { ApiError, firstFieldErrorMessage } from '@/shared/api/apiError';
+import { mensajeDeError } from '@/shared/api/apiError';
 import logo from '../../assets/estacion-burger-identidad.png';
 
 export default function RegistroScreen() {
@@ -70,11 +70,7 @@ export default function RegistroScreen() {
         params: { correo: correo.trim().toLowerCase() },
       });
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(firstFieldErrorMessage(err.fieldErrors) ?? err.message);
-      } else {
-        setError('Error al crear la cuenta');
-      }
+      setError(mensajeDeError(err, 'No se pudo crear la cuenta. Inténtalo de nuevo.'));
     } finally {
       setLoading(false);
     }

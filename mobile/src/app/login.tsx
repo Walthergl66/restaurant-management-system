@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/features/auth';
-import { ApiError } from '@/shared/api/apiError';
+import { ApiError, mensajeDeError } from '@/shared/api/apiError';
 import logo from '../../assets/estacion-burger-identidad.png';
 
 export default function LoginScreen() {
@@ -38,7 +38,7 @@ export default function LoginScreen() {
         });
         return;
       }
-      setError(err instanceof ApiError ? err.message : 'Error al iniciar sesión');
+      setError(mensajeDeError(err, 'No se pudo iniciar sesión. Inténtalo de nuevo.'));
     } finally {
       setLoading(false);
     }

@@ -11,6 +11,7 @@
 import { API_BASE_URL } from '@/config/environment';
 import { authStorage } from '@/shared/storage/authStorage';
 import { ApiError, problemDetailToApiError } from './apiError';
+import { MENSAJE_SIN_CONEXION } from './mensajesError';
 
 class ApiClient {
   private baseUrl: string;
@@ -114,7 +115,7 @@ class ApiClient {
       throw new ApiError({
         status: 0,
         message:
-          'Sin conexión. Verifica que el backend esté activo y la URL sea correcta.',
+          MENSAJE_SIN_CONEXION,
       });
     }
 

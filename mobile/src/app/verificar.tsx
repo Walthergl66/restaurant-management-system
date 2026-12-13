@@ -22,7 +22,7 @@ import { colors } from '@/theme/colors';
 import { useAuth } from '@/features/auth';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { ApiError } from '@/shared/api/apiError';
+import { mensajeDeError } from '@/shared/api/apiError';
 
 export default function VerificarScreen() {
   const router = useRouter();
@@ -52,11 +52,7 @@ export default function VerificarScreen() {
       await verificarEmail(correo, codigo);
       router.replace('/(tabs)');
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError('Error al verificar el correo');
-      }
+      setError(mensajeDeError(err, 'No se pudo verificar el correo. Inténtalo de nuevo.'));
     } finally {
       setLoading(false);
     }
@@ -71,11 +67,7 @@ export default function VerificarScreen() {
       await reenviarVerificacion(correo);
       setAviso('Te enviamos un nuevo código a tu correo');
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError('No se pudo reenviar el código');
-      }
+      setError(mensajeDeError(err, 'No se pudo reenviar el código. Inténtalo de nuevo.'));
     } finally {
       setReenviando(false);
     }
