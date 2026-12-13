@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 9192",
     "build": "next build",
-    "start": "next start -H 127.0.0.1 -p 9192"
+    "start": "next start -H 127.0.0.1 -p 9192",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "next": "16.5.1",
