@@ -75,9 +75,10 @@ export default function LoginScreen() {
           </TouchableOpacity>
 
           <View style={styles.content}>
-            {/* Saludo en arco sobre el logo, en el naranja del pan de la hamburguesa. */}
-            <Svg width={260 * escala} height={92 * escala} viewBox="0 0 260 92" style={{ marginBottom: -64 * escala }} accessibilityLabel="Bienvenido">
-              <Path id="arcoBienvenido" d="M 24 88 A 112 112 0 0 1 236 88" fill="none" />
+            {/* Saludo en arco sobre el logo, en el naranja del pan de la hamburguesa. El lienzo deja
+                espacio sobre la curva: en iOS y Android el SVG recorta lo que sale de él. */}
+            <Svg width={260 * escala} height={128 * escala} viewBox="0 0 260 128" style={{ marginBottom: -64 * escala }} accessibilityLabel="Bienvenido">
+              <Path id="arcoBienvenido" d="M 24 124 A 112 112 0 0 1 236 124" fill="none" />
               <SvgText
                 fill="#F59D00"
                 fontSize={38}
@@ -178,7 +179,7 @@ const styles = StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8EEE2', borderRadius: 14, paddingLeft: 16, minHeight: 54, marginBottom: 12, borderWidth: 2, borderColor: 'transparent' },
   fieldActivo: { borderColor: '#FFA000' },
   fieldError: { borderColor: '#FF8A7A' },
-  input: { flex: 1, color: '#171717', fontSize: 16, paddingHorizontal: 12, paddingVertical: 12, outlineWidth: 0 },
+  input: { flex: 1, color: '#171717', fontSize: 16, paddingHorizontal: 12, paddingVertical: 12, outlineWidth: 0, minWidth: 0 },
   eye: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   forgot: { alignSelf: 'flex-end', minHeight: 40, justifyContent: 'center' },
   link: { color: '#FFAA00', fontSize: 15, fontWeight: '700' },
