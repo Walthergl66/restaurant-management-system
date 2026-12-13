@@ -31,7 +31,7 @@ def backend_falso(aiohttp_server):
             return web.json_response({'status': 'UP'}, status=health_status)
 
         async def cualquiera(request):
-            request.app['visitas'] += 1
+            request.app['visitas'][0] += 1
             return web.json_response({'instance': nombre,
                                       'xff': request.headers.get('X-Forwarded-For'),
                                       'path': request.path})
@@ -47,7 +47,7 @@ def backend_falso(aiohttp_server):
             return web.Response(text='login')
 
         app = web.Application()
-        app['visitas'] = 0
+        app['visitas'] = [0]  # lista: la app ya iniciada no admite reasignar claves
         app.router.add_get('/api/ready', ready)
         app.router.add_get('/actuator/health', health)
         app.router.add_get('/ws', ws)
