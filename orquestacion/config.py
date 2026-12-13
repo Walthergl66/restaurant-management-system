@@ -37,9 +37,13 @@ class Config:
 
 def leer_env(archivo: Path) -> dict[str, str]:
     try:
-        texto = archivo.read_text(encoding='utf-8')
+        texto = archivo.read_text(encoding='utf-8-sig')
     except FileNotFoundError:
         return {}
+    except UnicodeDecodeError:
+        raise ConfigError(f'{archivo} debe estar guardado en UTF-8') from None
+    except OSError as exc:
+        raise ConfigError(f'No se pudo leer {archivo}: {exc.strerror or exc}') from None
     valores: dict[str, str] = {}
     for linea in texto.splitlines():
         linea = linea.strip()

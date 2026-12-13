@@ -37,3 +37,28 @@ def test_frontend_y_backend_port(tmp_path):
 def test_puerto_invalido(tmp_path):
     with pytest.raises(ConfigError, match='FRONTEND_PORT'):
         cargar_config({'FRONTEND_PORT': 'abc'}, tmp_path / 'x')
+
+
+def test_env_con_bom_se_respeta(tmp_path):
+    f = tmp_path / '.env'
+    f.write_bytes('\ufeffMOBILE_HOST=192.168.1.50\n'.encode('utf-8'))
+    assert cargar_config({}, f).mobile_host == '192.168.1.50'
+
+
+def test_env_utf16_error_legible(tmp_path):
+    f = tmp_path / '.env'
+    f.write_text('MOBILE_HOST=192.168.1.50\n', encoding='utf-16')
+    with pytest.raises(ConfigError, match='.env'):
+        cargar_config({}, f)
+
+
+def test_env_ilegible_error_legible(tmp_path, monkeypatch):
+    f = tmp_path / '.env'
+    f.write_text('MOBILE_HOST=192.168.1.50\n', encoding='utf-8')
+
+    def denegado(self, *args, **kwargs):
+        raise PermissionError('Acceso denegado')
+
+    monkeypatch.setattr(type(f), 'read_text', denegado)
+    with pytest.raises(ConfigError, match='No se pudo leer'):
+        cargar_config({}, f)
