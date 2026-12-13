@@ -28,9 +28,15 @@ Repositorio estructurado como **monorepo**: cada componente reside en su propio 
 │   └── src/            # Rutas Expo Router, features/ y shared/
 ├── orquestacion/       # Panel local para presentar y controlar los flujos entre clientes y API
 │   ├── server.py       # Inicio de operaciones Python
-│   ├── operaciones.py  # Docker, sondeos y rutas entre clientes y backend
-│   ├── visualizacion.py # Confirmaciones HTML
-│   └── visualizaciones/ # Aplicación Next.js para mapa, tráfico y conexiones
+│   ├── operaciones.py  # Compone los módulos y arranca los puertos
+│   ├── config.py       # Configuración y validación del entorno
+│   ├── proxy.py        # Proxy HTTP/WebSocket y conmutación entre réplicas
+│   ├── panel.py        # Rutas y acciones del panel
+│   ├── mobile.py       # Inicio de Expo con la URL del canal móvil
+│   ├── compose.yml     # Contenedor backend-2 de la presentación
+│   ├── .env.example    # Plantilla de configuración del panel
+│   ├── tests/          # Pruebas automáticas (pytest)
+│   ├── visualizaciones/ # Aplicación Next.js para mapa, tráfico y conexiones
 │   └── README.md       # Instalación, demostración y recuperación
 ├── docs/               # Documentación complementaria (API, carga, producción, escalado)
 ├── docker-compose.yml  # Configuración para ejecutar el Backend en Docker (lee backend/.env)

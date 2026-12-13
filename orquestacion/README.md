@@ -97,8 +97,27 @@ esas filas como pruebas. El sondeo del mapa y el acceso directo a
 `7070`/`8080`/`8082` no aparecen en el registro. Las escrituras no se reintentan
 al fallar. Una operación en curso puede terminar o fallar durante un corte.
 
-En «Administrar conexiones» puedes agregar o quitar una de las cuatro rutas existentes,
-eligiendo canal web o móvil y backend 1 o 2. El panel no crea destinos o servicios nuevos.
+En «Conexiones web» y «Conexiones móvil» puedes agregar o quitar una de las
+cuatro rutas existentes (canal web o móvil hacia backend 1 o 2). El panel no
+crea destinos o servicios nuevos.
+
+Cada réplica muestra su estado («En línea», «Arrancando…», «No creado» o
+apagada) y el identificador de instancia que informa el backend. La interfaz
+se refresca cada 5 s sin recargar la página.
+
+### Errores y conmutación
+
+- Los errores de las acciones del panel se muestran en páginas HTML legibles:
+  Docker con su causa real, `409` si ya hay una operación en curso, `409`
+  «No creado» con el comando `docker compose … create --no-build --no-recreate
+  backend-2` cuando el contenedor 2 no existe, y `503` si la vista Next.js no
+  está levantada.
+- El proxy añade `X-Forwarded-For`, `X-Forwarded-Proto` y `X-Forwarded-Host`
+  a las peticiones hacia el backend.
+- Conmutación pasiva: si un backend rechaza la conexión, las peticiones `GET`,
+  `HEAD` y `OPTIONS` se reintentan una vez en la otra réplica y la réplica
+  fallida queda marcada como caída hasta el siguiente sondeo (cada 4 s). Los
+  demás métodos devuelven `502` sin reintento.
 
 ## Conectar un teléfono en la red local
 
@@ -116,6 +135,27 @@ Edita `orquestacion/.env` con un editor y guarda
 esta IP y el puerto `2325`. Autoriza Expo y el puerto 2325 en el firewall de la
 red privada si Windows lo solicita. No uses `0.0.0.0` como `MOBILE_HOST`.
 El panel de control continúa accesible solo desde el PC.
+
+`MOBILE_HOST` acepta una IPv4 de loopback, privada (`10.0.0.0/8`,
+`172.16.0.0/12`, `192.168.0.0/16`) o Tailscale (`100.64.0.0/10`). Cualquier otro
+valor, `0.0.0.0` o una IP pública hace que el panel no arranque con un mensaje
+claro.
+
+## Variables de entorno
+
+Orden de precedencia: variables del entorno, luego `orquestacion/.env`, luego
+los valores por defecto. Se ignoran otras variables y nunca se leen
+`backend/.env` ni `frontend/.env`.
+
+| Variable | Defecto | Uso |
+| --- | --- | --- |
+| `MOBILE_HOST` | `127.0.0.1` | IPv4 donde escucha el canal móvil (rangos arriba) |
+| `FRONTEND_PORT` | `7070` | Opcional; solo si cambiaste el puerto en `frontend/.env` |
+| `BACKEND_PORT` | `8080` | Opcional; solo si cambiaste el puerto en `backend/.env` |
+
+La vista Next.js lee `PANEL_URL` (por defecto `http://127.0.0.1:9191`) para
+hablar con el panel y admite `NEXT_DIST_DIR` (por defecto `.next`) para
+compilar o verificar en otra carpeta sin tocar una vista en ejecución.
 
 ## Encender, cortar y restaurar
 
@@ -142,15 +182,47 @@ El panel de control continúa accesible solo desde el PC.
   `docker compose --env-file ../backend/.env --env-file ../frontend/.env -f ../docker-compose.yml -f compose.yml rm -f backend-2`.
   Esta limpieza no borra la base de datos. El panel no crea ni gestiona la base.
 
+## Limitaciones conocidas
+
+- Si `CORS_ALLOWED_ORIGINS` no es `*`, debe incluir `http://localhost:7071` y,
+  para Expo Web, `http://localhost:8081`.
+- El límite de intentos de login se calcula por IP de origen y, detrás del
+  panel, todos los clientes llegan desde la misma IP. El proxy envía
+  `X-Forwarded-For`, pero el backend solo confía en esas cabeceras con el perfil
+  `prod`; en `dev` el límite sigue viendo una sola IP.
+- Con las dos réplicas encendidas, un evento del outbox lo difunde por
+  WebSocket solo la réplica que lo procesa, y `NoCobradosService` se ejecuta en
+  ambas.
+- El backend 1 se publica en `0.0.0.0:8080` y el 2 solo en `127.0.0.1:8082`.
+
 ## Estructura y comprobación
 
-`operaciones.py` administra las conexiones, Docker y el proxy HTTP/WebSocket.
-`server.py` inicia el servicio Python. La carpeta `visualizaciones/` contiene
-la aplicación Next.js, con componentes que se generan en el servidor y
-formularios para las acciones. La página se actualiza cada cinco segundos.
-La interfaz requiere Next.js y Node.js. `mobile.py` inicia Expo, que también
-requiere Node.js y las dependencias instaladas en `mobile/`.
+- `config.py`: lectura y validación de la configuración.
+- `estado.py`: estado en memoria, rutas, sockets y registro de llamadas.
+- `docker_cli.py`: comandos Docker y sus errores.
+- `sondeo.py`: sondas `/actuator/health` y `/api/ready` y estado de Docker.
+- `paginas.py`: páginas HTML de mensajes y errores.
+- `proxy.py`: proxy HTTP/WebSocket de los canales web y móvil.
+- `panel.py`: rutas del panel (puerto 9191).
+- `operaciones.py`: compone los módulos anteriores y arranca los tres puertos.
+- `server.py`: inicia el servicio Python.
+- `mobile.py`: inicia Expo con la URL de API del canal móvil.
+- `compose.yml`: define el contenedor `backend-2`.
+- `.env.example`: plantilla de `orquestacion/.env`.
+- `tests/`: pruebas automáticas con pytest.
+- `visualizaciones/`: aplicación Next.js con componentes que se generan en el
+  servidor y formularios para las acciones. Requiere Node.js.
 
-La compilación de la vista se ejecuta con `npm run build` desde
-`orquestacion/visualizaciones/`. El código Python se comprueba con
-`python -m py_compile server.py operaciones.py visualizacion.py mobile.py`.
+Comprobación, desde `orquestacion/`:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+Y desde `orquestacion/visualizaciones/`:
+
+```powershell
+npm run typecheck
+npm run build
+```
