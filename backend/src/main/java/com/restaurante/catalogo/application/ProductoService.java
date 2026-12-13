@@ -96,7 +96,7 @@ public class ProductoService implements Catalogo {
     }
 
     /**
-     * Sube la imagen o video de un producto a R2 y guarda
+     * Sube la imagen o video de un producto al servidor de archivos y guarda
      * la URL pública en {@code producto.imagenUrl}.
      */
     public ProductoResponse subirImagen(Long id, org.springframework.web.multipart.MultipartFile archivo) {
@@ -110,8 +110,8 @@ public class ProductoService implements Catalogo {
     }
 
     /**
-     * Borra el archivo reemplazado de R2 solo cuando la transacción se confirma, para no perder la imagen
-     * anterior si el guardado falla. Las URLs de la VM anterior no se tocan ({@link AlmacenadorArchivos#eliminar}).
+     * Borra el archivo reemplazado solo cuando la transacción se confirma, para no perder la imagen
+     * anterior si el guardado falla. Las URLs de otros orígenes no se tocan ({@link AlmacenadorArchivos#eliminar}).
      */
     private void eliminarTrasConfirmar(String url) {
         if (url == null) {

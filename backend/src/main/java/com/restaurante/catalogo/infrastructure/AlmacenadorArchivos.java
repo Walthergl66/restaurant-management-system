@@ -3,33 +3,31 @@ package com.restaurante.catalogo.infrastructure;
 import com.restaurante.shared.domain.exception.BusinessRuleException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
-import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
-import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
-import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
-import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
-import software.amazon.awssdk.core.sync.RequestBody;
-import software.amazon.awssdk.regions.Region;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.S3Configuration;
-import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
-import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Base64;
 import java.util.UUID;
 
 /**
- * Guarda archivos (fotos y videos de productos) en Cloudflare R2 mediante su API compatible con S3
- * (AWS SDK for Java v2). La URL pública devuelta es la que se guarda en {@code producto.imagenUrl}:
- * el navegador la descarga directamente del dominio público del bucket, sin pasar por el backend.
+ * Guarda archivos (fotos y videos de productos) en el servidor de archivos propio (VM con nginx +
+ * WebDAV, alcanzable por Tailscale). El archivo se envía con {@code PUT} a {@code upload-url}
+ * autenticado con Basic Auth; la URL pública devuelta ({@code public-url} + ruta) es la que se guarda
+ * en {@code producto.imagenUrl}, y el navegador la descarga directamente de la VM.
  * <p>
- * El cliente se crea la primera vez que se usa, así que el backend arranca aunque R2 no esté
- * configurado (entornos locales y pruebas); en ese caso, subir un archivo responde con un error de negocio.
+ * Sin configuración el backend arranca igual (entornos locales y pruebas); en ese caso, subir un
+ * archivo responde con un error de negocio.
  */
 @Component
 public class AlmacenadorArchivos {
@@ -37,83 +35,82 @@ public class AlmacenadorArchivos {
     private static final Logger log = LoggerFactory.getLogger(AlmacenadorArchivos.class);
     private static final long MAX_TAMANIO_BYTES = 50L * 1024 * 1024; // 50 MB
 
-    private final String endpoint;
-    private final String bucket;
-    private final String accessKeyId;
-    private final String secretAccessKey;
+    private final RestClient restClient;
+    private final String uploadUrl;
     private final String publicUrl;
-    private volatile S3Client cliente;
+    private final String authHeader;
 
-    @org.springframework.beans.factory.annotation.Autowired
-    public AlmacenadorArchivos(@Value("${app.media.r2.endpoint:}") String endpoint,
-                               @Value("${app.media.r2.bucket:}") String bucket,
-                               @Value("${app.media.r2.access-key-id:}") String accessKeyId,
-                               @Value("${app.media.r2.secret-access-key:}") String secretAccessKey,
-                               @Value("${app.media.public-url:}") String publicUrl) {
-        this.endpoint = endpoint.trim();
-        this.bucket = bucket.trim();
-        this.accessKeyId = accessKeyId.trim();
-        this.secretAccessKey = secretAccessKey.trim();
-        this.publicUrl = quitarBarraFinal(publicUrl.trim());
+    @Autowired
+    public AlmacenadorArchivos(@Value("${app.media.upload-url:}") String uploadUrl,
+                               @Value("${app.media.public-url:}") String publicUrl,
+                               @Value("${app.media.usuario:}") String usuario,
+                               @Value("${app.media.clave:}") String clave) {
+        this(RestClient.builder().requestFactory(fabricaConTimeouts()).build(), uploadUrl, publicUrl, usuario, clave);
     }
 
-    /** Para pruebas: cliente S3 ya construido. */
-    AlmacenadorArchivos(S3Client cliente, String bucket, String publicUrl) {
-        this("", bucket, "", "", publicUrl);
-        this.cliente = cliente;
+    /** Para pruebas: cliente HTTP ya construido. */
+    AlmacenadorArchivos(RestClient restClient, String uploadUrl, String publicUrl, String usuario, String clave) {
+        this.restClient = restClient;
+        this.uploadUrl = quitarBarraFinal(uploadUrl.trim());
+        this.publicUrl = quitarBarraFinal(publicUrl.trim());
+        this.authHeader = usuario.isBlank() ? null : "Basic " + Base64.getEncoder()
+                .encodeToString((usuario.trim() + ":" + clave.trim()).getBytes(StandardCharsets.UTF_8));
     }
 
     /**
-     * Sube el archivo al bucket y devuelve la URL pública.
+     * Sube el archivo al servidor de archivos y devuelve la URL pública.
      *
      * @param archivo archivo a subir (se valida tipo y tamaño aquí)
-     * @param carpeta prefijo del objeto dentro del bucket (ej. "productos")
-     * @return URL pública del archivo (ej. https://imagenes.estacion-burger.food/productos/abc.jpg)
+     * @param carpeta carpeta destino dentro del servidor (ej. "productos")
+     * @return URL pública del archivo (ej. http://100.80.9.18/media/productos/abc.jpg)
      */
     public String guardar(MultipartFile archivo, String carpeta) {
         validar(archivo);
         exigirConfiguracion();
 
         String nombreArchivo = UUID.randomUUID() + "-" + nombreSeguro(archivo.getOriginalFilename());
-        String clave = carpeta + "/" + nombreArchivo;
-
         try {
-            cliente().putObject(PutObjectRequest.builder()
-                            .bucket(bucket)
-                            .key(clave)
-                            .contentType(archivo.getContentType())
-                            .build(),
-                    RequestBody.fromBytes(archivo.getBytes()));
+            restClient.put()
+                    .uri(construirUri(uploadUrl, carpeta, nombreArchivo))
+                    .headers(this::autenticar)
+                    .contentType(MediaType.parseMediaType(archivo.getContentType()))
+                    .body(archivo.getBytes())
+                    .retrieve()
+                    .toBodilessEntity();
         } catch (Exception e) {
-            log.error("No se pudo subir '{}' a R2", clave, e);
+            log.error("No se pudo subir '{}/{}' al servidor de archivos", carpeta, nombreArchivo, e);
             throw new BusinessRuleException("No se pudo subir el archivo '" + archivo.getOriginalFilename() + "'");
         }
-        return construirUrlArchivo(carpeta, nombreArchivo);
+        return construirUri(publicUrl, carpeta, nombreArchivo).toString();
     }
 
     /**
-     * Elimina del bucket el archivo al que apunta {@code url}, solo si es una URL pública de este bucket.
-     * Las URLs históricas (VM anterior, URLs externas) se ignoran: siguen vigentes hasta migrarse.
-     * Un fallo al borrar no se propaga: deja un objeto huérfano en el bucket, no un dato inconsistente.
+     * Elimina del servidor el archivo al que apunta {@code url}, solo si es una URL pública de este
+     * servidor ({@code public-url}). Las URLs históricas (otros servidores, R2, URLs externas) se ignoran.
+     * Un fallo al borrar no se propaga: deja un archivo huérfano, no un dato inconsistente.
      *
-     * @return true si se envió la orden de borrado
+     * @return true si el servidor confirmó el borrado
      */
     public boolean eliminar(String url) {
-        String clave = claveDe(url);
-        if (clave == null || !configurado()) {
+        String ruta = rutaDe(url);
+        if (ruta == null || !configurado()) {
             return false;
         }
         try {
-            cliente().deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(clave).build());
+            restClient.delete()
+                    .uri(URI.create(uploadUrl + "/" + UriUtils.encodePath(ruta, StandardCharsets.UTF_8)))
+                    .headers(this::autenticar)
+                    .retrieve()
+                    .toBodilessEntity();
             return true;
         } catch (Exception e) {
-            log.warn("No se pudo eliminar '{}' de R2: {}", clave, e.getMessage());
+            log.warn("No se pudo eliminar '{}' del servidor de archivos: {}", ruta, e.getMessage());
             return false;
         }
     }
 
-    /** Clave del objeto si {@code url} pertenece al dominio público de R2; si no, null. */
-    String claveDe(String url) {
+    /** Ruta relativa del archivo si {@code url} pertenece a {@code public-url}; si no, null. */
+    String rutaDe(String url) {
         if (url == null || publicUrl.isEmpty() || !url.startsWith(publicUrl + "/")) {
             return null;
         }
@@ -122,61 +119,42 @@ public class AlmacenadorArchivos {
         if (corte >= 0) {
             ruta = ruta.substring(0, corte);
         }
-        String clave = UriUtils.decode(ruta, StandardCharsets.UTF_8);
-        if (clave.isBlank() || clave.contains("..") || clave.startsWith("/")) {
+        ruta = UriUtils.decode(ruta, StandardCharsets.UTF_8);
+        if (ruta.isBlank() || ruta.contains("..") || ruta.startsWith("/")) {
             return null;
         }
-        return clave;
+        return ruta;
+    }
+
+    private void autenticar(HttpHeaders headers) {
+        if (authHeader != null) {
+            headers.set(HttpHeaders.AUTHORIZATION, authHeader);
+        }
     }
 
     private boolean configurado() {
-        return cliente != null || (!endpoint.isEmpty() && !bucket.isEmpty() && !accessKeyId.isEmpty()
-                && !secretAccessKey.isEmpty());
+        return !uploadUrl.isEmpty() && !publicUrl.isEmpty();
     }
 
     private void exigirConfiguracion() {
-        if (!configurado() || publicUrl.isEmpty()) {
+        if (!configurado()) {
             throw new BusinessRuleException("El almacenamiento de archivos no está configurado");
         }
     }
 
-    private S3Client cliente() {
-        S3Client actual = cliente;
-        if (actual == null) {
-            synchronized (this) {
-                actual = cliente;
-                if (actual == null) {
-                    actual = construirCliente();
-                    cliente = actual;
-                }
-            }
-        }
-        return actual;
+    private static SimpleClientHttpRequestFactory fabricaConTimeouts() {
+        SimpleClientHttpRequestFactory fabrica = new SimpleClientHttpRequestFactory();
+        fabrica.setConnectTimeout(Duration.ofSeconds(10));
+        fabrica.setReadTimeout(Duration.ofSeconds(120)); // videos de hasta 50 MB por la red Tailscale
+        return fabrica;
     }
 
-    /** Configuración recomendada por la documentación de Cloudflare R2 para el SDK de AWS v2. */
-    private S3Client construirCliente() {
-        return S3Client.builder()
-                .endpointOverride(URI.create(endpoint))
-                .region(Region.of("auto"))
-                .credentialsProvider(StaticCredentialsProvider.create(
-                        AwsBasicCredentials.create(accessKeyId, secretAccessKey)))
-                .serviceConfiguration(S3Configuration.builder()
-                        .pathStyleAccessEnabled(true)
-                        .chunkedEncodingEnabled(false)
-                        .build())
-                // Las versiones recientes del SDK añaden sumas de verificación que R2 no necesita.
-                .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
-                .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED)
-                .build();
-    }
-
-    private String construirUrlArchivo(String carpeta, String nombreArchivo) {
-        return UriComponentsBuilder.fromUriString(publicUrl)
+    private static URI construirUri(String base, String carpeta, String nombreArchivo) {
+        return UriComponentsBuilder.fromUriString(base)
                 .pathSegment(carpeta, nombreArchivo)
                 .build()
                 .encode(StandardCharsets.UTF_8)
-                .toUriString();
+                .toUri();
     }
 
     private static String quitarBarraFinal(String url) {

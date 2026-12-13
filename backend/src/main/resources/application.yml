@@ -154,17 +154,15 @@ app:
     # coordenadas configuradas, los endpoints que calculan ruta responden 503
     # (fail-closed, no se inventa un origen).
   media:
-    # Imágenes y videos del catálogo en Cloudflare R2 (API compatible con S3).
-    # Sin configurar R2 el backend arranca, pero subir archivos responde un error de
-    # negocio; el campo de imagen solo acepta URLs de texto (modo legacy).
-    # public-url: dominio público del bucket; es la base de las URLs guardadas.
+    # Servidor de archivos propio (VM con nginx + WebDAV, por Tailscale).
+    # upload-url recibe el PUT/DELETE autenticado; public-url es la base de las
+    # URLs guardadas en producto.imagenUrl. Sin configurar, el backend arranca,
+    # pero subir archivos responde un error de negocio.
+    upload-url: ${APP_MEDIA_UPLOAD_URL:}
     public-url: ${APP_MEDIA_PUBLIC_URL:}
-    r2:
-      endpoint: ${R2_ENDPOINT:}
-      bucket: ${R2_BUCKET:}
-      access-key-id: ${R2_ACCESS_KEY_ID:}
-      secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+    usuario: ${APP_MEDIA_USUARIO:}
+    clave: ${APP_MEDIA_CLAVE:}
   archivos:
     # Lectura pública de archivos históricos que siguen referenciados desde
-    # catalogo.productos.imagen_url. Las cargas nuevas usan app.media (R2).
+    # catalogo.productos.imagen_url. Las cargas nuevas usan app.media (WebDAV).
     lectura-url: ${ARCHIVOS_LECTURA_URL:http://192.168.100.77/media/}

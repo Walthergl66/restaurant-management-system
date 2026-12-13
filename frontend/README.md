@@ -391,8 +391,9 @@ El frontend utiliza la directiva `rewrites` en `next.config.ts`:
 
 En el catálogo, la imagen o video seleccionado se envía como `multipart/form-data`
 a `POST /api/v1/productos/{id}/imagen` después de guardar el producto. El
-almacenamiento (Cloudflare R2) y sus credenciales se configuran únicamente en el
-backend; las imágenes antiguas de la VM se resuelven mediante su ruta histórica de lectura.
+almacenamiento (servidor de archivos propio por WebDAV, en una VM de Tailscale) y sus
+credenciales se configuran únicamente en el backend; para ver las imágenes, el navegador
+debe alcanzar `APP_MEDIA_PUBLIC_URL` (estar en la red Tailscale).
 Consulta el contrato en [`docs/api/README.md`](../docs/api/README.md).
 
 ## Repartidores desde Usuarios y Roles
