@@ -1,5 +1,6 @@
 """Panel de control: rutas aiohttp con respuestas legibles."""
 import asyncio
+import logging
 import time
 from collections.abc import Awaitable, Callable
 
@@ -10,6 +11,7 @@ from docker_cli import DockerError
 from estado import CANALES, Estado, a_json, cerrar_sockets
 from paginas import pagina_confirmar, pagina_mensaje
 
+log = logging.getLogger(__name__)
 DockerFn = Callable[..., Awaitable[str]]  # misma firma que ejecutar_docker
 
 COMANDO_CREAR = ('docker compose --env-file ../backend/.env --env-file ../frontend/.env '
@@ -64,21 +66,41 @@ def crear_app_panel(config: Config, estado: Estado, sesion: ClientSession,
                 'Contenedor no creado',
                 'Un contenedor de backend no existe todavía. Créalo una vez con este comando y vuelve a intentarlo.',
                 409, detalle=COMANDO_CREAR)
+        if accion == 'stop':
+            ids = [i for i in ids if estado.backends[i].docker != 'missing']
+            if not ids:
+                return pagina_mensaje('Contenedor no creado',
+                                      'No existe ningún contenedor de backend que detener.', 409)
         estado.busy = True
         try:
             for i in ids:
                 estado.backends[i].stopping = accion == 'stop'
-            await asyncio.gather(*(docker(accion, config.contenedores[i]) for i in ids))
-            for i in ids:
-                estado.backends[i].starting_until = (
-                    time.monotonic() + SEGUNDOS_ARRANQUE if accion == 'start' else 0.0)
-            await refrescar()
-        except DockerError as e:
-            return pagina_mensaje('Docker no pudo completar la operación', str(e), 502)
+            resultados = await asyncio.gather(
+                *(docker(accion, config.contenedores[i]) for i in ids), return_exceptions=True)
+            fallos = []
+            for i, resultado in zip(ids, resultados):
+                if isinstance(resultado, BaseException):
+                    if not isinstance(resultado, DockerError):
+                        log.error('Docker %s falló para backend %d', accion, i + 1,
+                                  exc_info=resultado)
+                    fallos.append(f'Backend {i + 1}: {resultado}')
+                else:
+                    estado.backends[i].starting_until = (
+                        time.monotonic() + SEGUNDOS_ARRANQUE if accion == 'start' else 0.0)
+            try:
+                await refrescar()
+            except Exception:
+                log.exception('No se pudo refrescar el estado tras %s', accion)
+        except Exception as e:
+            log.exception('La acción %s falló', accion)
+            return pagina_mensaje('No se pudo completar la operación', str(e), 502)
         finally:
             for i in ids:
                 estado.backends[i].stopping = False
             estado.busy = False
+        if fallos:
+            return pagina_mensaje('Docker no pudo completar la operación',
+                                  'Falló la operación en: ' + '; '.join(fallos) + '.', 502)
         raise web.HTTPSeeOther('/')
 
     async def probar(request):

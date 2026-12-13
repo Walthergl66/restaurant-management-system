@@ -14,29 +14,35 @@ H = {'Host': '127.0.0.1:9191', 'Origin': 'http://127.0.0.1:9191'}
 
 
 class Fakes:
-    def __init__(self, error=None):
+    def __init__(self, error=None, fallos=None):
         self.llamadas = []
         self.refrescos = 0
         self.error = error
+        self.fallos = fallos or {}
+        self.error_refresco = None
 
     async def docker(self, *args):
         self.llamadas.append(args)
         if self.error:
             raise self.error
+        if args[-1] in self.fallos:
+            raise self.fallos[args[-1]]
         return ''
 
     async def refrescar(self):
         self.refrescos += 1
+        if self.error_refresco:
+            raise self.error_refresco
 
 
 @pytest.fixture
 async def montar(aiohttp_client):
     sesiones = []
 
-    async def _montar(config=None, error=None):
+    async def _montar(config=None, error=None, fallos=None):
         config = config or Config()
         estado = nuevo_estado()
-        fakes = Fakes(error)
+        fakes = Fakes(error, fallos)
         sesion = aiohttp.ClientSession()
         sesiones.append(sesion)
         cliente = await aiohttp_client(
@@ -163,3 +169,52 @@ async def test_vista_recibe_cabeceras_del_cliente(montar, aiohttp_server):
     assert datos['RSC'] == '1'
     assert datos['Next-Router-State-Tree'] == 'abc'
     assert datos['Host'] != '127.0.0.1:9191'
+
+
+async def test_apagar_ambos_omite_backend_no_creado(montar):
+    cliente, estado, fakes = await montar()
+    estado.backends[1].docker = 'missing'
+    r = await cliente.post('/power/stop/both', headers=H, allow_redirects=False)
+    assert r.status == 303
+    assert fakes.llamadas == [('stop', 'restaurante-backend')]
+
+
+async def test_apagar_no_creado_409(montar):
+    cliente, estado, fakes = await montar()
+    estado.backends[1].docker = 'missing'
+    r = await cliente.post('/power/stop/1', headers=H, allow_redirects=False)
+    assert r.status == 409
+    assert r.content_type == 'text/html'
+    assert fakes.llamadas == []
+
+
+async def test_encender_ambos_fallo_parcial_502(montar):
+    cliente, estado, fakes = await montar(
+        fallos={'restaurante-backend-2': DockerError('Docker: sin memoria')})
+    r = await cliente.post('/power/start/both', headers=H, allow_redirects=False)
+    texto = await r.text()
+    assert r.status == 502
+    assert 'Backend 2' in texto and 'sin memoria' in texto
+    assert estado.busy is False
+    assert estado.backends[0].starting_until > time.monotonic()
+    assert estado.backends[1].starting_until == 0
+    assert fakes.refrescos == 1
+    assert len(fakes.llamadas) == 2
+
+
+async def test_power_error_inesperado_502_html(montar):
+    cliente, estado, _ = await montar(error=RuntimeError('inesperado'))
+    r = await cliente.post('/power/stop/0', headers=H, allow_redirects=False)
+    assert r.status == 502
+    assert r.content_type == 'text/html'
+    assert estado.busy is False
+
+
+async def test_power_refrescar_falla_continua(montar, caplog):
+    cliente, estado, fakes = await montar()
+    fakes.error_refresco = RuntimeError('sondeo roto')
+    r = await cliente.post('/power/start/0', headers=H, allow_redirects=False)
+    assert r.status == 303
+    assert estado.backends[0].starting_until > time.monotonic()
+    assert estado.busy is False
+    assert 'sondeo roto' in caplog.text
