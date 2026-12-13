@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { useFonts } from 'expo-font';
+import Svg, { Path, Text as SvgText, TextPath } from 'react-native-svg';
 import { View, Text, StyleSheet, Image, TextInput, TouchableOpacity, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -17,6 +19,8 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const toast = useToast();
+  const [campoActivo, setCampoActivo] = useState<'usuario' | 'password' | null>(null);
+  const [fuentesListas] = useFonts({ KaushanScript: require('../../assets/KaushanScript-Regular.ttf') });
 
   useEffect(() => {
     if (error) toast.mostrar({ titulo: 'No pudimos iniciar sesión', mensaje: error });
@@ -50,27 +54,134 @@ export default function LoginScreen() {
     }
   };
 
+  const estiloCampo = (campo: 'usuario' | 'password') => [
+    styles.field,
+    campoActivo === campo && styles.fieldActivo,
+    !!error && styles.fieldError,
+  ];
+
   return (
     <SafeAreaView style={styles.screen}>
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="none">
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ayuda" onPress={() => router.push('/ayuda')} style={styles.help}>
+            <Ionicons name="help-circle-outline" size={22} color="#FFF8EF" />
+            <Text style={styles.helpText}>¿Ayuda?</Text>
+          </TouchableOpacity>
+
           <View style={styles.content}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ayuda" onPress={() => router.push('/ayuda')} style={styles.help}><Ionicons name="help-circle-outline" size={22} color="#FFF8EF" /><Text style={styles.helpText}>¿Ayuda?</Text></TouchableOpacity>
+            {/* Saludo en arco sobre el logo, en el naranja del pan de la hamburguesa. */}
+            <Svg width={260} height={92} viewBox="0 0 260 92" style={styles.arco} accessibilityLabel="Bienvenido">
+              <Path id="arcoBienvenido" d="M 24 88 A 112 112 0 0 1 236 88" fill="none" />
+              <SvgText
+                fill="#F59D00"
+                fontSize={38}
+                fontFamily={fuentesListas ? 'KaushanScript' : undefined}
+                fontWeight={fuentesListas ? 'normal' : 'bold'}
+                textAnchor="middle"
+              >
+                <TextPath href="#arcoBienvenido" startOffset="50%">Bienvenido</TextPath>
+              </SvgText>
+            </Svg>
             <Image source={logo} style={styles.logo} resizeMode="contain" accessibilityLabel="Estación Burger" />
-            <Text style={styles.title}>Bienvenido</Text>
-            <Text style={styles.subtitle}>Inicia sesión para pedir y seguir tus pedidos.</Text>
-            <View style={[styles.field, !!error && styles.fieldError]}><Ionicons name="mail-outline" size={24} color="#171717" /><TextInput accessibilityLabel="Correo o usuario" style={styles.input} placeholder="Correo o usuario" placeholderTextColor="#45413D" value={username} onChangeText={(t) => { setUsername(t); if (error) setError(null); }} autoCapitalize="none" autoCorrect={false} autoComplete="username" /></View>
-            <View style={[styles.field, !!error && styles.fieldError]}><Ionicons name="lock-closed-outline" size={24} color="#171717" /><TextInput accessibilityLabel="Contraseña" style={styles.input} placeholder="Contraseña" placeholderTextColor="#45413D" value={password} onChangeText={(t) => { setPassword(t); if (error) setError(null); }} secureTextEntry={!showPassword} autoComplete="current-password" /><TouchableOpacity accessibilityRole="button" accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} onPress={() => setShowPassword(!showPassword)} style={styles.eye}><Ionicons name={showPassword ? 'eye-outline' : 'eye-off-outline'} size={23} color="#171717" /></TouchableOpacity></View>
-            <TouchableOpacity onPress={() => router.push('/recuperar')} style={styles.forgot}><Text style={styles.helpText}>¿Olvidaste tu contraseña?</Text></TouchableOpacity>
-            <Pressable accessibilityRole="button" accessibilityState={{ disabled: loading, busy: loading }} disabled={loading} onPress={handleLogin} style={styles.button}>{loading ? <ActivityIndicator color="#171717" /> : <Text style={styles.buttonText}>Iniciar sesión</Text>}</Pressable>
-            <View style={styles.footer}><Text style={styles.helpText}>¿Aún no tienes cuenta?</Text><TouchableOpacity onPress={() => router.push('/registro')} style={styles.linkButton}><Text style={styles.link}>Regístrate</Text></TouchableOpacity></View>
+
+            <View style={styles.card}>
+              <Text style={styles.subtitle}>Inicia sesión para pedir y seguir tus pedidos.</Text>
+              <View style={estiloCampo('usuario')}>
+                <Ionicons name="mail-outline" size={22} color="#171717" />
+                <TextInput
+                  accessibilityLabel="Correo o usuario"
+                  style={styles.input}
+                  placeholder="Correo o usuario"
+                  placeholderTextColor="#6F625A"
+                  value={username}
+                  onChangeText={(t) => { setUsername(t); if (error) setError(null); }}
+                  onFocus={() => setCampoActivo('usuario')}
+                  onBlur={() => setCampoActivo(null)}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="username"
+                />
+              </View>
+              <View style={estiloCampo('password')}>
+                <Ionicons name="lock-closed-outline" size={22} color="#171717" />
+                <TextInput
+                  accessibilityLabel="Contraseña"
+                  style={styles.input}
+                  placeholder="Contraseña"
+                  placeholderTextColor="#6F625A"
+                  value={password}
+                  onChangeText={(t) => { setPassword(t); if (error) setError(null); }}
+                  onFocus={() => setCampoActivo('password')}
+                  onBlur={() => setCampoActivo(null)}
+                  onSubmitEditing={handleLogin}
+                  returnKeyType="go"
+                  secureTextEntry={!showPassword}
+                  autoComplete="current-password"
+                />
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} onPress={() => setShowPassword(!showPassword)} style={styles.eye}>
+                  <Ionicons name={showPassword ? 'eye-outline' : 'eye-off-outline'} size={22} color="#171717" />
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity accessibilityRole="link" onPress={() => router.push('/recuperar')} style={styles.forgot}>
+                <Text style={styles.link}>¿Olvidaste tu contraseña?</Text>
+              </TouchableOpacity>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: loading, busy: loading }}
+                disabled={loading}
+                onPress={handleLogin}
+                style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+              >
+                {loading ? <ActivityIndicator color="#171717" /> : <Text style={styles.buttonText}>Iniciar sesión</Text>}
+              </Pressable>
+            </View>
+
+            <View style={styles.footer}>
+              <Text style={styles.helpText}>¿Aún no tienes cuenta?</Text>
+              <TouchableOpacity accessibilityRole="link" onPress={() => router.push('/registro')} style={styles.linkButton}>
+                <Text style={styles.link}>Regístrate</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
+
+const TAMANO_LOGO = 170;
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#202022' }, scroll: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24 }, content: { width: '100%', maxWidth: 420, alignSelf: 'center', flex: 1 },
-  help: { alignSelf: 'flex-end', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 5 }, helpText: { color: '#FFF8EF', fontSize: 15 }, logo: { width: 225, height: 210, alignSelf: 'center', marginVertical: 12 }, title: { fontSize: 27, fontWeight: '800', color: '#FFF8EF', textAlign: 'center' }, subtitle: { color: '#FFF8EF', fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 8, marginBottom: 26 }, field: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8EEE2', borderRadius: 14, paddingLeft: 16, minHeight: 56, marginBottom: 14, borderWidth: 1.5, borderColor: 'transparent' }, fieldError: { borderColor: '#FF8A7A' }, input: { flex: 1, color: '#171717', fontSize: 16, paddingHorizontal: 14, paddingVertical: 12 }, eye: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }, error: { color: '#FFB4A9', marginBottom: 8 }, forgot: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' }, button: { backgroundColor: '#FFA000', borderRadius: 14, minHeight: 56, alignItems: 'center', justifyContent: 'center', marginTop: 8 }, buttonText: { color: '#111', fontSize: 17, fontWeight: '800' }, footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginTop: 10 }, linkButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 }, link: { color: '#FFAA00', fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' },
+  screen: { flex: 1, backgroundColor: '#202022' },
+  scroll: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24 },
+  help: { alignSelf: 'flex-end', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  helpText: { color: '#FFF8EF', fontSize: 15 },
+  content: { width: '100%', maxWidth: 420, alignSelf: 'center', flex: 1, justifyContent: 'center', alignItems: 'center' },
+  arco: { marginBottom: -64 },
+  // El logo se monta sobre el borde superior de la tarjeta.
+  logo: { width: TAMANO_LOGO, height: TAMANO_LOGO, marginBottom: -TAMANO_LOGO * 0.16, zIndex: 1 },
+  card: {
+    width: '100%',
+    backgroundColor: '#2B2B2E',
+    borderWidth: 1,
+    borderColor: '#3A3A3E',
+    borderRadius: 24,
+    paddingHorizontal: 18,
+    paddingTop: TAMANO_LOGO * 0.16 + 14,
+    paddingBottom: 20,
+  },
+  subtitle: { color: '#D8CFC4', fontSize: 15, lineHeight: 22, textAlign: 'center', marginBottom: 18 },
+  field: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8EEE2', borderRadius: 14, paddingLeft: 16, minHeight: 54, marginBottom: 12, borderWidth: 2, borderColor: 'transparent' },
+  fieldActivo: { borderColor: '#FFA000' },
+  fieldError: { borderColor: '#FF8A7A' },
+  input: { flex: 1, color: '#171717', fontSize: 16, paddingHorizontal: 12, paddingVertical: 12, outlineWidth: 0 },
+  eye: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  forgot: { alignSelf: 'flex-end', minHeight: 40, justifyContent: 'center' },
+  link: { color: '#FFAA00', fontSize: 15, fontWeight: '700' },
+  button: { backgroundColor: '#FFA000', borderRadius: 14, minHeight: 54, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  buttonPressed: { backgroundColor: '#E89200' },
+  buttonText: { color: '#111', fontSize: 17, fontWeight: '800' },
+  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginTop: 16 },
+  linkButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 6 },
 });
