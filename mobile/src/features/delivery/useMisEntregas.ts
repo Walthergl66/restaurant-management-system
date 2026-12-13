@@ -56,7 +56,7 @@ export function useMisEntregas(): EstadoMisEntregas {
           setNoHabilitado(true);
           setSuspendido(esRepartidorSuspendido(e.message));
         } else if (e.status === 0) {
-          setError('Sin conexión. Verifica que el backend esté activo y la URL sea correcta.');
+          setError('Sin conexión. Revisa tu señal e inténtalo de nuevo.');
         } else {
           setError(e.message || 'Error inesperado del servidor.');
         }
