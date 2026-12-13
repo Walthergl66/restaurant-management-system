@@ -24,7 +24,7 @@ interface AlertaProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const ESTILO: Record<VarianteAlerta, { icono: keyof typeof Ionicons.glyphMap; acento: string; fondo: string; borde: string; solido: string }> = {
+export const ESTILO_ALERTA: Record<VarianteAlerta, { icono: keyof typeof Ionicons.glyphMap; acento: string; fondo: string; borde: string; solido: string }> = {
   error: { icono: 'alert-circle', acento: '#FF8A7A', solido: '#3B2523', fondo: 'rgba(255, 99, 80, 0.12)', borde: 'rgba(255, 138, 122, 0.4)' },
   aviso: { icono: 'information-circle', acento: '#FFB84D', solido: '#3B2F1D', fondo: 'rgba(255, 184, 77, 0.12)', borde: 'rgba(255, 184, 77, 0.4)' },
   exito: { icono: 'checkmark-circle', acento: '#6EE7A0', solido: '#1F3A2B', fondo: 'rgba(74, 222, 128, 0.12)', borde: 'rgba(110, 231, 160, 0.4)' },
@@ -33,7 +33,7 @@ const ESTILO: Record<VarianteAlerta, { icono: keyof typeof Ionicons.glyphMap; ac
 export function Alerta({ mensaje, variante = 'error', titulo, onCerrar, flotante = false, style }: AlertaProps) {
   const entrada = useRef(new Animated.Value(0)).current;
   const temblor = useRef(new Animated.Value(0)).current;
-  const estilo = ESTILO[variante];
+  const estilo = ESTILO_ALERTA[variante];
 
   // Cada mensaje nuevo reaparece con la animación, aunque la alerta ya estuviera visible.
   useEffect(() => {

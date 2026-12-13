@@ -1,15 +1,15 @@
 /**
- * Estación Burger — Alertas flotantes (toasts)
+ * Estación Burger — Ventanas emergentes de aviso
  *
- * `ToastProvider` se monta una vez en el layout raíz; cualquier pantalla usa `useToast()`
- * para mostrar un aviso que flota sobre el contenido, se cierra solo y no desplaza el formulario.
+ * `ToastProvider` se monta una vez en el layout raíz; cualquier pantalla usa `useToast()` para
+ * mostrar una ventana emergente centrada que se cierra sola a los 3 segundos (o al tocarla).
  * Un aviso nuevo reemplaza al anterior.
  */
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Alerta, type VarianteAlerta } from './Alerta';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { ESTILO_ALERTA, type VarianteAlerta } from './Alerta';
 
 export interface OpcionesToast {
   mensaje: string;
@@ -26,54 +26,26 @@ interface ToastContextType {
   ocultar: () => void;
 }
 
-/** Los errores se leen con más calma que una confirmación. */
-const DURACION_MS: Record<VarianteAlerta, number> = { error: 5500, aviso: 4500, exito: 3500 };
+export const DURACION_TOAST_MS = 3000;
 
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
-  const insets = useSafeAreaInsets();
   const [toast, setToast] = useState<ToastActivo | null>(null);
   const contador = useRef(0);
-  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const limpiarTemporizador = () => {
-    if (temporizador.current) clearTimeout(temporizador.current);
-    temporizador.current = null;
-  };
-
-  const ocultar = useCallback(() => {
-    limpiarTemporizador();
-    setToast(null);
-  }, []);
 
   const mostrar = useCallback((opciones: OpcionesToast) => {
-    limpiarTemporizador();
     contador.current += 1;
     setToast({ ...opciones, id: contador.current });
-    temporizador.current = setTimeout(() => setToast(null), DURACION_MS[opciones.variante ?? 'error']);
   }, []);
-
-  useEffect(() => limpiarTemporizador, []);
+  const ocultar = useCallback(() => setToast(null), []);
 
   const valor = useMemo(() => ({ mostrar, ocultar }), [mostrar, ocultar]);
 
   return (
     <ToastContext.Provider value={valor}>
       {children}
-      {toast && (
-        <View pointerEvents="box-none" style={[styles.capa, { top: insets.top + 8 }]}>
-          <Alerta
-            key={toast.id}
-            flotante
-            mensaje={toast.mensaje}
-            variante={toast.variante}
-            titulo={toast.titulo}
-            onCerrar={ocultar}
-            style={styles.tarjeta}
-          />
-        </View>
-      )}
+      {toast && <Emergente key={toast.id} {...toast} onTerminar={ocultar} />}
     </ToastContext.Provider>
   );
 }
@@ -84,7 +56,73 @@ export function useToast(): ToastContextType {
   return ctx;
 }
 
+function Emergente({ mensaje, variante = 'error', titulo, onTerminar }: OpcionesToast & { onTerminar: () => void }) {
+  const estilo = ESTILO_ALERTA[variante];
+  const progreso = useRef(new Animated.Value(0)).current;
+  const cerrando = useRef(false);
+
+  const cerrar = useCallback(() => {
+    if (cerrando.current) return;
+    cerrando.current = true;
+    Animated.timing(progreso, { toValue: 0, duration: 160, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(onTerminar);
+  }, [progreso, onTerminar]);
+
+  useEffect(() => {
+    Animated.spring(progreso, { toValue: 1, friction: 7, tension: 90, useNativeDriver: true }).start();
+    const temporizador = setTimeout(cerrar, DURACION_TOAST_MS);
+    return () => clearTimeout(temporizador);
+  }, [progreso, cerrar]);
+
+  return (
+    <Animated.View style={[styles.capa, { opacity: progreso }]} accessibilityViewIsModal>
+      {/* Tocar fuera o sobre la ventana la cierra. */}
+      <Pressable accessibilityLabel="Cerrar mensaje" accessibilityRole="button" onPress={cerrar} style={StyleSheet.absoluteFill} />
+      <Animated.View
+        pointerEvents="none"
+        accessibilityRole="alert"
+        accessibilityLiveRegion="assertive"
+        style={[
+          styles.tarjeta,
+          { backgroundColor: estilo.solido, borderColor: estilo.borde },
+          { transform: [{ scale: progreso.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] },
+        ]}
+      >
+        <View style={[styles.icono, { backgroundColor: estilo.fondo, borderColor: estilo.borde }]}>
+          <Ionicons name={estilo.icono} size={34} color={estilo.acento} />
+        </View>
+        {titulo ? <Text style={[styles.titulo, { color: estilo.acento }]}>{titulo}</Text> : null}
+        <Text style={styles.mensaje}>{mensaje}</Text>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
-  capa: { position: 'absolute', left: 16, right: 16, zIndex: 1000, alignItems: 'center' },
-  tarjeta: { width: '100%', maxWidth: 480, marginBottom: 0 },
+  capa: {
+    ...StyleSheet.absoluteFill as object,
+    zIndex: 1000,
+    elevation: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  tarjeta: {
+    width: '100%',
+    maxWidth: 340,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 22,
+    paddingTop: 22,
+    paddingBottom: 24,
+    shadowColor: '#000',
+    shadowOpacity: 0.45,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 12,
+  },
+  icono: { width: 64, height: 64, borderRadius: 32, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  titulo: { fontSize: 17, fontWeight: '800', textAlign: 'center', marginBottom: 6 },
+  mensaje: { color: '#FFF8EF', fontSize: 15, lineHeight: 22, textAlign: 'center' },
 });
