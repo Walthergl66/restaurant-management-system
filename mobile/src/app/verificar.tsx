@@ -22,6 +22,7 @@ import { colors } from '@/theme/colors';
 import { useAuth } from '@/features/auth';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { Alerta } from '@/components/ui/Alerta';
 import { mensajeDeError } from '@/shared/api/apiError';
 
 export default function VerificarScreen() {
@@ -120,17 +121,11 @@ export default function VerificarScreen() {
           />
 
           {error && (
-            <View style={styles.errorContainer}>
-              <Ionicons name="alert-circle" size={16} color={colors.error} />
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
+            <Alerta mensaje={error} onCerrar={() => setError(null)} />
           )}
 
           {aviso && (
-            <View style={styles.avisoContainer}>
-              <Ionicons name="checkmark-circle" size={16} color={colors.success} />
-              <Text style={styles.avisoText}>{aviso}</Text>
-            </View>
+            <Alerta variante="exito" mensaje={aviso} onCerrar={() => setAviso(null)} />
           )}
 
           <Button
@@ -223,30 +218,6 @@ const styles = StyleSheet.create({
     letterSpacing: 12,
     fontSize: 24,
     fontWeight: '700',
-  },
-  errorContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 16,
-    paddingHorizontal: 4,
-  },
-  errorText: {
-    color: colors.error,
-    fontSize: 13,
-    flex: 1,
-  },
-  avisoContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 16,
-    paddingHorizontal: 4,
-  },
-  avisoText: {
-    color: colors.success,
-    fontSize: 13,
-    flex: 1,
   },
   submitButton: {
     borderRadius: 14,
