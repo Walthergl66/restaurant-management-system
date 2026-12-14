@@ -20,6 +20,7 @@ import {
   ScrollView,
   Image,
   TextInput,
+  type TextInputInstance,
   Pressable,
   ActivityIndicator,
 } from 'react-native';
@@ -41,7 +42,7 @@ export default function RecuperarScreen() {
   const [correo, setCorreo] = useState('');
   const { segundos, registrar } = useLimiteEnvios('recuperacion', correo);
   const [token, setToken] = useState('');
-  const codigoRef = useRef<TextInput | null>(null);
+  const codigoRef = useRef<TextInputInstance | null>(null);
   const [password, setPassword] = useState('');
   const [confirmar, setConfirmar] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +53,16 @@ export default function RecuperarScreen() {
   useEffect(() => {
     if (error) toast.mostrar({ mensaje: error });
   }, [error, toast]);
+
+  useEffect(() => {
+    if (paso !== 'verificar') return;
+
+    // La transición del Stack en Android puede terminar después del render.
+    // Enfocar tras la animación evita que el teclado se abra y pierda el foco.
+    const timeout = setTimeout(() => codigoRef.current?.focus(), 350);
+    return () => clearTimeout(timeout);
+  }, [paso]);
+
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [mostrarConfirmar, setMostrarConfirmar] = useState(false);
 
@@ -166,7 +177,12 @@ export default function RecuperarScreen() {
                 <TextInput style={styles.input} accessibilityLabel="Correo electrónico" placeholder="Correo electrónico" placeholderTextColor="#45413D" value={correo} onChangeText={setCorreo} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" maxLength={50} />
               </View>
             ) : paso === 'verificar' ? (
-              <View style={styles.codeInputContainer}>
+              <Pressable
+                style={styles.codeInputContainer}
+                onPress={() => codigoRef.current?.focus()}
+                accessibilityRole="button"
+                accessibilityLabel="Ingresar código de recuperación"
+              >
                 <View style={styles.codeBoxes} pointerEvents="none">
                   {Array.from({ length: 6 }, (_, index) => (
                     <View
@@ -187,10 +203,12 @@ export default function RecuperarScreen() {
                   keyboardType="number-pad"
                   maxLength={6}
                   autoCorrect={false}
+                  caretHidden
+                  underlineColorAndroid="transparent"
                   textContentType="oneTimeCode"
                   selectionColor="transparent"
                 />
-              </View>
+              </Pressable>
             ) : <>
               <View style={styles.field}>
                 <TextInput style={styles.input} accessibilityLabel="Nueva contraseña" placeholder="Nueva contraseña" placeholderTextColor="#45413D" value={password} onChangeText={setPassword} secureTextEntry={!mostrarPassword} autoComplete="new-password" maxLength={72} />
@@ -229,7 +247,7 @@ const styles = StyleSheet.create({
   codeBox: { flex: 1, maxWidth: 44, height: 50, borderRadius: 10, backgroundColor: '#F8EEE2', borderWidth: 1.5, borderColor: '#655D56', alignItems: 'center', justifyContent: 'center' },
   codeBoxActive: { borderColor: '#FFA000' },
   codeDigit: { color: '#171717', fontSize: 23, fontWeight: '800' },
-  codeInputOverlay: { ...StyleSheet.absoluteFillObject, color: 'transparent', opacity: 0.02, padding: 0, textAlign: 'center' },
+  codeInputOverlay: { ...StyleSheet.absoluteFill, zIndex: 1, color: 'transparent', backgroundColor: 'transparent', padding: 0, textAlign: 'center' },
   eye: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   error: { color: '#FFB4A9', fontSize: 14, marginBottom: 8 },
   button: { minHeight: 56, borderRadius: 14, backgroundColor: '#FFA000', alignItems: 'center', justifyContent: 'center', marginTop: 8 },
