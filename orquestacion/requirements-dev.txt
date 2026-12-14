@@ -1,3 +1,0 @@
--r requirements.txt
-pytest>=8
-pytest-aiohttp>=1.1

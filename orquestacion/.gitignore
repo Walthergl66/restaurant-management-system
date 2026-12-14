@@ -1,7 +1,0 @@
-__pycache__/
-*.pyc
-visualizaciones/.next/
-visualizaciones/next-env.d.ts
-.pytest_cache/
-visualizaciones/.next-verif/
-visualizaciones/*.tsbuildinfo
