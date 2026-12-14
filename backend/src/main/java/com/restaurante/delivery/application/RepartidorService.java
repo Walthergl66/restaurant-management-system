@@ -39,7 +39,7 @@ public class RepartidorService {
     private static final String ROL_DELIVERY = "DELIVERY";
     private static final String CATEGORIA_AUDITORIA = "DELIVERY";
 
-    /** Estados de una asignaci?n que dejan al repartidor con una entrega en curso. */
+    /** Estados de una asignación que dejan al repartidor con una entrega en curso. */
     private static final List<EstadoAsignacion> ESTADOS_EN_CURSO =
             List.of(EstadoAsignacion.ASIGNADA, EstadoAsignacion.EN_RUTA);
 
@@ -93,7 +93,7 @@ public class RepartidorService {
     }
 
     /**
-     * Auto-registro desde la app: crea perfil pendiente (sin habilitaci?n operativa).
+     * Auto-registro desde la app: crea perfil pendiente (sin habilitación operativa).
      */
     @EventListener
     public void alAutoRegistrarRepartidor(RepartidorAutoRegistrado evento) {
@@ -175,19 +175,19 @@ public class RepartidorService {
         Usuarios.UsuarioResumen usuario = usuarios.porId(usuarioId)
                 .orElseThrow(() -> new AccessDeniedException("Usuario autenticado desconocido"));
         if (!usuario.activo()) {
-            throw new BusinessRuleException("Tu cuenta de usuario est? inactiva");
+            throw new BusinessRuleException("Tu cuenta de usuario está inactiva");
         }
         if (!usuarios.tienePermiso(usuarioId, "delivery:mis-entregas")) {
             throw new BusinessRuleException("No tienes permisos de reparto");
         }
         Repartidor repartidor = repartidores.findByUsuarioId(usuarioId)
                 .orElseThrow(() -> new BusinessRuleException(
-                        "Tu perfil de repartidor a?n no est? configurado"));
+                        "Tu perfil de repartidor aún no está configurado"));
         if (!repartidor.estaHabilitado()) {
             // El m?vil distingue "suspendido" por esta palabra para mostrar el aviso correcto.
             throw new BusinessRuleException(repartidor.getEstado() == EstadoRepartidor.SUSPENDIDO
-                    ? "El repartidor no est? habilitado para operar: su cuenta est? suspendida"
-                    : "El repartidor no est? habilitado para operar");
+                    ? "El repartidor no está habilitado para operar: su cuenta está suspendida"
+                    : "El repartidor no está habilitado para operar");
         }
         return repartidor;
     }

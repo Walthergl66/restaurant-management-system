@@ -4,15 +4,15 @@ import * as mod from './acceso.ts';
 const { esRepartidorNoHabilitado, esRepartidorSuspendido, avisoNoHabilitado, motivoAccesoRepartidor, avisoAccesoRepartidor } = mod;
 
 test('perfil inexistente se distingue', () => {
-  assert.equal(motivoAccesoRepartidor(422, 'Tu perfil de repartidor a?n no est? configurado'), 'perfil_inexistente');
-  const aviso = avisoAccesoRepartidor(422, 'Tu perfil de repartidor a?n no est? configurado');
+  assert.equal(motivoAccesoRepartidor(422, 'Tu perfil de repartidor aún no está configurado'), 'perfil_inexistente');
+  const aviso = avisoAccesoRepartidor(422, 'Tu perfil de repartidor aún no está configurado');
   assert.ok(aviso);
   assert.match(aviso.titulo, /Perfil de repartidor no configurado/);
 });
 
 test('repartidor deshabilitado', () => {
-  assert.equal(motivoAccesoRepartidor(422, 'El repartidor no est? habilitado para operar'), 'deshabilitado');
-  const aviso = avisoAccesoRepartidor(422, 'El repartidor no est? habilitado para operar');
+  assert.equal(motivoAccesoRepartidor(422, 'El repartidor no está habilitado para operar'), 'deshabilitado');
+  const aviso = avisoAccesoRepartidor(422, 'El repartidor no está habilitado para operar');
   assert.ok(aviso);
   assert.match(aviso.titulo, /habilitado para repartir/);
 });
@@ -23,17 +23,17 @@ test('HTTP 403 por permisos no se trata como no habilitado', () => {
   const aviso = avisoAccesoRepartidor(403, '');
   assert.ok(aviso);
   assert.match(aviso.texto, /No tienes permisos/);
-  assert.equal(/A?n no est?s habilitado/.test(aviso.titulo), false);
+  assert.equal(/Aún no estás habilitado/.test(aviso.titulo), false);
 });
 
-test('HTTP 403 vac?o no se interpreta como falta de habilitaci?n', () => {
+test('HTTP 403 vacío no se interpreta como falta de habilitación', () => {
   const aviso = avisoAccesoRepartidor(403, undefined);
   assert.ok(aviso);
   assert.equal(motivoAccesoRepartidor(403, undefined), 'permisos_insuficientes');
   assert.match(aviso.titulo, /Sin permisos/);
 });
 
-test('HTTP 500 es error de servidor, no falta de habilitaci?n', () => {
+test('HTTP 500 es error de servidor, no falta de habilitación', () => {
   assert.equal(motivoAccesoRepartidor(500, 'Error interno'), 'servidor');
   assert.equal(esRepartidorNoHabilitado(500, 'Error interno'), false);
   const aviso = avisoAccesoRepartidor(500, 'Error interno');
@@ -50,13 +50,13 @@ test('error de red', () => {
 });
 
 test('suspendido se distingue', () => {
-  assert.equal(motivoAccesoRepartidor(422, 'El repartidor no est? habilitado para operar: su cuenta est? suspendida'), 'suspendido');
-  assert.equal(esRepartidorSuspendido('su cuenta est? suspendida'), true);
+  assert.equal(motivoAccesoRepartidor(422, 'El repartidor no está habilitado para operar: su cuenta está suspendida'), 'suspendido');
+  assert.equal(esRepartidorSuspendido('su cuenta está suspendida'), true);
   assert.match(avisoNoHabilitado(true).titulo, /suspendida/);
 });
 
 test('usuario habilitado sin entregas no es estado de error', () => {
-  // el estado "sin entregas" lo maneja la pantalla cuando datos llegan vac?os; el clasificador no debe bloquear.
+  // el estado "sin entregas" lo maneja la pantalla cuando datos llegan vacíos; el clasificador no debe bloquear.
   assert.equal(motivoAccesoRepartidor(200, ''), null);
   assert.equal(esRepartidorNoHabilitado(200, ''), false);
 });
