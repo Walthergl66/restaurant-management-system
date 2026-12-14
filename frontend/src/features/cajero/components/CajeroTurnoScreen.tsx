@@ -95,7 +95,7 @@ export default function CajeroTurnoScreen() {
                   </div>
                   {fondoSugerido && (
                     <div style={{ background: 'rgba(245,167,25,.08)', border: '1px solid rgba(245,167,25,.22)', borderRadius: 12, padding: '12px 14px', display: 'grid', gap: 4 }}>
-                      <div style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 700 }}>FONDO DISPONIBLE PARA PR?XIMA APERTURA</div>
+                      <div style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 700 }}>FONDO DISPONIBLE PARA PRÓXIMA APERTURA</div>
                       <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--yellow)' }}>{fondoSugerido.montoSugerido != null ? fmt(fondoSugerido.montoSugerido) : '?'}</div>
                       <div style={{ fontSize: 12, color: 'var(--muted)' }}>{origenFondoLabel(fondoSugerido.origen)}{fondoSugerido.turnoAnteriorId ? ` ? Turno #${fondoSugerido.turnoAnteriorId}` : ''}</div>
                     </div>
@@ -111,8 +111,8 @@ export default function CajeroTurnoScreen() {
             <div style={{ padding: 20 }}>
               {loadingMovs && <CashierLoadingState label="Cargando movimientos..." />}
               {!loadingMovs && movsError && <CashierErrorState message={isNetworkError(movsError) ? 'No se pudo conectar para cargar movimientos.' : 'No se pudieron cargar los movimientos.'} onRetry={() => { void refetchMovs() }} />}
-              {!loadingMovs && !movsError && !caja && <CashierEmptyState title="Sin caja activa" description="Los movimientos aparecer?n aqu? cuando abras un turno." />}
-              {!loadingMovs && !movsError && caja && (!movs || movs.length === 0) && <CashierEmptyState title="Sin movimientos" description="Los ingresos y egresos del turno aparecer?n aqu?." />}
+              {!loadingMovs && !movsError && !caja && <CashierEmptyState title="Sin caja activa" description="Los movimientos aparecerán aquí cuando abras un turno." />}
+              {!loadingMovs && !movsError && caja && (!movs || movs.length === 0) && <CashierEmptyState title="Sin movimientos" description="Los ingresos y egresos del turno aparecerán aquí." />}
               {!loadingMovs && !movsError && !!movs?.length && (
                 <div style={{ overflowX: 'auto' }}>
                   <table className="c-table">
@@ -139,7 +139,7 @@ export default function CajeroTurnoScreen() {
           <div style={{ padding: 20 }}>
             {loadingHist && <CashierLoadingState label="Cargando historial..." />}
             {!loadingHist && histError && <CashierErrorState message={isNetworkError(histError) ? 'No se pudo conectar para cargar el historial.' : 'No se pudo cargar el historial de cajas.'} onRetry={() => { void refetchHist() }} />}
-            {!loadingHist && !histError && !historial?.length && <CashierEmptyState title="Sin historial" description="Cuando existan turnos cerrados o abiertos, aparecer?n aqu?." />}
+            {!loadingHist && !histError && !historial?.length && <CashierEmptyState title="Sin historial" description="Cuando existan turnos cerrados o abiertos, aparecerán aquí." />}
             {!loadingHist && !histError && !!historial?.length && (
               <div style={{ overflowX: 'auto' }}>
                 <table className="c-table">

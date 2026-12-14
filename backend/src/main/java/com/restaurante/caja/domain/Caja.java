@@ -15,10 +15,10 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 
 /**
- * Caja (turno) del establecimiento (RF-32 a RF-35). Toda transici?n de estado
- * vive aqu?: la apertura debe darse sobre una caja nueva y el cierre sobre una
- * abierta. El cierre exige la conciliaci?n y calcula la diferencia en una sola
- * clase. RNF-11: {@code @Version} optimista contra cierres simult?neos.
+ * Caja (turno) del establecimiento (RF-32 a RF-35). Toda transición de estado
+ * vive aquí: la apertura debe darse sobre una caja nueva y el cierre sobre una
+ * abierta. El cierre exige la conciliación y calcula la diferencia en una sola
+ * clase. RNF-11: {@code @Version} optimista contra cierres simultáneos.
  */
 @Entity
 @Table(name = "cajas", schema = "tesoreria")
@@ -110,7 +110,7 @@ public class Caja extends AuditableEntity {
     public void cerrar(Money cierreReal, Money cierreEsperado, String cerradaPor,
                        Money retiroRecaudacion, Money fondoRestante) {
         if (estado != EstadoCaja.ABIERTA) {
-            throw new BusinessRuleException("La caja ya est? cerrada");
+            throw new BusinessRuleException("La caja ya está cerrada");
         }
         this.cierreEsperado = cierreEsperado;
         this.cierreReal = cierreReal;

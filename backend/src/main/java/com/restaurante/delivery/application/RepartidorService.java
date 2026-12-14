@@ -184,7 +184,7 @@ public class RepartidorService {
                 .orElseThrow(() -> new BusinessRuleException(
                         "Tu perfil de repartidor aún no está configurado"));
         if (!repartidor.estaHabilitado()) {
-            // El m?vil distingue "suspendido" por esta palabra para mostrar el aviso correcto.
+            // El móvil distingue "suspendido" por esta palabra para mostrar el aviso correcto.
             throw new BusinessRuleException(repartidor.getEstado() == EstadoRepartidor.SUSPENDIDO
                     ? "El repartidor no está habilitado para operar: su cuenta está suspendida"
                     : "El repartidor no está habilitado para operar");

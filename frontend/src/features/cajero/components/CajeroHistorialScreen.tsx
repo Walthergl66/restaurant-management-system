@@ -204,7 +204,7 @@ function CajasTab({ q, rows }: { q: { isLoading: boolean; isError: boolean; refe
   const [selected, setSelected] = useState<number | null>(null)
   if (q.isLoading) return <CashierLoadingState label="Cargando turnos de caja..." />
   if (q.isError) return <CashierErrorState title="No pudimos cargar el historial de caja" message="Intenta actualizar nuevamente." onRetry={() => q.refetch()} retryLabel="Volver a intentar" />
-  if (rows.length === 0) return <CashierEmptyState title="No hay turnos de caja en el per?odo seleccionado" description="Ajusta los filtros para consultar otro per?odo." />
+  if (rows.length === 0) return <CashierEmptyState title="No hay turnos de caja en el período seleccionado" description="Ajusta los filtros para consultar otro período." />
   return (
     <div style={{ display: 'grid', gap: 14, padding: 14 }}>
       <div className="table-scroll"><table className="c-table"><thead><tr><th>#</th><th>Estado</th><th>Responsable</th><th>Apertura</th><th>Esperado</th><th>Contado</th><th>Diferencia</th><th></th></tr></thead><tbody>

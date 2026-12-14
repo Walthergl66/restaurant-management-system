@@ -73,7 +73,7 @@ public class ComandaController {
 
         @PostMapping("/{id}/reimprimir")
     @PreAuthorize("hasAuthority('" + PermisoCodigo.COMANDAS_REENVIAR + "')")
-    @Operation(summary = "Reenv?a una orden de impresi?n para una comanda")
+    @Operation(summary = "Reenvía una orden de impresión para una comanda")
     public ComandaResponse reimprimir(@PathVariable Long id, @RequestBody(required = false) @Valid ReimpresionRequest request) {
         String motivo = request == null ? null : request.motivo();
         return comandaService.reimprimir(id, motivo);

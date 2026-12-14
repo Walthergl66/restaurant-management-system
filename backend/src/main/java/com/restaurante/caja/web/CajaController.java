@@ -102,7 +102,7 @@ public class CajaController {
 
     @GetMapping("/fondo-sugerido")
     @PreAuthorize("hasAuthority('" + PermisoCodigo.CAJA_APERTURA + "')")
-    @Operation(summary = "Obtiene el fondo sugerido para la pr?xima apertura de caja")
+    @Operation(summary = "Obtiene el fondo sugerido para la próxima apertura de caja")
     public FondoSugeridoResponse fondoSugerido() {
         return cajaService.fondoSugerido();
     }
@@ -148,7 +148,7 @@ public class CajaController {
 
     @GetMapping("/{id}/pre-cierre")
     @PreAuthorize("hasAuthority('" + PermisoCodigo.CAJA_CIERRE + "')")
-    @Operation(summary = "Prevalidaci?n de cierre de caja con advertencias")
+    @Operation(summary = "Prevalidación de cierre de caja con advertencias")
     public PreCierreResponse preCierre(@PathVariable Long id) {
         return cajaService.preCierre(id);
     }

@@ -14,15 +14,15 @@ export default function IngresoModal({ cajaId, onClose }: { cajaId: number; onCl
     <SimpleModal title="Registrar ingreso" onClose={onClose}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
-          Registra un ingreso extraordinario de efectivo f?sico. No lo uses para volver a cobrar una venta ya registrada.
+          Registra un ingreso extraordinario de efectivo físico. No lo uses para volver a cobrar una venta ya registrada.
         </p>
         <Field label="CONCEPTO">
-          <input value={concepto} onChange={e => setConcepto(e.target.value)} className="input" placeholder="Ej: Reposici?n de cambio" />
+          <input value={concepto} onChange={e => setConcepto(e.target.value)} className="input" placeholder="Ej: Reposición de cambio" />
         </Field>
         <Field label="MONTO">
           <input type="number" min="0.01" step="0.01" value={monto} onChange={e => setMonto(e.target.value)} className="input" placeholder="0.00" />
         </Field>
-        <Field label="M?TODO">
+        <Field label="MÉTODO">
           <div className="input" style={{ display: 'flex', alignItems: 'center', color: 'var(--text)', background: 'var(--panel-2, #f5f0e8)' }}>Efectivo</div>
         </Field>
       </div>
