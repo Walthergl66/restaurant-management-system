@@ -26,6 +26,13 @@ interface AuthState {
 }
 
 let verification: { id: string; promise: Promise<void> } | null = null
+let releyendoUsuario = false
+
+/** Rol o permisos distintos: lo que decide a qué rutas entra el usuario. */
+function accesoCambio(antes: UserInfo, ahora: UserInfo): boolean {
+  const permisos = (u: UserInfo) => [...(u.permisos ?? [])].sort().join(',')
+  return antes.rol !== ahora.rol || antes.nombre !== ahora.nombre || permisos(antes) !== permisos(ahora)
+}
 
 function clearPrivateData() {
   void queryClient.cancelQueries()
@@ -137,7 +144,23 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
   syncSession: async () => {
     const session = readSession()
-    if ((session?.id ?? null) === get().sessionId) return // Una rotación de tokens no cambia de usuario.
+    if ((session?.id ?? null) === get().sessionId) {
+      // Una rotación de tokens no cambia de usuario, pero sí puede traer otro rol o permisos: el backend
+      // invalida el acceso al cambiarlos y la renovación emite uno nuevo. Se relee la cuenta sin vaciar la
+      // pantalla; AuthGuard redirige o cierra la sesión si el rol nuevo ya no es de la web.
+      const actual = get().user
+      if (!actual || get().status !== 'authenticated' || releyendoUsuario) return
+      releyendoUsuario = true
+      try {
+        const user = await meApi()
+        if (readSession()?.id === session?.id && accesoCambio(actual, user)) set({ user })
+      } catch {
+        // Un rechazo de la sesión lo atiende el cliente HTTP; un fallo de red se reintenta en la próxima rotación.
+      } finally {
+        releyendoUsuario = false
+      }
+      return
+    }
     clearPrivateData()
     set({ user: null, isAuthenticated: false, status: 'unknown', sessionId: session?.id ?? null, sessionError: null })
     await get().fetchMe()
