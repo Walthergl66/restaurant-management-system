@@ -18,9 +18,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * A-04: un cambio administrativo de credenciales, rol o estado revoca de
+ * A-04: un cambio administrativo de contraseña o la desactivación revoca de
  * inmediato las sesiones (access token vía versión de sesión y refresh tokens
- * por revocación directa).
+ * por revocación directa). Un cambio de rol o permisos invalida los access
+ * tokens emitidos, pero la sesión se renueva con el rol y permisos nuevos.
  */
 @AutoConfigureMockMvc
 class SesionRevocacionIntegrationTest extends AbstractIntegrationTest {
@@ -68,7 +69,7 @@ class SesionRevocacionIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void cambiarRolRevocaAccesoYRefresh() throws Exception {
+    void cambiarRolInvalidaAccesoPeroRenuevaConElNuevoRol() throws Exception {
         String uid = String.valueOf(System.nanoTime());
         String username = "revoca_rol_" + uid;
         Long id = crearUsuario(username, "MESERO");
@@ -87,16 +88,48 @@ class SesionRevocacionIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rol").value("CAJERO"));
 
+        // El acceso emitido con el rol anterior deja de valer al instante.
         mockMvc.perform(get("/api/v1/auth/me")
                         .header("Authorization", "Bearer " + tokens[0]))
                 .andExpect(status().isUnauthorized());
 
-        mockMvc.perform(post("/api/v1/auth/refresh")
+        // La sesión sigue viva: renovarla entrega un acceso con el rol nuevo.
+        MvcResult renovado = mockMvc.perform(post("/api/v1/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"refreshToken":"%s"}
                                 """.formatted(tokens[1])))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuario.rol").value("CAJERO"))
+                .andReturn();
+        String nuevoAcceso = objectMapper.readTree(renovado.getResponse().getContentAsString())
+                .path("accessToken").asText();
+
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + nuevoAcceso))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rol").value("CAJERO"));
+    }
+
+    @Test
+    void editarSinCambiarAccesoNoInvalidaLaSesion() throws Exception {
+        String uid = String.valueOf(System.nanoTime());
+        String username = "sin_cambio_" + uid;
+        Long id = crearUsuario(username, "MESERO");
+
+        String[] tokens = loginTokens(username, "clave123");
+
+        mockMvc.perform(put("/api/v1/usuarios/{id}", id)
+                        .header("Authorization", "Bearer " + loginToken("admin", "admin123"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nombre":"Nombre Nuevo","rolCodigo":"MESERO","activo":true}
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + tokens[0]))
+                .andExpect(status().isOk());
     }
 
     @Test

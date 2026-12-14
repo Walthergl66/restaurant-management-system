@@ -168,7 +168,10 @@ public class UsuarioService implements Usuarios {
             }
             usuario.asignarCelular(request.celular());
         }
-        boolean credencialesCambiadas = false;
+        // Rol o permisos distintos: los access tokens emitidos dejan de valer, pero
+        // la sesión se renueva con el acceso nuevo. Desactivar revoca todo.
+        boolean accesoCambiado = false;
+        boolean desactivada = false;
         boolean pasoADelivery = false;
         if (request.rolCodigo() != null && !usuario.getRol().getCodigo().equals(request.rolCodigo())) {
             Rol rol = rolRepository.findByCodigo(request.rolCodigo())
@@ -181,7 +184,7 @@ public class UsuarioService implements Usuarios {
             // El set explícito quedó armado sobre el rol anterior: al cambiar de
             // rol se limpia para que rijan los defaults del nuevo rol.
             usuario.asignarPermisosExplicitos(Set.of());
-            credencialesCambiadas = true;
+            accesoCambiado = true;
             pasoADelivery = RolCodigo.DELIVERY.equals(rol.getCodigo());
         }
         boolean esDelivery = RolCodigo.DELIVERY.equals(usuario.getRol().getCodigo());
@@ -196,22 +199,26 @@ public class UsuarioService implements Usuarios {
             if (request.permisos().isEmpty()) {
                 throw new BusinessRuleException("El usuario debe conservar al menos una funcionalidad");
             }
+            Set<String> anteriores = usuario.getPermisoCodigos();
             usuario.asignarPermisosExplicitos(resolverPermisos(request.permisos()));
-            credencialesCambiadas = true;
+            accesoCambiado |= !anteriores.equals(usuario.getPermisoCodigos());
         }
-        if (request.activo() != null) {
+        if (request.activo() != null && request.activo() != usuario.isActivo()) {
             if (request.activo()) {
                 usuario.activar();
             } else {
                 usuario.desactivar();
+                desactivada = true;
             }
-            credencialesCambiadas = true;
+            accesoCambiado = true;
         }
         if (pasoADelivery) {
             eventPublisher.publishEvent(new RepartidorCreadoPorAdministrador(usuario.getId(), usuarioActual()));
         }
-        if (credencialesCambiadas) {
+        if (desactivada) {
             invalidarSesiones(usuario);
+        } else if (accesoCambiado) {
+            invalidarAccesos(usuario);
         }
         return UsuarioAdminResponse.from(usuario);
     }
@@ -385,11 +392,18 @@ public class UsuarioService implements Usuarios {
      *  sesiones: se incrementa la versión (revoca los JWT emitidos al instante
      *  vía el filtro) y se revocan los refresh tokens activos. */
     private void invalidarSesiones(Usuario usuario) {
+        invalidarAccesos(usuario);
+        refreshTokenRepository.revocarActivasDe(usuario.getId());
+    }
+
+    /** Cambio de rol o permisos: se incrementa la versión de sesión, así los JWT
+     *  emitidos se rechazan al instante; los refresh tokens siguen vigentes y la
+     *  renovación emite un acceso con el rol y los permisos actuales. */
+    private void invalidarAccesos(Usuario usuario) {
         usuario.incrementarSesionVersion();
         // Persistir cambios del usuario (rol/permisos/estado/versión) antes de la
         // query @Modifying que limpia el contexto de persistencia.
         usuarioRepository.saveAndFlush(usuario);
-        refreshTokenRepository.revocarActivasDe(usuario.getId());
     }
 
     @Override
