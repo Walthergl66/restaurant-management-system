@@ -31,7 +31,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Reglas de RepartidorService: listado, habilitaci?n, permisos efectivos y alta. */
+/** Reglas de RepartidorService: listado, habilitación, permisos efectivos y alta. */
 class RepartidorServiceTest {
 
     private RepartidorRepository repartidores;

@@ -187,6 +187,14 @@ docker compose --env-file backend/.env -f docker-compose.prod.yml up --build -d
 
 Consulta más detalles en [docs/operacion/despliegue.md](docs/operacion/despliegue.md).
 
+## Presentación visual de flujos
+
+Para una demostración local con un panel que muestra el tráfico y permite
+cambiar rutas de la web y el móvil, encender o detener backends, sigue la
+[guía del panel de orquestación](orquestacion/README.md). El panel controla
+contenedores Docker reales y sus backends usan PostgreSQL compartido. Es una
+herramienta de presentación en desarrollo, separada del gateway de producción.
+
 Documentación complementaria:
 
 - [docs/api/README.md](docs/api/README.md) — endpoints, permisos por rol, errores y WebSocket.

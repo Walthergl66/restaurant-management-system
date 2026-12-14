@@ -1,14 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
-
-const codigo = ts.transpileModule(readFileSync(new URL('./cobertura.ts', import.meta.url), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const { mensajeCobertura, puedeConfirmarPunto, formatearKm } = await import(
-  `data:text/javascript;base64,${Buffer.from(codigo).toString('base64')}`
-);
+import { mensajeCobertura, puedeConfirmarPunto, formatearKm } from './cobertura.ts';
+import type { CoberturaPunto } from '../pedidos/types.ts';
 
 test('los kilómetros se muestran con coma y un decimal', () => {
   assert.equal(formatearKm(2.34), '2,3 km');
@@ -16,7 +9,7 @@ test('los kilómetros se muestran con coma y un decimal', () => {
   assert.equal(formatearKm(12), '12,0 km');
 });
 
-const punto = (extra) => ({ available: true, reason: 'WITHIN_COVERAGE', message: '', dentro: true, distanciaKm: null, radioKm: null, ...extra });
+const punto = (extra: Partial<CoberturaPunto> = {}): CoberturaPunto => ({ available: true, reason: 'WITHIN_COVERAGE', message: '', dentro: true, distanciaKm: null, radioKm: null, ...extra });
 
 test('dentro de la zona: "Entregamos aquí" con la distancia', () => {
   assert.deepEqual(mensajeCobertura(punto({ distanciaKm: 2.34, radioKm: 5 })), {
@@ -34,11 +27,11 @@ test('fuera de la zona: avisa el máximo', () => {
 });
 
 test('motivos del backend sin zona utilizable se explican al cliente', () => {
-  const sin = (reason, message = '') => punto({ available: false, reason, dentro: false, message });
-  assert.equal(mensajeCobertura(sin('DELIVERY_DISABLED')).tipo, 'fuera');
-  assert.equal(mensajeCobertura(sin('COVERAGE_NOT_CONFIGURED')).tipo, 'fuera');
-  assert.equal(mensajeCobertura(sin('INVALID_LOCATION')).tipo, 'info');
-  assert.equal(mensajeCobertura(sin('OTRO', 'Mensaje del servidor')).texto, 'Mensaje del servidor');
+  const sin = (reason: string, message = '') => punto({ available: false, reason: reason as CoberturaPunto['reason'] /* incluye motivos desconocidos */, dentro: false, message });
+  assert.equal(mensajeCobertura(sin('DELIVERY_DISABLED'))?.tipo, 'fuera');
+  assert.equal(mensajeCobertura(sin('COVERAGE_NOT_CONFIGURED'))?.tipo, 'fuera');
+  assert.equal(mensajeCobertura(sin('INVALID_LOCATION'))?.tipo, 'info');
+  assert.equal(mensajeCobertura(sin('OTRO', 'Mensaje del servidor'))?.texto, 'Mensaje del servidor');
 });
 
 test('sin respuesta no hay mensaje y mientras carga se informa la verificación', () => {

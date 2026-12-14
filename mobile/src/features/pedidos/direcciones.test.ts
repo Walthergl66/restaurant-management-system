@@ -1,14 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
-
-const codigo = ts.transpileModule(readFileSync(new URL('./direcciones.ts', import.meta.url), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const { formDesdeDireccion, coordDesdeDireccion, direccionSinCambios } = await import(
-  `data:text/javascript;base64,${Buffer.from(codigo).toString('base64')}`
-);
+import { formDesdeDireccion, coordDesdeDireccion, direccionSinCambios } from './direcciones.ts';
 
 const guardada = {
   id: 7, clienteId: 1, etiqueta: 'Casa', direccion: 'Av. Siempre Viva 742', telefono: null,

@@ -1,7 +1,7 @@
 ﻿import iconv from 'iconv-lite';
 import type { OrdenImpresion } from './tipos.ts';
 
-const ANCHO = 32; // POS58C3: 58 mm, 32 columnas en tamaÃ±o normal
+const ANCHO = 32; // POS58C3: 58 mm, 32 columnas en tamaño normal
 const SEP = '\u001F'; // separador con que el backend une varios extras/ingredientes
 
 // Comandos ESC/POS
@@ -15,8 +15,8 @@ const tamano = (n: 0x00 | 0x01 | 0x11) => [GS, 0x21, n]; // GS !
 const CORTE = [GS, 0x56, 0x00]; // GS V 0
 
 /**
- * Parte un texto en lÃ­neas de como mÃ¡ximo `ancho` columnas sin partir palabras
- * (una palabra mÃ¡s larga que la lÃ­nea se corta). Las lÃ­neas de continuaciÃ³n
+ * Parte un texto en líneas de como máximo `ancho` columnas sin partir palabras
+ * (una palabra más larga que la línea se corta). Las líneas de continuación
  * llevan `sangria` espacios al inicio, contados dentro del ancho.
  */
 export function partirLinea(texto: string, ancho = ANCHO, sangria = 0): string[] {
@@ -59,7 +59,7 @@ function formatearFecha(iso: string): string {
 /** Quita caracteres de control para que un texto del pedido no inyecte comandos. */
 const limpiar = (s: string) => s.replace(/[\u0000-\u001F\u007F]/g, ' ');
 
-/** Divide "a\u001Fb" en ["a", "b"] sin vacÃ­os. */
+/** Divide "a\u001Fb" en ["a", "b"] sin vacíos. */
 const partes = (s?: string | null) =>
   (s ?? '').split(SEP).map((p) => limpiar(p).trim()).filter(Boolean);
 

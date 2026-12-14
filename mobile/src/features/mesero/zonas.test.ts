@@ -1,14 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { agruparMesasPorZona } from './zonas.ts';
+import type { MesaMesero } from './types.ts';
 
-const { outputText } = ts.transpileModule(readFileSync(new URL('./zonas.ts', import.meta.url), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-});
-const { agruparMesasPorZona } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
-
-const mesa = (id, numero, ubicacion) => ({ id, numero, capacidad: 4, ubicacion, estado: 'LIBRE', activo: true });
+const mesa = (id: number, numero: number, ubicacion: string | null): MesaMesero => ({ id, numero, capacidad: 4, ubicacion, estado: 'LIBRE', activo: true });
 
 test('agrupa por ubicación, respeta el orden de aparición y ordena por número', () => {
   const zonas = agruparMesasPorZona([mesa(1, 3, 'Terraza'), mesa(2, 2, 'Salón'), mesa(3, 1, 'Terraza')]);
@@ -33,7 +28,7 @@ test('sin mesas no hay zonas', () => {
   assert.deepEqual(agruparMesasPorZona([]), []);
 });
 
-const conZona = (id, numero, zonaId, zonaOrden, ubicacion) => ({ id, numero, capacidad: 4, ubicacion, zonaId, zonaOrden, estado: 'LIBRE', activo: true });
+const conZona = (id: number, numero: number, zonaId: number, zonaOrden: number, ubicacion: string | null): MesaMesero => ({ id, numero, capacidad: 4, ubicacion, zonaId, zonaOrden, estado: 'LIBRE', activo: true });
 
 test('las zonas siguen el orden del administrador aunque las mesas lleguen mezcladas', () => {
   const zonas = agruparMesasPorZona([

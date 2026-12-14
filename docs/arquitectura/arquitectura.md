@@ -32,6 +32,15 @@ Para despliegues con dos instancias API, el gateway opcional Caddy ofrece un
 origen estable y conmuta entre ellas mediante health checks HTTP. Se ejecuta
 independientemente de los backends; véase la [guía operativa del gateway](../operacion/gateway-ha.md).
 
+Para demostraciones locales existe el panel de [orquestación visual](../../orquestacion/README.md).
+Sirve la web de Next.js por un puerto de presentación, ofrece una entrada API
+separada para Expo y permite elegir qué réplica atiende cada canal. Sus
+preferencias son web → backend 1 y móvil → backend 2. Consulta Docker y las
+sondas de las dos réplicas y puede detener o arrancar esos contenedores; por
+eso también interrumpe cualquier tráfico que entre directamente a ellos. El
+panel y estos puertos son una herramienta de desarrollo y presentación,
+separada del gateway Caddy y de la topología de producción.
+
 ## Disponibilidad y comportamiento ante fallos
 
 En el modo de dos instancias, la ruta de una petición del navegador es:

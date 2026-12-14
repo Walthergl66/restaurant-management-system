@@ -5,11 +5,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
 /**
- * Restablecimiento de contraseña con el código de 8 dígitos de un solo uso (RF-45).
+ * Restablecimiento de contraseña con el código de 6 dígitos de un solo uso (RF-45).
  */
 public record RestablecerPasswordRequest(
         @NotBlank(message = "El código es obligatorio")
-        @Pattern(regexp = "[0-9]{8}", message = "El código debe tener exactamente 8 dígitos")
+        @Pattern(regexp = "[0-9]{6}", message = "El código debe tener exactamente 6 dígitos")
         String token,
 
         @NotBlank(message = "La contraseña es obligatoria")

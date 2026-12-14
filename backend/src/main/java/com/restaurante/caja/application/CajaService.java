@@ -38,7 +38,7 @@ import java.util.Optional;
  * Caja del establecimiento (RF-32 a RF-35): apertura, movimientos (ingresos
  * por cobros y egresos manuales) y cierre conciliado con diferencia. Una sola
  * caja abierta a la vez (?ndice ?nico parcial en la base) y {@code @Version}
- * optimista contra cierres simult?neos.
+ * optimista contra cierres simultáneos.
  */
 @Service
 @Transactional
@@ -84,7 +84,7 @@ public class CajaService implements Cajas {
 
         if (hayAjuste) {
             if (!sugerido.permiteAjuste()) {
-                throw new BusinessRuleException("El ajuste del fondo inicial no est? permitido por configuraci?n");
+                throw new BusinessRuleException("El ajuste del fondo inicial no está permitido por configuración");
             }
             if (ajusteMotivo == null || ajusteMotivo.isBlank()) {
                 throw new BusinessRuleException("Debe indicar un motivo para ajustar el fondo inicial sugerido");
@@ -179,7 +179,7 @@ public class CajaService implements Cajas {
     public CajaResponse cierre(Long id, Money montoReal, Money retiroRecaudacion, Money fondoRestante) {
         Caja caja = cargarBloqueada(id);
         if (caja.getEstado() != EstadoCaja.ABIERTA) {
-            throw new BusinessRuleException("La caja ya est? cerrada");
+            throw new BusinessRuleException("La caja ya está cerrada");
         }
         Money esperado = calcularEsperado(caja);
 
@@ -189,12 +189,12 @@ public class CajaService implements Cajas {
         if (retiro.isLessThan(Money.ZERO) || restante.isLessThan(Money.ZERO)) {
             throw new BusinessRuleException("El retiro y el fondo restante no pueden ser negativos");
         }
-        // Validaci?n de consistencia: contado = retiro + fondo restante
+        // Validación de consistencia: contado = retiro + fondo restante
         if (retiro.add(restante).compareTo(montoReal) != 0) {
-            throw new BusinessRuleException("El efectivo contado debe ser igual al retiro de recaudaci?n m?s el fondo restante");
+            throw new BusinessRuleException("El efectivo contado debe ser igual al retiro de recaudación más el fondo restante");
         }
         if (retiro.isGreaterThan(montoReal)) {
-            throw new BusinessRuleException("El retiro de recaudaci?n no puede ser mayor que el efectivo contado");
+            throw new BusinessRuleException("El retiro de recaudación no puede ser mayor que el efectivo contado");
         }
 
         caja.cerrar(montoReal, esperado, usuarioActual(), retiro, restante);
@@ -202,7 +202,7 @@ public class CajaService implements Cajas {
 
         if (retiro.isGreaterThan(Money.ZERO)) {
             // Movimiento auditable post-conteo. No afecta el cierreEsperado ya persistido.
-            movimientoRepository.save(new MovimientoCaja(caja.getId(), "EGRESO", "Retiro de recaudaci?n al cierre", retiro, "EFECTIVO", null, false));
+            movimientoRepository.save(new MovimientoCaja(caja.getId(), "EGRESO", "Retiro de recaudación al cierre", retiro, "EFECTIVO", null, false));
         }
 
         return CajaResponse.from(caja);
@@ -325,7 +325,7 @@ public class CajaService implements Cajas {
     private Caja cargarAbiertaBloqueada(Long id) {
         Caja caja = cargarBloqueada(id);
         if (caja.getEstado() != EstadoCaja.ABIERTA) {
-            throw new BusinessRuleException("La caja " + id + " est? cerrada");
+            throw new BusinessRuleException("La caja " + id + " está cerrada");
         }
         return caja;
     }
@@ -382,14 +382,14 @@ public class CajaService implements Cajas {
         if (conDenominaciones) {
             for (ArqueoDenominacionRequest d : request.denominaciones()) {
                 if (d.cantidad() == null || d.cantidad() < 0) {
-                    throw new BusinessRuleException("Cantidad de denominaci?n inv?lida");
+                    throw new BusinessRuleException("Cantidad de denominación inválida");
                 }
                 String tipo = d.tipo() == null ? "" : d.tipo().trim().toUpperCase();
                 if (!"BILLETE".equals(tipo) && !"MONEDA".equals(tipo)) {
-                    throw new BusinessRuleException("Tipo de denominaci?n inv?lido: " + d.tipo());
+                    throw new BusinessRuleException("Tipo de denominación inválido: " + d.tipo());
                 }
                 if (d.valorNominal() == null || d.valorNominal().signum() < 0) {
-                    throw new BusinessRuleException("Valor nominal inv?lido");
+                    throw new BusinessRuleException("Valor nominal inválido");
                 }
                 arqueo.agregarDenominacion(new ArqueoDenominacion(tipo, Money.of(d.valorNominal()), d.cantidad()));
             }
@@ -412,7 +412,7 @@ public class CajaService implements Cajas {
         java.util.ArrayList<String> advertencias = new java.util.ArrayList<>();
         java.util.ArrayList<String> bloqueos = new java.util.ArrayList<>();
         if (caja.getEstado() != EstadoCaja.ABIERTA) {
-            bloqueos.add("La caja ya est? cerrada.");
+            bloqueos.add("La caja ya está cerrada.");
         }
         if (movs.isEmpty()) {
             advertencias.add("No hay movimientos registrados en este turno.");
@@ -430,8 +430,8 @@ public class CajaService implements Cajas {
     private Money totalDenominaciones(List<ArqueoDenominacionRequest> denoms) {
         Money total = Money.ZERO;
         for (ArqueoDenominacionRequest d : denoms) {
-            if (d.cantidad() == null || d.cantidad() < 0) throw new BusinessRuleException("Cantidad de denominaci?n inv?lida");
-            if (d.valorNominal() == null) throw new BusinessRuleException("Valor nominal inv?lido");
+            if (d.cantidad() == null || d.cantidad() < 0) throw new BusinessRuleException("Cantidad de denominación inválida");
+            if (d.valorNominal() == null) throw new BusinessRuleException("Valor nominal inválido");
             total = total.add(Money.of(d.valorNominal()).multiply(java.math.BigDecimal.valueOf(d.cantidad())));
         }
         return total;

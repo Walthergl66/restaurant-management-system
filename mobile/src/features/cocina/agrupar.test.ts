@@ -1,14 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { agruparPorEstado, etiquetaOrigen, accionesDe } from './agrupar.ts';
+import type { ComandaCocina, EstadoComanda } from './types.ts';
 
-const { outputText } = ts.transpileModule(readFileSync(new URL('./agrupar.ts', import.meta.url), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-});
-const { agruparPorEstado, etiquetaOrigen, accionesDe } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
-
-const comanda = (id, numeroComanda, estado, extra = {}) => ({
+const comanda = (id: number, numeroComanda: number, estado: EstadoComanda, extra: Partial<ComandaCocina> = {}): ComandaCocina => ({
   id, numeroComanda, estado, tipo: 'ORDEN', canal: 'SALON', pedidoCodigo: `P-${id}`, areaId: 1, areaNombre: 'Cocina', lineas: [], ...extra,
 });
 

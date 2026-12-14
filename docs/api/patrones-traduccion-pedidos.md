@@ -20,11 +20,11 @@ La app consume dos representaciones JSON de un pedido que conviven en el backend
 
 ## Pruebas
 
-Las pruebas reproducibles están en `mobile/tests/normalizarPedido.test.mjs` y se ejecutan con Node compatible:
+Las pruebas reproducibles están en `mobile/tests/normalizarPedido.test.ts` y se ejecutan con Node 22.18 o superior:
 
 ```powershell
 cd mobile
-node --experimental-strip-types --test tests/normalizarPedido.test.mjs
+node --test tests/normalizarPedido.test.ts
 ```
 
 | Prueba | Entrada | Resultado comprobado |

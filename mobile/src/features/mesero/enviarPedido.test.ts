@@ -1,27 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { enviarPedidoMesa } from './enviarPedido.ts';
+import type { ApiPedidosMesa } from './enviarPedido.ts';
+import type { LineaPedidoMesero } from './types.ts';
 
-const { outputText } = ts.transpileModule(readFileSync(new URL('./enviarPedido.ts', import.meta.url), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-});
-const { enviarPedidoMesa } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
-
-const lineas = [
+const lineas: LineaPedidoMesero[] = [
   { productoId: 1, cantidad: 2, extraIds: [] },
   { productoId: 2, cantidad: 1, extraIds: [5] },
 ];
 
+type Paso = 'crear' | 'agregarLinea' | 'confirmar' | 'segundaLinea';
+
 /** API falsa: registra las llamadas y falla en el paso indicado. */
-function apiFalsa({ falla, fallaCancelar = false } = {}) {
-  const llamadas = [];
-  const paso = (nombre, fn = () => {}) => async (...args) => {
+function apiFalsa({ falla, fallaCancelar = false }: { falla?: Paso; fallaCancelar?: boolean } = {}): { llamadas: string[]; api: ApiPedidosMesa } {
+  const llamadas: string[] = [];
+  const paso = (nombre: Exclude<Paso, 'segundaLinea'>) => async (..._args: unknown[]): Promise<void> => {
     llamadas.push(nombre);
     if (falla === nombre || (falla === 'segundaLinea' && nombre === 'agregarLinea' && llamadas.filter(l => l === 'agregarLinea').length === 2)) {
       throw new Error(`falla ${falla}`);
     }
-    return fn(...args);
   };
   return {
     llamadas,
@@ -67,8 +64,8 @@ test('si cancelar también falla se propaga el error original', async () => {
 });
 
 test('pasa a la API la mesa, el código y las notas', async () => {
-  const recibido = {};
-  const api = {
+  const recibido: Record<string, unknown> = {};
+  const api: ApiPedidosMesa = {
     crear: async (codigo, mesaId, notas) => { Object.assign(recibido, { codigo, mesaId, notas }); },
     agregarLinea: async () => {},
     confirmar: async (codigo) => { recibido.confirmado = codigo; },

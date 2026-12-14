@@ -45,7 +45,7 @@ export default function MisEntregasScreen() {
         onPress: () => {
           deliveryService
             .soltar(pedidoClienteId)
-            .catch(e => mostrarDialogo('No se pudo soltar el pedido', e instanceof Error ? e.message : 'Inténtalo nuevamente'))
+            .catch(e => mostrarDialogo('No se pudo soltar el pedido', e instanceof Error ? e.message : 'Inténtalo nuevamente', undefined, { variante: 'error' }))
             .finally(() => void refrescar());
         },
       },

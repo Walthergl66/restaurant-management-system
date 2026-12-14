@@ -5,7 +5,7 @@
  * correo. Al validarlo el backend emite los tokens y la sesión inicia.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -19,10 +19,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/theme/colors';
-import { useAuth } from '@/features/auth';
+import { useAuth, textoEspera, useLimiteEnvios } from '@/features/auth';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { Alerta } from '@/components/ui/Alerta';
+import { useToast } from '@/components/ui/Toast';
 import { mensajeDeError } from '@/shared/api/apiError';
 
 export default function VerificarScreen() {
@@ -30,12 +30,22 @@ export default function VerificarScreen() {
   const insets = useSafeAreaInsets();
   const { verificarEmail, reenviarVerificacion } = useAuth();
   const { correo } = useLocalSearchParams<{ correo?: string }>();
+  const { segundos, registrar } = useLimiteEnvios('verificacion', correo ?? '');
 
   const [codigo, setCodigo] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [reenviando, setReenviando] = useState(false);
+  const toast = useToast();
+
+  useEffect(() => {
+    if (error) toast.mostrar({ mensaje: error });
+  }, [error, toast]);
+
+  useEffect(() => {
+    if (aviso) toast.mostrar({ variante: 'exito', mensaje: aviso });
+  }, [aviso, toast]);
 
   const handleVerificar = async () => {
     if (!correo) {
@@ -60,13 +70,14 @@ export default function VerificarScreen() {
   };
 
   const handleReenviar = async () => {
-    if (!correo) return;
+    if (!correo || segundos > 0) return;
     setError(null);
     setAviso(null);
     setReenviando(true);
     try {
       await reenviarVerificacion(correo);
-      setAviso('Te enviamos un nuevo código a tu correo');
+      await registrar();
+      setAviso('Si puedes recibir un código, lo enviaremos a tu correo.');
     } catch (err) {
       setError(mensajeDeError(err, 'No se pudo reenviar el código. Inténtalo de nuevo.'));
     } finally {
@@ -120,14 +131,6 @@ export default function VerificarScreen() {
             textAlign="center"
           />
 
-          {error && (
-            <Alerta mensaje={error} onCerrar={() => setError(null)} />
-          )}
-
-          {aviso && (
-            <Alerta variante="exito" mensaje={aviso} onCerrar={() => setAviso(null)} />
-          )}
-
           <Button
             title="VERIFICAR"
             onPress={handleVerificar}
@@ -139,10 +142,10 @@ export default function VerificarScreen() {
           <TouchableOpacity
             style={styles.resendButton}
             onPress={handleReenviar}
-            disabled={reenviando}
+            disabled={reenviando || segundos > 0}
           >
             <Text style={styles.resendText}>
-              {reenviando ? 'Enviando…' : '¿No recibiste el código? Reenviar'}
+              {reenviando ? 'Enviando…' : segundos > 0 ? `Solicita otro código en ${textoEspera(segundos)}` : '¿No recibiste el código? Reenviar'}
             </Text>
           </TouchableOpacity>
         </View>

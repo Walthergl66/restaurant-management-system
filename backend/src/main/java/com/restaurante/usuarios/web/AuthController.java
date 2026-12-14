@@ -9,8 +9,10 @@ import com.restaurante.usuarios.web.dto.RegistroPendienteResponse;
 import com.restaurante.usuarios.web.dto.RegistroRequest;
 import com.restaurante.usuarios.web.dto.RestablecerPasswordRequest;
 import com.restaurante.usuarios.web.dto.SolicitarRecuperacionRequest;
+import com.restaurante.usuarios.web.dto.SolicitarRecuperacionResponse;
 import com.restaurante.usuarios.web.dto.UsuarioInfo;
 import com.restaurante.usuarios.web.dto.VerificarEmailRequest;
+import com.restaurante.usuarios.web.dto.VerificarRecuperacionRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -77,10 +79,17 @@ public class AuthController {
     }
 
     @PostMapping("/solicitar-recuperacion")
+    @Operation(summary = "Solicita recuperación por correo e informa si encontró la cuenta (RF-45)")
+    public SolicitarRecuperacionResponse solicitarRecuperacion(
+            @Valid @RequestBody SolicitarRecuperacionRequest request) {
+        return new SolicitarRecuperacionResponse(authService.solicitarRecuperacion(request.email()));
+    }
+
+    @PostMapping("/verificar-recuperacion")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Solicita un código de recuperación de contraseña de 8 dígitos (RF-45)")
-    public void solicitarRecuperacion(@Valid @RequestBody SolicitarRecuperacionRequest request) {
-        authService.solicitarRecuperacion(request.username());
+    @Operation(summary = "Verifica el código de recuperación sin consumirlo")
+    public void verificarRecuperacion(@Valid @RequestBody VerificarRecuperacionRequest request) {
+        authService.verificarRecuperacion(request.username(), request.token());
     }
 
     @PostMapping("/restablecer-password")

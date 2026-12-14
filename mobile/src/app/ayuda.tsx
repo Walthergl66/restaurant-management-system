@@ -32,7 +32,7 @@ export default function AyudaScreen() {
         {
           titulo: '¿Olvidé mi contraseña?',
           parrafos: [
-            'En la pantalla de inicio de sesión toca "¿Olvidé mi contraseña?" e ingresa tu usuario para recibir un código de recuperación.',
+            'Si eres cliente o repartidor, toca "¿Olvidé mi contraseña?" e ingresa el correo de tu cuenta para solicitar un código. Para otras cuentas, contacta al administrador.',
           ],
         },
         {

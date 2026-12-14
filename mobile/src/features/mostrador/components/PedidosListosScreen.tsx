@@ -76,7 +76,7 @@ export default function PedidosListosScreen({ incluirSalon }: PedidosListosScree
       await cargar();
     } catch (e) {
       // Si falla, la tarjeta no cambia: el backend es la fuente de verdad.
-      mostrarDialogo('No se pudo registrar la entrega', e instanceof Error ? e.message : 'Inténtalo nuevamente');
+      mostrarDialogo('No se pudo registrar la entrega', e instanceof Error ? e.message : 'Inténtalo nuevamente', undefined, { variante: 'error' });
     } finally {
       setEnCurso(actual => {
         const siguiente = new Set(actual);

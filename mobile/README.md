@@ -21,7 +21,7 @@ src/
 │   ├── profile.tsx             # Perfil del cliente, abierto desde el encabezado
 │   ├── login.tsx               # Auth
 │   └── product/[id].tsx        # Detalle (reexport del barrel del feature)
-├── components/                 # UI compartida (Header, Cards, ChipTabs, ui/* incl. QuantityStepper y `dialogo.ts`)
+├── components/                 # UI compartida (Header, Cards, ChipTabs, ui/* incl. QuantityStepper, `dialogo.ts` y `DialogoConfirmacion.tsx`)
 ├── config/
 │   └── environment.ts          # API_BASE_URL (ver "Conexión")
 ├── shared/                     # Infraestructura transversal, sin negocio
@@ -62,7 +62,9 @@ Reglas:
 
 ### Acceso móvil
 
-El login usa un fondo oscuro, campos crema y acceso a ayuda, recuperación y registro. Login, registro, recuperación y los encabezados general, de cliente, mesero y repartidor usan el logo transparente aprobado `assets/estacion-burger-identidad.png`, el mismo arte de marca que se incluye en la aplicación web como `frontend/public/estacion-burger-identidad.png`. El registro mantiene el fondo gris y un panel crema. Admite correo o usuario y contraseña. El registro de clientes se organiza en dos pasos: datos personales y datos de acceso; al finalizar dirige a la verificación de correo. La recuperación usa el mismo fondo oscuro y campos crema: solicita un código numérico de 8 dígitos y luego permite ingresarlo junto con la nueva contraseña. La flecha vuelve al paso anterior o al inicio de sesión si no hay historial. Los formularios muestran errores y el botón indica la carga durante la solicitud.
+El login usa un fondo oscuro con el saludo «Bienvenido» en arco sobre el logo (imagen `assets/bienvenido-arco.png` en letra Kaushan Script y el naranja de la hamburguesa); debajo va una tarjeta gris con campos crema que se marcan en naranja al escribir, y da acceso a ayuda, recuperación y registro. Los errores de acceso se muestran como ventanas emergentes centradas que se cierran a los 3 segundos. Login, registro, recuperación y los encabezados general, de cliente, mesero y repartidor usan el logo transparente aprobado `assets/estacion-burger-identidad.png`, el mismo arte de marca que se incluye en la aplicación web como `frontend/public/estacion-burger-identidad.png`. El registro mantiene el fondo gris y un panel crema. Admite correo o usuario y contraseña. El registro de clientes se organiza en dos pasos: datos personales y datos de acceso; al finalizar dirige a la verificación de correo. La recuperación por correo está disponible para clientes y repartidores activos; las cuentas de otros roles reciben la indicación de contactar al administrador. La solicitud pide únicamente el correo electrónico y valida su formato. El flujo solicita un código numérico de 6 dígitos y lo muestra en seis casillas; al entrar o volver al paso de verificación el campo se enfoca automáticamente, y tocar cualquiera de las casillas también enfoca la entrada. Si el backend no encuentra una cuenta para ese correo, muestra la misma alerta centrada del login, que se cierra a los 3 segundos, y conserva el formulario para corregirlo. Una cuenta elegible continúa al paso de verificación; tras validar el código puede ingresar la nueva contraseña y confirmarla. La verificación no consume el código; el restablecimiento lo vuelve a validar y lo consume una sola vez. La flecha vuelve al paso anterior o al inicio de sesión si no hay historial. Los formularios muestran errores y el botón indica la carga durante la solicitud.
+
+Los envíos de códigos de verificación y recuperación muestran un temporizador local y mantienen su cuenta aproximada en el dispositivo: un minuto entre envíos y una pausa de 15 minutos tras el tercero. También se cuenta el primer código enviado al registrar la cuenta. El backend conserva el límite definitivo por cuenta y tipo, compartido entre dispositivos; la espera local orienta la interfaz y no reemplaza la respuesta de la API.
 
 `app.json` usa ese mismo archivo para el icono de la app, el foreground del icono adaptativo Android, el favicon web y la imagen de splash. El splash presenta la imagen en modo `contain`, con ancho de 200 px y fondo `#0A0A0A`; Android también usa ese color como fondo del icono adaptativo.
 
@@ -77,16 +79,19 @@ La URL base se resuelve así (en orden):
 3. `extra.apiUrl` de `app.json` (builds sin dev server)
 4. `http://localhost:8080/api/v1` (default)
 
-El punto 2 es el que evita el error `Sin conexión / no se pudo
-conectar al servidor` en un teléfono físico: `localhost` en el
-dispositivo **es el propio teléfono**, no la PC. Como el teléfono ya
-cargó el bundle desde el dev server, la IP de ese mismo `hostUri`
-siempre es alcanzable, y `API_BASE_URL` se arma a partir de ella sin
-configurar nada a mano.
+El punto 2 permite que Expo Go en un teléfono use la IP del equipo que
+sirve el bundle. Para que se aplique, `EXPO_PUBLIC_API_URL` debe estar
+vacía o no definida; un valor como `http://localhost:8080/api/v1`
+sobrescribe la detección y en un teléfono apunta al propio teléfono.
+La detección también presupone que el teléfono puede alcanzar esa IP en
+la red local. Si Expo está en modo túnel, el backend corre en otra
+máquina, o el teléfono está en otra red, configura una URL accesible
+desde el dispositivo.
 
 ```bash
-# Copia mobile/.env.example a mobile/.env; la IP se detecta automáticamente.
-# Teléfono en la misma red (Expo Go): basta con escanear el QR. Override manual solo si el backend está en otra máquina/puerto:
+# Copia mobile/.env.example a mobile/.env y deja EXPO_PUBLIC_API_URL vacía.
+# Teléfono y backend en la PC que sirve Expo, en la misma red: la IP se detecta.
+# Si el backend está en otra máquina/puerto, usa una URL alcanzable desde el teléfono:
 EXPO_PUBLIC_API_URL=http://192.168.2.100:8080/api/v1 npx expo start
 
 # Emulador Android: Expo hace `adb reverse` solo del 8081 (bundle),
@@ -119,10 +124,13 @@ Dos formas de llegar a la app:
 
 Requisitos: backend arriba en `:8080` y PostgreSQL accesible. El servidor de base de datos es externo; en desarrollo puedes iniciar backend y web desde la raíz con `docker compose --env-file backend/.env --env-file frontend/.env up --build -d`.
 
-Si la app corre en el teléfono pero sigue sin conectar, revisa el
-firewall del PC: el puerto `8080/tcp` debe estar abierto en la zona
-del firewall donde está la interfaz por la que llega el teléfono
-(`firewall-cmd --zone=<zona> --list-all`).
+Si la app corre en el teléfono pero sigue sin conectar, confirma que el
+backend responde en el equipo que lo ejecuta, que el teléfono puede
+alcanzar ese equipo por la red local y que el firewall permite el puerto
+`8080/tcp`. `localhost` en el teléfono no sirve para llegar al backend
+de la PC. El comando `firewall-cmd` aplica a Linux; en Windows revisa las
+reglas de Firewall de Windows para permitir conexiones entrantes al puerto
+8080.
 
 Builds standalone (APK/IPA): no hay dev server; define `EXPO_PUBLIC_API_URL`
 en `mobile/.env` con una URL accesible desde el teléfono, o configura `extra.apiUrl`
@@ -158,12 +166,23 @@ El mesero (permiso `pedidos:crear`) entra directamente a su grupo de rutas `(wai
    dejar un pedido abierto que bloquee el cobro de la mesa. Al salir con productos sin enviar se pide
    confirmación.
 
-La lógica pura se prueba con `node --test` (por ejemplo `src/features/mesero/zonas.test.mjs`,
-`geometriaMesa.test.mjs` y `enviarPedido.test.mjs`).
+Todo el mobile está en TypeScript, incluida la configuración de Expo (`app.config.ts`) y los tests;
+`tsconfig.json` tiene `allowJs: false`. La lógica pura se prueba con los `*.test.ts` junto a cada
+módulo (por ejemplo `src/features/mesero/zonas.test.ts`, `geometriaMesa.test.ts` y `enviarPedido.test.ts`),
+que Node 22.18+ ejecuta directamente sin compilar:
+
+```powershell
+npm test            # node --test sobre src/**/*.test.ts y tests/**/*.test.ts
+npm run typecheck   # tsc de la app y de tsconfig.node.json (tests y app.config.ts)
+```
+
+Los tests y `app.config.ts` corren en Node, así que tienen su propio `tsconfig.node.json` con los tipos de
+Node; la app no los ve. Los datos de prueba que solo rellenan algunos campos usan `parcial<T>()`
+(`src/test/parcial.ts`).
 
 El código de pedido que genera la app (`MOB-` + hora + aleatorio, en `features/pedidos/idempotencia.ts`) se
 muestra abreviado a sus últimos 6 caracteres con `codigoCorto` (`shared/codigoPedido.ts`, prueba en
-`shared/codigoPedido.test.mjs`). Es solo visual: el backend, las rutas y la comanda usan el código completo.
+`shared/codigoPedido.test.ts`). Es solo visual: el backend, las rutas y la comanda usan el código completo.
 
 ## Pantalla de inicio según el usuario
 
@@ -179,6 +198,19 @@ Al iniciar sesión, el grupo de rutas se decide **por permiso** (no por nombre d
 El mesero también tiene permisos de cocina, por eso el orden: va a su pantalla y desde ella accede a la
 pestaña Cocina. Quien tenga rol `COCINA` (sin `pedidos:crear`) entra directo a la pantalla de cocina. Quien
 esté en el grupo de otro tipo de usuario es redirigido al suyo.
+
+### Cuentas de la web y cambios de la cuenta en caliente
+
+- **Solo cuentas móviles.** La app es para cliente, mesero, cocina y repartidor (`puedeUsarMovil` en
+  `src/features/auth/sesionCuenta.ts`). Un administrador o cajero que inicia sesión recibe el aviso *«Tu cuenta
+  ahora se usa desde el panel web»* y su sesión se revoca en el acto.
+- **Verificación periódica.** Con la sesión abierta, la app consulta `GET /auth/me` cada 15 s y al volver al
+  primer plano. Si el administrador cambió el **rol o los permisos**, el backend rechaza el acceso viejo, la app
+  renueva la sesión (`/auth/me` sí se renueva tras un 401) y lleva al usuario a su nueva pantalla **sin volver a
+  iniciar sesión**, aunque esté en el perfil o el checkout. Si el rol nuevo es de la web, cierra la sesión con aviso.
+- **Desactivada o sesión revocada.** Si el backend rechaza la renovación, la app vuelve al login y muestra el motivo
+  en una alerta: *«Tu cuenta fue desactivada…»* (detalle `El usuario está desactivado`) o *«Tu sesión terminó…»*.
+  También ocurre al abrir la app con una sesión guardada que ya no vale.
 
 ## Pantalla de cocina
 
@@ -331,7 +363,7 @@ Detalles de comportamiento:
 
 `npx expo start --web` sirve para revisar pantallas rápido, pero no reproduce todo el comportamiento del teléfono:
 
-- `Alert.alert` de React Native **no hace nada en la web**. Los avisos y confirmaciones usan `mostrarDialogo` (`src/components/ui/dialogo.ts`), que en el navegador recurre a `window.confirm` y `window.alert`. No uses `Alert.alert` directamente.
+- Los avisos y confirmaciones usan `mostrarDialogo` (`src/components/ui/dialogo.ts`), que abre la ventana con el estilo de las alertas de la app (`DialogoConfirmacion.tsx`, montada en el layout raíz): tarjeta crema, icono de color arriba y botones. Una acción `destructive` la pinta en rojo; el cuarto parámetro elige la variante (`error`, `aviso`, `exito`) o el icono. Funciona igual en el teléfono y en la web; solo si el proveedor no está montado recurre a `Alert.alert` (o a `window.confirm` en el navegador, donde `Alert.alert` no hace nada). No uses `Alert.alert` directamente.
 - Los grupos de rutas (`(tabs)`, `(waiter)`, `(kitchen)`, `(delivery)`) comparten la ruta `/`, así que la web puede montar un instante la pantalla de otro grupo antes de redirigir. Cada grupo con llamadas a la API (por ejemplo `(delivery)`) valida el permiso antes de montar sus pantallas.
 - Las cargas de imágenes de producto se hacen desde la web de administración y requieren que el servidor de archivos configurado en `backend/.env` (`APP_MEDIA_*`) sea alcanzable desde la red del backend.
 

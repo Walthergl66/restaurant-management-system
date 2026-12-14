@@ -11,14 +11,33 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   ReactNode,
 } from 'react';
+import { AppState } from 'react-native';
 import { authService } from './api';
 import { authStorage } from '@/shared/storage/authStorage';
 import { apiClient } from '@/shared/api/apiClient';
 import { ApiError } from '@/shared/api/apiError';
 import type { RegistroRequest, StoredAuth, UsuarioInfo } from './types';
+import { registrarEnvioLocal } from './limiteEnvios';
+import {
+  cuentaCambio,
+  INTERVALO_VERIFICACION_MS,
+  motivoDeRechazo,
+  MOTIVOS_CIERRE,
+  puedeUsarMovil,
+  type MotivoCierre,
+} from './sesionCuenta';
+
+/** Se lanza al iniciar sesión con una cuenta de la web (administrador, cajero). */
+export class CuentaSoloWebError extends Error {
+  constructor() {
+    super(MOTIVOS_CIERRE.web);
+    this.name = 'CuentaSoloWebError';
+  }
+}
 
 interface AuthContextType {
   usuario: UsuarioInfo | null;
@@ -30,6 +49,9 @@ interface AuthContextType {
   reenviarVerificacion: (username: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<boolean>;
+  /** Aviso de por qué se cerró la sesión sin que el usuario lo pidiera (se muestra en el login). */
+  motivoCierre: string | null;
+  limpiarMotivoCierre: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -37,27 +59,89 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<UsuarioInfo | null>(null);
   const [loading, setLoading] = useState(true);
+  const [motivoCierre, setMotivoCierre] = useState<string | null>(null);
+  const usuarioRef = useRef<UsuarioInfo | null>(null);
+  usuarioRef.current = usuario;
+  /** Hay una sesión guardada que se está restaurando al abrir la app. */
+  const restaurando = useRef(false);
+
+  /** Cierra la sesión por una causa ajena al usuario y deja el aviso para el login. */
+  const cerrarPorMotivo = useCallback(async (motivo: MotivoCierre) => {
+    const stored = await authStorage.load().catch(() => null);
+    if (stored?.refreshToken) {
+      await authService.logout(stored.refreshToken).catch(() => {});
+    }
+    await authStorage.clear();
+    apiClient.setAccessToken(null);
+    setUsuario(null);
+    setMotivoCierre(MOTIVOS_CIERRE[motivo]);
+  }, []);
 
   useEffect(() => {
-    apiClient.setOnSessionExpired(() => {
+    apiClient.setOnSessionExpired((detalle) => {
       // Sesión expirada en caliente: limpiar almacenamiento y estado.
       void authStorage.clear();
       apiClient.setAccessToken(null);
+      if (usuarioRef.current || restaurando.current) setMotivoCierre(MOTIVOS_CIERRE[motivoDeRechazo(detalle)]);
       setUsuario(null);
     });
     void restoreSession();
   }, []);
+
+  /** Trae la cuenta del backend: aplica un cambio de rol/permisos o cierra si ya no puede usar el móvil. */
+  const verificando = useRef(false);
+  const verificarCuenta = useCallback(async () => {
+    if (verificando.current || !usuarioRef.current) return;
+    verificando.current = true;
+    try {
+      // Si el rol o los permisos cambiaron, el apiClient renueva el acceso y `me` ya trae los nuevos.
+      const me = await authService.getMe();
+      if (!puedeUsarMovil(me)) {
+        await cerrarPorMotivo(me.activo ? 'web' : 'desactivada');
+        return;
+      }
+      if (cuentaCambio(usuarioRef.current, me)) {
+        setUsuario(me);
+        const vigente = await authStorage.load();
+        if (vigente) await authStorage.save({ ...vigente, usuario: me });
+      }
+    } catch {
+      // Sin red o servidor caído: se reintenta en la próxima verificación. Un rechazo de la
+      // sesión ya lo atendió el apiClient (onSessionExpired).
+    } finally {
+      verificando.current = false;
+    }
+  }, [cerrarPorMotivo]);
+
+  // Mientras haya sesión: verificar cada pocos segundos y al volver la app al primer plano.
+  const conSesion = !!usuario;
+  useEffect(() => {
+    if (!conSesion) return;
+    const intervalo = setInterval(() => void verificarCuenta(), INTERVALO_VERIFICACION_MS);
+    const suscripcion = AppState.addEventListener('change', estado => {
+      if (estado === 'active') void verificarCuenta();
+    });
+    return () => {
+      clearInterval(intervalo);
+      suscripcion.remove();
+    };
+  }, [conSesion, verificarCuenta]);
 
   /** Restaura la sesión guardada al arrancar la app, validándola contra el backend. */
   const restoreSession = async () => {
     try {
       const stored = await authStorage.load();
       if (!stored) return;
+      restaurando.current = true;
 
       apiClient.setAccessToken(stored.accessToken);
       try {
         // Valida el access token (y refresca internamente si hace falta).
         const me = await authService.getMe();
+        if (!puedeUsarMovil(me)) {
+          await cerrarPorMotivo(me.activo ? 'web' : 'desactivada');
+          return;
+        }
         setUsuario(me);
         // Si getMe renovó los tokens, hay que conservar los nuevos: releer el
         // almacenamiento en vez de reescribir los de antes (el refresh token
@@ -85,12 +169,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       apiClient.setAccessToken(null);
       setUsuario(null);
     } finally {
+      restaurando.current = false;
       setLoading(false);
     }
   };
 
   const login = useCallback(async (username: string, password: string) => {
     const auth = await authService.login({ username, password });
+    if (!puedeUsarMovil(auth.usuario)) {
+      // Cuenta de la web: se revoca la sesión recién abierta y no se guarda.
+      await authService.logout(auth.refreshToken).catch(() => {});
+      throw new CuentaSoloWebError();
+    }
+    setMotivoCierre(null);
     await authStorage.save({
       accessToken: auth.accessToken,
       refreshToken: auth.refreshToken,
@@ -105,6 +196,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const registro = useCallback(async (datos: RegistroRequest) => {
     await authService.registro(datos);
+    await registrarEnvioLocal('verificacion', datos.username);
   }, []);
 
   /** Verifica el correo con el código de 6 dígitos e inicia la sesión (RF-45). */
@@ -175,8 +267,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       reenviarVerificacion,
       logout,
       refreshSession,
+      motivoCierre,
+      limpiarMotivoCierre: () => setMotivoCierre(null),
     }),
-    [usuario, loading, login, registro, verificarEmail, reenviarVerificacion, logout, refreshSession]
+    [usuario, loading, login, registro, verificarEmail, reenviarVerificacion, logout, refreshSession, motivoCierre]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

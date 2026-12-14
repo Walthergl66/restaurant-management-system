@@ -24,7 +24,7 @@ public interface Cajas {
                           String metodo, Long pagoId);
 
     /**
-     * Registra un ingreso indicando si afecta el efectivo f?sico esperado.
+     * Registra un ingreso indicando si afecta el efectivo físico esperado.
      */
     default void registrarIngreso(Long cajaId, String concepto, BigDecimal monto,
                                   String metodo, Long pagoId, boolean afectaEfectivo) {

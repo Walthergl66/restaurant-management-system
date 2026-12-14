@@ -200,7 +200,12 @@ async function renewUnderLock(expected: BrowserSession, failedAccessToken: strin
 
 export function refreshSession(expected: BrowserSession, failedAccessToken: string | null): Promise<string> {
   if (pendingRefresh?.id === expected.id) return pendingRefresh.promise
-  const promise = withLock(LOCK_NAME, () => renewUnderLock(expected, failedAccessToken)).catch(error => {
+  const promise = withLock(LOCK_NAME, () => renewUnderLock(expected, failedAccessToken)).then(token => {
+    // Avisa en esta pestaña (el evento `storage` solo llega a las demás): el acceso renovado puede traer
+    // otro rol o permisos si el administrador los cambió, y AuthGuard debe releer la cuenta.
+    window.dispatchEvent(new Event(CHANGE_EVENT))
+    return token
+  }).catch(error => {
     if (readSession()?.id === expected.id && !axios.isCancel(error)) {
       const message = error instanceof SessionUnavailableError ? error.message
         : 'No se pudo comprobar la sesión. Revisa la conexión e intenta nuevamente.'

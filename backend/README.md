@@ -134,35 +134,35 @@ base de datos.
 
 `POST /api/v1/productos/{id}/imagen` recibe `multipart/form-data` en el campo
 `archivo` y admite imágenes o videos de hasta 50 MB. Requiere el permiso
-`catalogo:gestionar`. El backend sube el archivo a Cloudflare R2 (AWS SDK for Java v2, API
-compatible con S3) con la clave `productos/<uuid>-<nombre>` y guarda la URL
-pública en `producto.imagenUrl`. Los espacios y caracteres especiales del
+`catalogo:gestionar`. El backend sube el archivo al servidor de archivos propio
+(VM con nginx + WebDAV, alcanzable por Tailscale) con `PUT` y Basic Auth en
+`APP_MEDIA_UPLOAD_URL/productos/<uuid>-<nombre>` y guarda la URL pública en
+`producto.imagenUrl`. Los espacios y caracteres especiales del
 nombre original se codifican en la URL pública; las separaciones de ruta del
 nombre enviado por el cliente no crean subdirectorios. Al reemplazar la imagen
-de un producto, el archivo anterior se elimina de R2 una vez confirmado el
-guardado, pero solo si pertenece al dominio público de R2: las imágenes de la
-VM anterior no se tocan. Desactivar un producto no borra su archivo.
+de un producto, el archivo anterior se elimina (`DELETE`) una vez confirmado el
+guardado, pero solo si su URL empieza por `APP_MEDIA_PUBLIC_URL`: las imágenes
+de otros orígenes (VM anterior, R2, URLs externas) no se tocan. Desactivar un producto no borra su archivo.
 
 Configura estas variables solo en `backend/.env`:
 
 | Variable | Uso |
 | --- | --- |
-| `R2_ENDPOINT` | Endpoint S3 de la cuenta: `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` (sin el nombre del bucket) |
-| `R2_BUCKET` | Nombre del bucket (`estacion-burger-media`) |
-| `R2_ACCESS_KEY_ID` | Clave de acceso del token de API de R2 |
-| `R2_SECRET_ACCESS_KEY` | Secreto del token de API de R2 |
-| `APP_MEDIA_PUBLIC_URL` | Dominio público del bucket (`https://imagenes.estacion-burger.food`); es la base de las URLs guardadas |
-| `ARCHIVOS_LECTURA_URL` | Base pública de lectura para las imágenes que siguen en la VM anterior |
+| `APP_MEDIA_UPLOAD_URL` | Ruta WebDAV que recibe `PUT`/`DELETE` (`http://<IP_TAILSCALE_VM>/upload`) |
+| `APP_MEDIA_PUBLIC_URL` | Ruta pública de lectura (`http://<IP_TAILSCALE_VM>/media`); es la base de las URLs guardadas |
+| `APP_MEDIA_USUARIO` | Usuario de Basic Auth del WebDAV |
+| `APP_MEDIA_CLAVE` | Clave de Basic Auth del WebDAV |
+| `ARCHIVOS_LECTURA_URL` | Base pública de lectura del endpoint histórico `/api/v1/archivos/{id}/contenido` |
 
-El cliente usa región `auto`, `pathStyleAccessEnabled(true)` y
-`chunkedEncodingEnabled(false)`, como indica la documentación de R2, y calcula
-sumas de verificación solo cuando son obligatorias. Sin las variables de R2 el
-backend arranca igual, pero subir un archivo responde 422 «El almacenamiento de
-archivos no está configurado». Las variables antiguas `APP_MEDIA_UPLOAD_URL`,
-`APP_MEDIA_USUARIO` y `APP_MEDIA_CLAVE` ya no se usan.
+Las peticiones tienen timeout de conexión de 10 s y de lectura de 120 s. Sin
+`APP_MEDIA_UPLOAD_URL` y `APP_MEDIA_PUBLIC_URL` el backend arranca igual, pero
+subir un archivo responde 422 «El almacenamiento de archivos no está
+configurado». El backend y los clientes que muestran las imágenes deben estar
+en la red Tailscale de la VM (ver [ODDD](../docs/operacion/oddd.md)). Las
+variables `R2_*` ya no se usan.
 
 El endpoint histórico `GET/HEAD /api/v1/archivos/{id}/contenido` sigue
-resolviendo imágenes vinculadas antes del cambio a R2. El backend redirige
+resolviendo imágenes vinculadas por la tabla `archivos.archivos`. El backend redirige
 solo archivos con estado `VINCULADO` al servidor público anterior (la VM). La carga
 nueva acepta hasta 50 MB por archivo.
 
@@ -171,13 +171,36 @@ nueva acepta hasta 50 MB por archivo.
 La verificación de correo y la recuperación de contraseña envían el código por
 la API de Brevo (`POST /v3/smtp/email`). El contenido sale de las plantillas
 versionadas en `src/main/resources/correo/` (`verificacion|recuperacion`
-`.html` y `.txt`), no de plantillas del panel de Brevo.
+`.html` y `.txt`), no de plantillas del panel de Brevo. El backend usa HTTPS con
+la API transaccional; no abre una conexión SMTP al relay.
 
-El código de recuperación tiene 8 dígitos numéricos, vence en 30 minutos y se
+El código de recuperación tiene 6 dígitos numéricos, vence en 30 minutos y se
 puede usar una sola vez. Solicitar otro invalida los códigos anteriores de esa
 cuenta. El hash se calcula como HMAC-SHA-256 con el secreto JWT compartido por
 las instancias. Las solicitudes y los intentos de restablecimiento tienen un
-límite de 5 por minuto por IP.
+límite de 5 por minuto por IP, incluido el reenvío del código de verificación.
+La recuperación por correo aplica solo a cuentas activas `CLIENTE` y `DELIVERY`;
+otros roles deben contactar al administrador. `POST /api/v1/auth/solicitar-recuperacion`
+recibe `{email}` (correo válido obligatorio) y responde 200 con `usuarioEncontrado`:
+`false` solo si no hay una cuenta para ese correo y `true` cuando existe, aunque esté inactiva, no pueda
+recuperarse por correo o el límite impida enviar. Esto permite reconocer si el
+correo está registrado; no indica si se mandó un correo. La API rechaza códigos si
+la cuenta deja de ser elegible.
+
+Los envíos de códigos de verificación y recuperación tienen un límite adicional,
+persistido e independiente por cuenta y tipo: se cuenta el envío inicial, se
+espera un minuto entre solicitudes y al tercer envío se suspenden nuevos envíos
+durante 15 minutos. Quince minutos sin nuevos envíos reinician el contador.
+La respuesta `usuarioEncontrado` sigue indicando si la cuenta existe aunque una
+suspensión impida enviar; la suspensión no impide comprobar un código vigente.
+El estado reside en la fila del usuario y las solicitudes por cuenta se
+serializan con bloqueo de fila, por lo que se comparte entre instancias.
+
+La app puede comprobar primero `POST /api/v1/auth/verificar-recuperacion`
+con `{username, token}`. Responde 204 únicamente si el código está vigente y
+corresponde a esa cuenta; esta comprobación no lo consume. El restablecimiento
+posterior vuelve a validar el código y lo consume al cambiar la contraseña.
+La verificación también está limitada a 5 solicitudes por minuto y por IP.
 
 - En desarrollo y pruebas `BREVO_HABILITADO=false`: el código se registra en el
   log del backend para entrega manual (`EmisorCorreoLog`).
@@ -185,7 +208,8 @@ límite de 5 por minuto por IP.
   `BREVO_API_KEY` o `BREVO_REMITENTE_EMAIL`.
 - El envío ocurre **después** de confirmar la transacción: si el registro se
   revierte no sale correo, y si Brevo falla la cuenta ya está creada (se
-  registra el fallo sin código ni token) y el usuario puede pedir el reenvío.
+  registra el fallo sin código ni token). El intento se cuenta aunque el
+  proveedor falle; se puede volver a solicitar sujeto a la espera y al límite.
 - Brevo responde `400` si el remitente no está verificado en la cuenta.
 
 ### Usuario inicial
@@ -281,7 +305,7 @@ Pendiente de definir: el repositorio ya no incluye scripts de respaldo ni restau
 ./backend/mvnw -f backend/pom.xml test -Dtest=CargaConcurrenteTest
 ```
 
-Ver `docs/operacion/pruebas-carga.md` y `docs/api/README.md`. Rate limit de login, refresh y recuperación `5/min` por IP (429 `urn:problem:restaurante:rate-limit`, deshabilitado en `test`).
+Ver `docs/operacion/pruebas-carga.md` y `docs/api/README.md`. Rate limit de login, refresh, reenvío de verificación y recuperación `5/min` por IP (429 `urn:problem:restaurante:rate-limit`, deshabilitado en `test`).
 
 ## CI
 

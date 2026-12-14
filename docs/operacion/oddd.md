@@ -11,6 +11,15 @@ por separado y proporciona failover HTTP para frontend y mobile. Configura sus
 upstreams según la red de cada despliegue y ubica el gateway en un host
 independiente de ambos backends. Consulta la [guía de gateway HA](gateway-ha.md).
 
+Para presentar los flujos desde un equipo local se puede usar el
+[panel `orquestacion/`](../../orquestacion/README.md). Sus rutas en `7071` para
+la web y `2325` para Expo son independientes del gateway Caddy. Los
+interruptores controlan entradas por cliente, y las acciones de energía operan
+los contenedores Docker reales `restaurante-backend` y
+`restaurante-backend-2`. Ambas réplicas acceden a la misma base configurada en
+`backend/.env`. Es una herramienta de desarrollo y demostración, no una consola
+para producción.
+
 Al ejecutar el backend directamente con Maven (por ejemplo, desde WSL), el perfil
 base limita Hikari a 3 conexiones máximas y 1 ociosa para reducir el consumo sobre
 una base compartida. El perfil `prod` conserva 20 máximas y 5 ociosas. Estos
@@ -43,21 +52,24 @@ existentes: asígnale el siguiente número libre y conserva los nombres y el
 contenido de las migraciones ya publicadas.
 
 Para que el catálogo permita subir imágenes o videos, configura en
-`backend/.env` (o las variables del servicio en Render) `R2_ENDPOINT`, `R2_BUCKET`,
-`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y `APP_MEDIA_PUBLIC_URL`. El backend sube
-los archivos a Cloudflare R2; las credenciales no se configuran en el frontend ni en
-la app móvil. Configura `ARCHIVOS_LECTURA_URL` para conservar la lectura de los
-archivos que siguen en la VM anterior hasta migrarlos. El backend debe poder salir
-por HTTPS a `*.r2.cloudflarestorage.com`, y el dominio público del bucket
-(`https://imagenes.estacion-burger.food`) debe ser alcanzable por el navegador.
+`backend/.env` `APP_MEDIA_UPLOAD_URL` (ruta WebDAV, p. ej. `http://<IP_TAILSCALE_VM>/upload`),
+`APP_MEDIA_PUBLIC_URL` (ruta de lectura, p. ej. `http://<IP_TAILSCALE_VM>/media`),
+`APP_MEDIA_USUARIO` y `APP_MEDIA_CLAVE`. El backend sube los archivos al servidor de
+archivos propio (VM con nginx + WebDAV) por Tailscale; las credenciales no se
+configuran en el frontend ni en la app móvil. nginx debe aceptar `PUT` y `DELETE` en la
+ruta de subida y crear la carpeta `productos/` si no existe. Configura
+`ARCHIVOS_LECTURA_URL` para conservar la lectura de los archivos vinculados por el
+endpoint histórico `/api/v1/archivos/{id}/contenido`.
 
-**Despliegue en Render:** añade las cinco variables en *Environment* del servicio
-backend (marca `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY` como secretas) y redespliega.
-El token de R2 debe tener permiso de lectura y escritura solo sobre el bucket
-`estacion-burger-media`. Para comprobarlo, sube una imagen a un producto desde el
+**Alcance de red:** tanto el backend (para subir) como cada navegador o teléfono que
+muestre el catálogo (para leer `APP_MEDIA_PUBLIC_URL`) deben estar en la red Tailscale
+de la VM. Un backend en Render no está en Tailscale, y un frontend servido por HTTPS
+(Vercel) no carga imágenes `http://` (contenido mixto). Exponer la VM fuera de
+Tailscale (HTTPS público, p. ej. Tailscale Funnel o un proxy) está pendiente de
+decisión. Para comprobar la configuración, sube una imagen a un producto desde el
 catálogo: la URL guardada debe empezar por `APP_MEDIA_PUBLIC_URL` y abrirse en el
-navegador. Las imágenes antiguas de la VM siguen funcionando mientras la VM esté
-encendida y `ARCHIVOS_LECTURA_URL` apunte a ella; su migración a R2 está pendiente.
+navegador. Las imágenes ya guardadas con el dominio de R2 dejan de mostrarse si el
+bucket se elimina; su migración está pendiente.
 
 Los **métodos de pago** que se aceptan se configuran con `PAGOS_METODOS_HABILITADOS` (por defecto
 `EFECTIVO,TRANSFERENCIA`); la tarjeta se añade ahí cuando exista la pasarela de pagos.
@@ -101,6 +113,7 @@ respaldo (pídelo a quien administra la BD; procedimiento pendiente de definir) 
 | `V44__completar_pedidos_de_mesa_cobrados.sql` | Cobrar una cuenta de mesa da por servidos sus pedidos: los ya cobrados que seguían en `CONFIRMADO`, `EN_PREPARACION` o `LISTO` pasan a `ENTREGADO` en el instante del cobro y se completan; guarda sus ventas y recalcula `ventas_dia`. |
 | `V45__completar_pedidos_de_la_app_cobrados.sql` | Un pedido de la app cobrado cuenta como venta en el instante del cobro: completa los ya cobrados aunque no estén entregados, guarda sus ventas y recalcula `ventas_dia`. |
 | `V46__ventas_no_cobradas.sql` | Agrega `no_cobrado_at` a `operaciones.pedidos` y `comercial.pedidos_clientes`: los pedidos que pasan un día sin cobrarse se marcan solos como no cobrados. |
+| `V48__corregir_concepto_retiro_recaudacion.sql` | Corrige el concepto de los retiros de cierre ya guardados en `tesoreria.caja_movimientos`: `Retiro de recaudaci?n al cierre` pasa a `Retiro de recaudación al cierre`. Solo cambia el texto; montos y fechas quedan igual. |
 
 V42 y V43 fechan las ventas con la zona **`America/Guayaquil` fija**, sin leer `APP_ZONA_HORARIA`: si el negocio
 usa otra zona, revisa las ventas históricas. El instante de entrega de los pedidos anteriores es aproximado (la base no

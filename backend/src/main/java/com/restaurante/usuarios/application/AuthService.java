@@ -100,6 +100,7 @@ public class AuthService {
     public void registro(String username, String nombre, String password,
                          String cedula, String celular) {
         Usuario usuario = usuarioService.registrarCliente(username, password, nombre, cedula, celular);
+        usuario.registrarEnvioCodigo(true, Instant.now());
         enviarCodigoVerificacion(usuario);
     }
 
@@ -130,10 +131,11 @@ public class AuthService {
      * (respuesta uniforme) ni reenvía si el correo ya está verificado.
      */
     public void reenviarVerificacion(String username) {
-        Optional<Usuario> posible = usuarioRepository.findByUsernameAndActivoTrue(username);
-        if (posible.isEmpty() || posible.get().isEmailVerificado()) {
+        Optional<Usuario> posible = usuarioRepository.findBloqueadoPorUsername(normalizarUsername(username));
+        if (posible.isEmpty() || !posible.get().isActivo() || posible.get().isEmailVerificado()) {
             return;
         }
+        if (!posible.get().registrarEnvioCodigo(true, Instant.now())) return;
         enviarCodigoVerificacion(posible.get());
     }
 
@@ -147,20 +149,16 @@ public class AuthService {
     }
 
     /**
-     * RF-45: solicita un código de recuperación. No revela si el usuario existe
-     * (respuesta uniforme). El correo con el código sale tras confirmar la
-     * transacción; si el envío falla, el código queda guardado y puede pedirse otro.
+     * RF-45: solicita por correo un código de recuperación e informa si la cuenta existe.
+     * El correo con el código sale tras confirmar la transacción; si el envío
+     * falla, el código queda guardado y puede pedirse otro.
      */
-    public void solicitarRecuperacion(String username) {
-        Optional<Usuario> posible = usuarioRepository.findByUsernameAndActivoTrue(username);
-        if (posible.isEmpty()) {
-            return;
-        }
+    public boolean solicitarRecuperacion(String email) {
+        Optional<Usuario> posible = usuarioRepository.findBloqueadoPorUsername(normalizarUsername(email));
+        if (posible.isEmpty()) return false;
         Usuario usuario = posible.get();
-        if (usuario.getRol() != null && RolCodigo.DELIVERY.equals(usuario.getRol().getCodigo())) {
-            // El administrador controla las contraseñas de los repartidores: no hay recuperación por su cuenta.
-            return;
-        }
+        if (!puedeRecuperarPorCorreo(usuario)) return true;
+        if (!usuario.registrarEnvioCodigo(false, Instant.now())) return true;
         recuperacionRepository.findAllByUsuarioIdAndUsadoFalse(usuario.getId())
                 .forEach(RecuperacionPassword::marcarUsado);
         String token = generarCodigoRecuperacion();
@@ -169,12 +167,13 @@ public class AuthService {
         recuperacionRepository.save(recuperacion);
         eventPublisher.publishEvent(
                 new RecuperacionPasswordGenerada(usuario.getUsername(), token, PoliticaCorreos.RECUPERACION));
+        return true;
     }
 
     private String generarCodigoRecuperacion() {
         String codigo;
         do {
-            codigo = String.format(Locale.ROOT, "%08d", CODIGO_RANDOM.nextInt(100_000_000));
+            codigo = String.format(Locale.ROOT, "%06d", CODIGO_RANDOM.nextInt(1_000_000));
         } while (recuperacionRepository.existsByTokenHash(hashCodigoRecuperacion(codigo)));
         return codigo;
     }
@@ -183,19 +182,43 @@ public class AuthService {
         return RecuperacionPassword.hash(codigo, jwtProperties.getSecret());
     }
 
+    @Transactional(readOnly = true)
+    public void verificarRecuperacion(String username, String token) {
+        RecuperacionPassword recuperacion = recuperacionValida(token);
+        Usuario usuario = usuarioRepository.findByUsernameAndActivoTrue(normalizarUsername(username))
+                .orElseThrow(() -> new BusinessRuleException("Código de recuperación inválido o vencido"));
+        if (!usuario.getId().equals(recuperacion.getUsuarioId()) || !puedeRecuperarPorCorreo(usuario)) {
+            throw new BusinessRuleException("Código de recuperación inválido o vencido");
+        }
+    }
+
+    private RecuperacionPassword recuperacionValida(String token) {
+        RecuperacionPassword recuperacion = recuperacionRepository
+                .findByTokenHash(hashCodigoRecuperacion(token))
+                .orElseThrow(() -> new BusinessRuleException("Código de recuperación inválido o vencido"));
+        if (recuperacion.isUsado() || recuperacion.isExpirado()) {
+            throw new BusinessRuleException("Código de recuperación inválido o vencido");
+        }
+        return recuperacion;
+    }
+
+    private boolean puedeRecuperarPorCorreo(Usuario usuario) {
+        if (!usuario.isActivo() || usuario.getRol() == null) return false;
+        String rol = usuario.getRol().getCodigo();
+        return RolCodigo.CLIENTE.equals(rol) || RolCodigo.DELIVERY.equals(rol);
+    }
+
     /**
      * RF-45: restablece la contraseña con un código de un solo uso válido. Al
      * cambiarla se revocan todas las sesiones activas (refresh + versión).
      */
     public void restablecerPassword(String token, String nuevaPassword) {
-        RecuperacionPassword recuperacion = recuperacionRepository
-                .findByTokenHash(hashCodigoRecuperacion(token))
-                .orElseThrow(() -> new BusinessRuleException("Código de recuperación inválido"));
-        if (recuperacion.isUsado() || recuperacion.isExpirado()) {
-            throw new BusinessRuleException("El código de recuperación está vencido o ya fue usado");
-        }
+        RecuperacionPassword recuperacion = recuperacionValida(token);
         Usuario usuario = usuarioRepository.findById(recuperacion.getUsuarioId())
                 .orElseThrow(() -> new NotFoundException("Usuario no encontrado"));
+        if (!puedeRecuperarPorCorreo(usuario)) {
+            throw new BusinessRuleException("Código de recuperación inválido o vencido");
+        }
         usuario.cambiarPasswordHash(passwordEncoder.encode(nuevaPassword));
         usuario.incrementarSesionVersion();
         refreshTokenRepository.revocarActivasDe(usuario.getId());

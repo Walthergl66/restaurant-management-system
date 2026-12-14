@@ -27,7 +27,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** El administrador crea las cuentas de repartidor (sin auto-registro) y controla sus contraseñas. */
+/** El administrador crea las cuentas de repartidor (sin auto-registro). */
 class RepartidorAltaAdministradorTest {
 
     private UsuarioRepository usuarioRepository;
@@ -74,9 +74,10 @@ class RepartidorAltaAdministradorTest {
     }
 
     @Test
-    void solicitarRecuperacionNoHaceNadaParaUnRepartidor() {
-        Usuario repartidor = new Usuario("ana@x.com", "hash", "Ana", rolDelivery);
-        when(usuarioRepository.findByUsernameAndActivoTrue("ana@x.com")).thenReturn(Optional.of(repartidor));
+    void solicitarRecuperacionNoEnviaCorreoParaOtrosRoles() {
+        when(rolDelivery.getCodigo()).thenReturn("MESERO");
+        Usuario empleado = new Usuario("ana@x.com", "hash", "Ana", rolDelivery);
+        when(usuarioRepository.findBloqueadoPorUsername("ana@x.com")).thenReturn(Optional.of(empleado));
         RecuperacionPasswordRepository recuperaciones = mock(RecuperacionPasswordRepository.class);
         ApplicationEventPublisher publicador = mock(ApplicationEventPublisher.class);
         AuthService auth = new AuthService(usuarioRepository, mock(RefreshTokenRepository.class), recuperaciones,

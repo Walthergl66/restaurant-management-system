@@ -65,8 +65,8 @@ EXPOSE 8080
 #     INSTANCE_ID (identifica la replica en los logs; por defecto el HOSTNAME del contenedor)
 #   Integraciones opcionales (el valor vacio las desactiva):
 #     BREVO_HABILITADO, BREVO_API_KEY, BREVO_REMITENTE_EMAIL, ORS_API_KEY,
-#     R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
-#     APP_MEDIA_PUBLIC_URL, AGENTE_IMPRESION_CLAVE
+#     APP_MEDIA_UPLOAD_URL, APP_MEDIA_PUBLIC_URL, APP_MEDIA_USUARIO, APP_MEDIA_CLAVE,
+#     AGENTE_IMPRESION_CLAVE
 # Lista completa y significado: backend/.env.example y backend/README.md.
 
 # Control de salud: Docker marca el contenedor como healthy cuando el endpoint

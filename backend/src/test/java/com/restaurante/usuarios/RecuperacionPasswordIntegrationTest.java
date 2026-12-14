@@ -20,8 +20,10 @@ import java.time.Instant;
 
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 /**
  * RF-45: flujo de recuperación de contraseña con token de un solo uso.
@@ -45,7 +47,7 @@ class RecuperacionPasswordIntegrationTest extends AbstractIntegrationTest {
     private EmisorCorreo emisorCorreo;
 
     @Test
-    void solicitaRespondeSiempreNoContent() throws Exception {
+    void solicitaIndicaSiLaCuentaExiste() throws Exception {
         // Usuario existente (registrado y verificado)
         String username = SoporteRegistro.correo(System.nanoTime());
         registrarYVerificar(username);
@@ -53,17 +55,39 @@ class RecuperacionPasswordIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(post("/api/v1/auth/solicitar-recuperacion")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username":"%s"}
+                                {"email":"%s"}
                                 """.formatted(username)))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuarioEncontrado").value(true));
 
-        // Usuario inexistente: misma respuesta (no revela existencia)
+        // La app puede avisar si el correo no está registrado.
         mockMvc.perform(post("/api/v1/auth/solicitar-recuperacion")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username":"no_existe_%d@test.com"}
+                                {"email":"no_existe_%d@test.com"}
                                 """.formatted(System.nanoTime())))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuarioEncontrado").value(false));
+    }
+
+    @Test
+    void otrosRolesNoRecibenCodigoYNoPuedenUsarCodigosAnteriores() throws Exception {
+        Usuario admin = usuarioRepository.findByUsername("admin").orElseThrow();
+        mockMvc.perform(post("/api/v1/auth/solicitar-recuperacion")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"admin\"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(emisorCorreo);
+
+        String token = "440011";
+        recuperacionRepository.save(new RecuperacionPassword(admin.getId(),
+                RecuperacionPassword.hash(token, jwtProperties.getSecret()),
+                Instant.now().plus(Duration.ofMinutes(30))));
+        verificar("admin", token, 422);
+        mockMvc.perform(post("/api/v1/auth/restablecer-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"440011\",\"nuevaPassword\":\"Nueva#Clave1\"}"))
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -72,10 +96,15 @@ class RecuperacionPasswordIntegrationTest extends AbstractIntegrationTest {
         registrarYVerificar(username);
 
         Usuario usuario = usuarioRepository.findByUsername(username).orElseThrow();
-        String token = "12345678";
+        String token = "123456";
         recuperacionRepository.save(new RecuperacionPassword(
                 usuario.getId(), RecuperacionPassword.hash(token, jwtProperties.getSecret()),
                 Instant.now().plus(Duration.ofMinutes(30))));
+
+        // La verificación no consume el código y lo vincula al usuario solicitado.
+        verificar(username, token, 204);
+        verificar("otro@example.com", token, 422);
+        verificar(username, "000000", 422);
 
         mockMvc.perform(post("/api/v1/auth/restablecer-password")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -101,6 +130,7 @@ class RecuperacionPasswordIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk());
 
         // El token es de un solo uso
+        verificar(username, token, 422);
         mockMvc.perform(post("/api/v1/auth/restablecer-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -110,11 +140,32 @@ class RecuperacionPasswordIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void verificarRechazaCodigoVencidoYFormatoInvalido() throws Exception {
+        String username = SoporteRegistro.correo(System.nanoTime());
+        registrarYVerificar(username);
+        Usuario usuario = usuarioRepository.findByUsername(username).orElseThrow();
+        String token = "876543";
+        recuperacionRepository.save(new RecuperacionPassword(usuario.getId(),
+                RecuperacionPassword.hash(token, jwtProperties.getSecret()), Instant.now().minusSeconds(1)));
+        verificar(username, token, 422);
+        verificar(username, "123", 400);
+    }
+
+    private void verificar(String username, String token, int expectedStatus) throws Exception {
+        mockMvc.perform(post("/api/v1/auth/verificar-recuperacion")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"%s","token":"%s"}
+                                """.formatted(username, token)))
+                .andExpect(status().is(expectedStatus));
+    }
+
+    @Test
     void rechazaTokenInvalido() throws Exception {
         mockMvc.perform(post("/api/v1/auth/restablecer-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"token":"00000000","nuevaPassword":"Nueva#Clave1"}
+                                {"token":"000000","nuevaPassword":"Nueva#Clave1"}
                                 """))
                 .andExpect(status().isUnprocessableEntity());
     }

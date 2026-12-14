@@ -12,6 +12,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import java.util.Collections;
+import java.time.Instant;
+import java.time.Duration;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -45,6 +47,49 @@ public class Usuario extends AuditableEntity {
 
     @Column(name = "sesion_version", nullable = false)
     private long sesionVersion = 0;
+
+    @Column(name = "verificacion_envios", nullable = false)
+    private int verificacionEnvios;
+    @Column(name = "verificacion_ultimo_envio")
+    private Instant verificacionUltimoEnvio;
+    @Column(name = "verificacion_bloqueado_hasta")
+    private Instant verificacionBloqueadoHasta;
+    @Column(name = "recuperacion_envios", nullable = false)
+    private int recuperacionEnvios;
+    @Column(name = "recuperacion_ultimo_envio")
+    private Instant recuperacionUltimoEnvio;
+    @Column(name = "recuperacion_bloqueado_hasta")
+    private Instant recuperacionBloqueadoHasta;
+
+    /** El llamador serializa las solicitudes de una cuenta mediante bloqueo de fila. */
+    public boolean registrarEnvioCodigo(boolean verificacion, Instant ahora) {
+        Instant ultimo = verificacion ? verificacionUltimoEnvio : recuperacionUltimoEnvio;
+        Instant bloqueo = verificacion ? verificacionBloqueadoHasta : recuperacionBloqueadoHasta;
+        int envios = verificacion ? verificacionEnvios : recuperacionEnvios;
+        if (bloqueo != null) {
+            if (ahora.isBefore(bloqueo)) return false;
+            envios = 0;
+            ultimo = null;
+            bloqueo = null;
+        }
+        if (ultimo != null && !ahora.isBefore(ultimo.plus(Duration.ofMinutes(15)))) {
+            envios = 0;
+            ultimo = null;
+        }
+        if (ultimo != null && ahora.isBefore(ultimo.plus(Duration.ofMinutes(1)))) return false;
+        envios++;
+        if (envios >= 3) bloqueo = ahora.plus(Duration.ofMinutes(15));
+        if (verificacion) {
+            verificacionEnvios = envios;
+            verificacionUltimoEnvio = ahora;
+            verificacionBloqueadoHasta = bloqueo;
+        } else {
+            recuperacionEnvios = envios;
+            recuperacionUltimoEnvio = ahora;
+            recuperacionBloqueadoHasta = bloqueo;
+        }
+        return true;
+    }
 
     /**
      * Celular de contacto. Lo captura el auto-registro de repartidor (rol

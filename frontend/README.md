@@ -391,8 +391,9 @@ El frontend utiliza la directiva `rewrites` en `next.config.ts`:
 
 En el catálogo, la imagen o video seleccionado se envía como `multipart/form-data`
 a `POST /api/v1/productos/{id}/imagen` después de guardar el producto. El
-almacenamiento (Cloudflare R2) y sus credenciales se configuran únicamente en el
-backend; las imágenes antiguas de la VM se resuelven mediante su ruta histórica de lectura.
+almacenamiento (servidor de archivos propio por WebDAV, en una VM de Tailscale) y sus
+credenciales se configuran únicamente en el backend; para ver las imágenes, el navegador
+debe alcanzar `APP_MEDIA_PUBLIC_URL` (estar en la red Tailscale).
 Consulta el contrato en [`docs/api/README.md`](../docs/api/README.md).
 
 ## Repartidores desde Usuarios y Roles
@@ -400,5 +401,5 @@ Consulta el contrato en [`docs/api/README.md`](../docs/api/README.md).
 No hay auto-registro de repartidores: el administrador los crea en **Usuarios y Roles → Nuevo usuario** eligiendo el
 rol *Repartidor* (el celular es obligatorio). La cuenta nace habilitada y se la entrega al repartidor. En la lista de
 usuarios, el botón de la llave (**Cambiar contraseña**) fija una contraseña nueva y cierra las sesiones abiertas de esa
-cuenta; el repartidor no puede recuperarla por correo. Desactivar la cuenta le corta el acceso por completo (para una
+cuenta. El repartidor también puede recuperar su contraseña por correo; las demás cuentas del personal deben contactar al administrador. Desactivar la cuenta le corta el acceso por completo (para una
 renuncia); suspender (panel Entregas) es la opción temporal.

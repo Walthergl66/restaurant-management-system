@@ -79,7 +79,7 @@ export default function AperturaModal({ onClose }: { onClose: () => void }) {
         )}
 
         {ajustar && hayAjuste && !sugerido?.permiteAjuste && (
-          <div style={{ fontSize: 12, color: '#B83232' }}>La configuraci?n actual no permite ajustar el fondo sugerido.</div>
+          <div style={{ fontSize: 12, color: '#B83232' }}>La configuración actual no permite ajustar el fondo sugerido.</div>
         )}
 
         {ajustar && (

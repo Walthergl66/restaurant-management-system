@@ -144,7 +144,7 @@ class CajaServiceContinuidadTest {
         verify(movimientoRepository).save(movCap.capture());
         MovimientoCaja retiroMov = movCap.getValue();
         assertEquals("EGRESO", retiroMov.getTipo());
-        assertEquals("Retiro de recaudaci?n al cierre", retiroMov.getConcepto());
+        assertEquals("Retiro de recaudación al cierre", retiroMov.getConcepto());
         assertEquals("95.00", retiroMov.getMonto().getAmount().toPlainString());
         assertFalse(retiroMov.isAfectaEfectivo());
     }

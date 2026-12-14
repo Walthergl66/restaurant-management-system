@@ -38,8 +38,8 @@ export default function CajeroCuentasScreen() {
         <CashierPageHeader title="Cuentas y cobros" />
         <CashierCard style={{ padding: 14 }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <span style={{ fontSize: 13, color: '#66584B', fontWeight: 700 }}>Per?odo:</span>
-            {([['hoy','Hoy'],['7d','7 d?as'],['30d','30 d?as'],['mes','Este mes'],['todo','Todo']] as const).map(([id,label]) => (
+            <span style={{ fontSize: 13, color: '#66584B', fontWeight: 700 }}>Período:</span>
+            {([['hoy','Hoy'],['7d','7 días'],['30d','30 días'],['mes','Este mes'],['todo','Todo']] as const).map(([id,label]) => (
               <button key={id} onClick={() => setRange(id)} style={{ padding: '7px 10px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: 'pointer', border: range === id ? '1px solid #E09A10' : '1px solid #DDCDB9', background: range === id ? '#F5A719' : '#FFF9F0', color: range === id ? '#191715' : '#66584B' }}>{label}</button>
             ))}
           </div>

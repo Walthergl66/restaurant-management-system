@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
- * Vista de una caja para otros m?dulos y para la API.
+ * Vista de una caja para otros módulos y para la API.
  */
 public record CajaResumen(
         Long id,

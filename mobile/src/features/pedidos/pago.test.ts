@@ -1,20 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { opcionesDePago } from './pago.ts';
+import type { OpcionPago } from './pago.ts';
 
-const codigo = ts.transpileModule(readFileSync(new URL('./pago.ts', import.meta.url), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const { opcionesDePago } = await import(`data:text/javascript;base64,${Buffer.from(codigo).toString('base64')}`);
-
-const resumen = opciones => opciones.map(o => `${o.metodo}:${o.habilitado}`);
+const resumen = (opciones: OpcionPago[]) => opciones.map(o => `${o.metodo}:${o.habilitado}`);
 
 test('hoy se ofrece efectivo y transferencia; la tarjeta aparece como "Próximamente"', () => {
   const opciones = opcionesDePago(['EFECTIVO', 'TRANSFERENCIA']);
   assert.deepEqual(resumen(opciones), ['EFECTIVO:true', 'TRANSFERENCIA:true', 'TARJETA:false']);
-  assert.equal(opciones.find(o => o.metodo === 'TARJETA').nota, 'Próximamente');
-  assert.equal(opciones.find(o => o.metodo === 'EFECTIVO').nota, undefined);
+  assert.equal(opciones.find(o => o.metodo === 'TARJETA')?.nota, 'Próximamente');
+  assert.equal(opciones.find(o => o.metodo === 'EFECTIVO')?.nota, undefined);
 });
 
 test('al habilitar la tarjeta en el backend deja de ser "Próximamente"', () => {

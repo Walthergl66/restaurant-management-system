@@ -3,11 +3,14 @@ package com.restaurante.usuarios;
 import com.restaurante.AbstractIntegracionApi;
 import com.restaurante.SoporteRegistro;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MvcResult;
 
-import static org.mockito.Mockito.verifyNoInteractions;
+import java.time.Duration;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -16,7 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * El administrador crea las cuentas de repartidor (no hay auto-registro): nacen habilitadas, con celular
- * obligatorio, y su contraseña la controla el administrador (sin recuperación por correo).
+ * obligatorio; el repartidor puede recuperar su contraseña por correo.
  */
 class AdminCreaRepartidorIntegrationTest extends AbstractIntegracionApi {
 
@@ -77,7 +80,7 @@ class AdminCreaRepartidorIntegrationTest extends AbstractIntegracionApi {
     }
 
     @Test
-    void elRepartidorNoRecuperaSuContrasenaPorCorreoYElAdminSiLaCambia() throws Exception {
+    void elRepartidorRecuperaSuContrasenaPorCorreoYElAdminPuedeCambiarla() throws Exception {
         long semilla = System.nanoTime();
         String correo = "rep_pass_" + Math.abs(semilla) + "@test.com";
         String admin = tokenAdmin();
@@ -89,12 +92,23 @@ class AdminCreaRepartidorIntegrationTest extends AbstractIntegracionApi {
                 .andReturn();
         long usuarioId = objectMapper.readTree(creado.getResponse().getContentAsString()).path("id").asLong();
 
-        // Responde igual que siempre (no revela nada) pero no envía ningún correo.
+        // El repartidor recibe un código y puede cambiar su contraseña.
         mockMvc.perform(post("/api/v1/auth/solicitar-recuperacion")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + correo + "\"}"))
-                .andExpect(status().is2xxSuccessful());
-        verifyNoInteractions(emisorCorreo);
+                        .content("{\"email\":\"" + correo + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuarioEncontrado").value(true));
+        ArgumentCaptor<String> codigo = ArgumentCaptor.forClass(String.class);
+        verify(emisorCorreo).enviarRecuperacionPassword(eq(correo), codigo.capture(), eq(Duration.ofMinutes(30)));
+        mockMvc.perform(post("/api/v1/auth/verificar-recuperacion")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"%s\",\"token\":\"%s\"}".formatted(correo, codigo.getValue())))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/v1/auth/restablecer-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"%s\",\"nuevaPassword\":\"Nueva#Clave1\"}".formatted(codigo.getValue())))
+                .andExpect(status().isNoContent());
+        loginToken(correo, "Nueva#Clave1");
 
         // El administrador sí cambia la contraseña y la nueva funciona.
         mockMvc.perform(patch("/api/v1/usuarios/{id}/password", usuarioId)

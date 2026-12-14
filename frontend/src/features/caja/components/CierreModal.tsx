@@ -49,7 +49,7 @@ export default function CierreModal({ caja, onClose }: { caja: CajaResponse; onC
         </div>
 
         {!porDenom ? (
-          <Field label="Efectivo contado f?sicamente">
+          <Field label="Efectivo contado físicamente">
             <input type="number" min="0" step="0.01" value={montoReal} onChange={(e) => { setMontoReal(e.target.value); if (!retiroTouched) setRetiro('') }} className="input" placeholder="0.00" />
           </Field>
         ) : (
@@ -73,13 +73,13 @@ export default function CierreModal({ caja, onClose }: { caja: CajaResponse; onC
           <div style={{ color: diffColor, fontWeight: 700 }}>{diffLabel}</div>
         </div>
 
-        <Field label="Retiro de recaudaci?n">
+        <Field label="Retiro de recaudación">
           <input type="number" min="0" step="0.01" className="input" value={retiroTouched ? retiro : (hasContado ? String(retiroSugerido) : '')} onChange={(e) => { setRetiroTouched(true); setRetiro(e.target.value) }} placeholder="0.00" disabled={!hasContado} />
         </Field>
         <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: -6 }}>
           Fondo restante para el siguiente turno: <strong style={{ color: fondoRestante != null && fondoRestante >= 0 ? 'var(--text)' : '#B83232' }}>{fondoRestante == null ? '?' : fmt(fondoRestante)}</strong>
         </div>
-        {retiroInvalido && <div style={{ fontSize: 12, color: '#B83232' }}>El retiro y el fondo restante deben ser v?lidos y sumar el efectivo contado.</div>}
+        {retiroInvalido && <div style={{ fontSize: 12, color: '#B83232' }}>El retiro y el fondo restante deben ser válidos y sumar el efectivo contado.</div>}
 
         <ModalFooter
           onClose={onClose}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, BackHandler } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useAuth, PasswordStrength, esCedulaValida, esCelularValido, esCorreoValido, evaluarPassword } from '@/features/auth';
-import { Alerta } from '@/components/ui/Alerta';
+import { useToast } from '@/components/ui/Toast';
 import { mensajeDeError } from '@/shared/api/apiError';
 import logo from '../../assets/estacion-burger-identidad.png';
 
@@ -23,6 +23,11 @@ export default function RegistroScreen() {
   const [confirmar, setConfirmar] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const toast = useToast();
+
+  useEffect(() => {
+    if (error) toast.mostrar({ mensaje: error });
+  }, [error, toast]);
 
   const handleRegistro = async () => {
     if (
@@ -104,7 +109,6 @@ export default function RegistroScreen() {
               <PasswordStrength password={password} compact />
               <Input placeholder="Confirmar contraseña" accessibilityLabel="Confirmar contraseña" value={confirmar} onChangeText={setConfirmar} icon="lock-closed-outline" isPassword maxLength={72} />
             </>}
-            {error && <Alerta mensaje={error} onCerrar={() => setError(null)} />}
             <Button title={paso === 1 ? 'Continuar' : 'Crear cuenta'} onPress={paso === 1 ? continuar : handleRegistro} loading={loading} style={styles.button} textStyle={styles.buttonText} />
           </View>
         </View>
