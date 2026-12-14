@@ -401,5 +401,5 @@ Consulta el contrato en [`docs/api/README.md`](../docs/api/README.md).
 No hay auto-registro de repartidores: el administrador los crea en **Usuarios y Roles → Nuevo usuario** eligiendo el
 rol *Repartidor* (el celular es obligatorio). La cuenta nace habilitada y se la entrega al repartidor. En la lista de
 usuarios, el botón de la llave (**Cambiar contraseña**) fija una contraseña nueva y cierra las sesiones abiertas de esa
-cuenta; el repartidor no puede recuperarla por correo. Desactivar la cuenta le corta el acceso por completo (para una
+cuenta. El repartidor también puede recuperar su contraseña por correo; las demás cuentas del personal deben contactar al administrador. Desactivar la cuenta le corta el acceso por completo (para una
 renuncia); suspender (panel Entregas) es la opción temporal.

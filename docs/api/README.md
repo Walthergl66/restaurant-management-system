@@ -10,18 +10,23 @@ Base URL: `http://localhost:8080/api/v1` (prod) o `http://localhost:8080` (dev, 
 - `POST /api/v1/auth/refresh` → renueva `accessToken` con `refreshToken`
 - `POST /api/v1/auth/logout` → revoca `refreshToken`
 - `GET /api/v1/auth/me` → usuario actual
-- `POST /api/v1/auth/registro` → alta de cliente (correo, nombre, cédula, celular, contraseña) → 201, pendiente de verificar el correo
+- `POST /api/v1/auth/registro` → alta de cliente (correo, nombre, cédula, celular, contraseña) → 201, pendiente de verificar el correo; envía el primer código de verificación
 - `POST /api/v1/auth/verificar-email` → `{username, codigo}` → tokens si el código es válido
-- `POST /api/v1/auth/solicitar-recuperacion` → `{username}`; envía un código numérico de recuperación al correo si la cuenta existe (vigencia 30 min)
-- `POST /api/v1/auth/restablecer-password` → `{token, nuevaPassword}`; `token` debe contener exactamente 8 dígitos numéricos y se puede usar una sola vez
-- `PATCH /api/v1/usuarios/{id}/password` → `{nuevaPassword}` (`usuarios:editar`): el administrador fija la contraseña de una cuenta del personal. **Rechaza (422) las cuentas de rol `CLIENTE`**: de un cliente solo se puede bloquear (`PATCH /usuarios/{id}/estado`) o eliminar la cuenta; el cliente recupera su contraseña por correo.
+- `POST /api/v1/auth/reenviar-verificacion` → `{username}`; respuesta 204 uniforme; reenvía solo si la cuenta activa aún no verificó su correo y el límite lo permite
+- `POST /api/v1/auth/solicitar-recuperacion` → `{email}` (correo válido obligatorio); responde 200 con `{"usuarioEncontrado": boolean}`. Devuelve `false` solo si no hay cuenta para ese correo y `true` si la cuenta existe, incluso si está inactiva, no es elegible o tiene bloqueado el envío. Esta respuesta permite saber si el correo está registrado. Solo envía un código de 6 dígitos (vigencia 30 min) a cuentas activas `CLIENTE` y `DELIVERY` que puedan recuperarse por correo.
+- `POST /api/v1/auth/verificar-recuperacion` → `{username, token}`; responde 204 si el código de 6 dígitos está vigente y pertenece a esa cuenta. No lo consume.
+- `POST /api/v1/auth/restablecer-password` → `{token, nuevaPassword}`; `token` debe contener exactamente 6 dígitos numéricos, vuelve a validarse y se consume al cambiar la contraseña
+- La recuperación por correo está habilitada para cuentas activas `CLIENTE` y `DELIVERY`. Otros roles deben contactar al administrador; la respuesta de solicitud informa únicamente si la cuenta existe y los códigos de cuentas que dejaron de ser elegibles se rechazan.
+- `PATCH /api/v1/usuarios/{id}/password` → `{nuevaPassword}` (`usuarios:editar`): el administrador fija la contraseña de una cuenta del personal. **Rechaza (422) las cuentas de rol `CLIENTE`**: de un cliente solo se puede bloquear (`PATCH /usuarios/{id}/estado`) o eliminar la cuenta; el cliente recupera su contraseña por correo. El repartidor también puede recuperarla por correo.
 - `PATCH /api/v1/usuarios/me/password` → `{passwordActual, nuevaPassword}` (autenticado, cualquier rol): cambia la contraseña propia; 422 si la actual no coincide o la nueva es igual a la actual, 400 si la nueva no cumple la política. Responde 204 y **revoca todas las sesiones** (también la actual: hay que iniciar sesión de nuevo). Registra `PASSWORD_CAMBIADA` en auditoría.
 
 Header: `Authorization: Bearer <accessToken>`.
 
 Errores de `POST /api/v1/auth/login`: `401 no-autenticado` ("Usuario o contraseña incorrectos") tanto si el usuario no existe como si la contraseña no coincide, para no revelar qué cuentas existen; `403 cuenta-inactiva` si la contraseña es correcta pero la cuenta está desactivada; `403 correo-no-verificado` si falta verificar el correo; `400 validacion` si faltan campos.
 
-Rate limit: `POST /login`, `/refresh`, `/solicitar-recuperacion`, `/restablecer-password` y `PATCH /usuarios/me/password` → 5/min por IP (429 `urn:problem:restaurante:rate-limit`), deshabilitado en `test`.
+Rate limit: `POST /login`, `/refresh`, `/reenviar-verificacion`, `/solicitar-recuperacion`, `/verificar-recuperacion`, `/restablecer-password` y `PATCH /usuarios/me/password` → 5/min por IP (429 `urn:problem:restaurante:rate-limit`), deshabilitado en `test`.
+
+Los envíos de códigos de verificación y recuperación tienen además un límite persistido e independiente por cuenta y tipo: el primer envío cuenta, debe pasar un minuto entre envíos y el tercer envío inicia una suspensión de 15 minutos. Tras 15 minutos sin enviar, el contador se reinicia. La suspensión bloquea envíos, no la verificación ni el uso de códigos vigentes; `usuarioEncontrado` sigue indicando si la cuenta existe. El registro inicial también cuenta y los límites de la app son indicativos; la API es la autoridad.
 
 ## Módulos
 
@@ -316,8 +321,8 @@ tiene se geocodifica el texto de la dirección con ORS.
 cuenta con `POST /api/v1/usuarios` (`rolCodigo: "DELIVERY"`, `celular` obligatorio) y la entrega al repartidor. La
 cuenta nace con el correo verificado y el repartidor `HABILITADO`. El administrador también la edita
 (`PUT /api/v1/usuarios/{id}`, incluido `celular`), fija su contraseña (`PATCH /api/v1/usuarios/{id}/password`, cierra
-las sesiones abiertas) y la desactiva (`PATCH /api/v1/usuarios/{id}/estado`). El repartidor **no puede recuperar su
-contraseña por correo**: `solicitar-recuperacion` responde igual pero no envía nada para el rol `DELIVERY`.
+las sesiones abiertas) y la desactiva (`PATCH /api/v1/usuarios/{id}/estado`). El repartidor puede recuperar su
+contraseña por correo como un cliente; las cuentas de otros roles deben contactar al administrador.
 
 Estados: `PENDIENTE` → `HABILITADO` ⇄ `SUSPENDIDO`; `PENDIENTE` solo lo tienen las cuentas antiguas auto-registradas
 que nunca se habilitaron (el listado las incluye aunque no tengan registro operativo, con `id` nulo). El estado

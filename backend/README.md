@@ -171,13 +171,36 @@ nueva acepta hasta 50 MB por archivo.
 La verificación de correo y la recuperación de contraseña envían el código por
 la API de Brevo (`POST /v3/smtp/email`). El contenido sale de las plantillas
 versionadas en `src/main/resources/correo/` (`verificacion|recuperacion`
-`.html` y `.txt`), no de plantillas del panel de Brevo.
+`.html` y `.txt`), no de plantillas del panel de Brevo. El backend usa HTTPS con
+la API transaccional; no abre una conexión SMTP al relay.
 
-El código de recuperación tiene 8 dígitos numéricos, vence en 30 minutos y se
+El código de recuperación tiene 6 dígitos numéricos, vence en 30 minutos y se
 puede usar una sola vez. Solicitar otro invalida los códigos anteriores de esa
 cuenta. El hash se calcula como HMAC-SHA-256 con el secreto JWT compartido por
 las instancias. Las solicitudes y los intentos de restablecimiento tienen un
-límite de 5 por minuto por IP.
+límite de 5 por minuto por IP, incluido el reenvío del código de verificación.
+La recuperación por correo aplica solo a cuentas activas `CLIENTE` y `DELIVERY`;
+otros roles deben contactar al administrador. `POST /api/v1/auth/solicitar-recuperacion`
+recibe `{email}` (correo válido obligatorio) y responde 200 con `usuarioEncontrado`:
+`false` solo si no hay una cuenta para ese correo y `true` cuando existe, aunque esté inactiva, no pueda
+recuperarse por correo o el límite impida enviar. Esto permite reconocer si el
+correo está registrado; no indica si se mandó un correo. La API rechaza códigos si
+la cuenta deja de ser elegible.
+
+Los envíos de códigos de verificación y recuperación tienen un límite adicional,
+persistido e independiente por cuenta y tipo: se cuenta el envío inicial, se
+espera un minuto entre solicitudes y al tercer envío se suspenden nuevos envíos
+durante 15 minutos. Quince minutos sin nuevos envíos reinician el contador.
+La respuesta `usuarioEncontrado` sigue indicando si la cuenta existe aunque una
+suspensión impida enviar; la suspensión no impide comprobar un código vigente.
+El estado reside en la fila del usuario y las solicitudes por cuenta se
+serializan con bloqueo de fila, por lo que se comparte entre instancias.
+
+La app puede comprobar primero `POST /api/v1/auth/verificar-recuperacion`
+con `{username, token}`. Responde 204 únicamente si el código está vigente y
+corresponde a esa cuenta; esta comprobación no lo consume. El restablecimiento
+posterior vuelve a validar el código y lo consume al cambiar la contraseña.
+La verificación también está limitada a 5 solicitudes por minuto y por IP.
 
 - En desarrollo y pruebas `BREVO_HABILITADO=false`: el código se registra en el
   log del backend para entrega manual (`EmisorCorreoLog`).
@@ -185,7 +208,8 @@ límite de 5 por minuto por IP.
   `BREVO_API_KEY` o `BREVO_REMITENTE_EMAIL`.
 - El envío ocurre **después** de confirmar la transacción: si el registro se
   revierte no sale correo, y si Brevo falla la cuenta ya está creada (se
-  registra el fallo sin código ni token) y el usuario puede pedir el reenvío.
+  registra el fallo sin código ni token). El intento se cuenta aunque el
+  proveedor falle; se puede volver a solicitar sujeto a la espera y al límite.
 - Brevo responde `400` si el remitente no está verificado en la cuenta.
 
 ### Usuario inicial
@@ -281,7 +305,7 @@ Pendiente de definir: el repositorio ya no incluye scripts de respaldo ni restau
 ./backend/mvnw -f backend/pom.xml test -Dtest=CargaConcurrenteTest
 ```
 
-Ver `docs/operacion/pruebas-carga.md` y `docs/api/README.md`. Rate limit de login, refresh y recuperación `5/min` por IP (429 `urn:problem:restaurante:rate-limit`, deshabilitado en `test`).
+Ver `docs/operacion/pruebas-carga.md` y `docs/api/README.md`. Rate limit de login, refresh, reenvío de verificación y recuperación `5/min` por IP (429 `urn:problem:restaurante:rate-limit`, deshabilitado en `test`).
 
 ## CI
 
