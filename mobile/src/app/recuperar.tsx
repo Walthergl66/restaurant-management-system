@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   codeBox: { flex: 1, maxWidth: 44, height: 50, borderRadius: 10, backgroundColor: '#F8EEE2', borderWidth: 1.5, borderColor: '#655D56', alignItems: 'center', justifyContent: 'center' },
   codeBoxActive: { borderColor: '#FFA000' },
   codeDigit: { color: '#171717', fontSize: 23, fontWeight: '800' },
-  codeInputOverlay: { ...StyleSheet.absoluteFill, zIndex: 1, color: 'transparent', backgroundColor: 'transparent', padding: 0, textAlign: 'center' },
+  codeInputOverlay: { ...StyleSheet.absoluteFill, zIndex: 1, opacity: 0, color: 'transparent', backgroundColor: 'transparent', padding: 0, textAlign: 'center' },
   eye: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   error: { color: '#FFB4A9', fontSize: 14, marginBottom: 8 },
   button: { minHeight: 56, borderRadius: 14, backgroundColor: '#FFA000', alignItems: 'center', justifyContent: 'center', marginTop: 8 },
