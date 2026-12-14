@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, Image, TextInput, TouchableOpacity, Pressable, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useAuth } from '@/features/auth';
+import { CuentaSoloWebError, useAuth } from '@/features/auth';
+import { Alerta } from '@/components/ui/Alerta';
 import { ApiError, mensajeDeError } from '@/shared/api/apiError';
 import { useToast } from '@/components/ui/Toast';
 import logo from '../../assets/estacion-burger-identidad.png';
@@ -11,7 +12,7 @@ import saludo from '../../assets/bienvenido-arco.png';
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, motivoCierre, limpiarMotivoCierre } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -30,6 +31,7 @@ export default function LoginScreen() {
       return;
     }
     setError(null);
+    limpiarMotivoCierre();
     setLoading(true);
     try {
       await login(username.trim(), password);
@@ -46,7 +48,7 @@ export default function LoginScreen() {
         });
         return;
       }
-      setError(mensajeDeError(err, 'No se pudo iniciar sesión. Inténtalo de nuevo.'));
+      setError(err instanceof CuentaSoloWebError ? err.message : mensajeDeError(err, 'No se pudo iniciar sesión. Inténtalo de nuevo.'));
     } finally {
       setLoading(false);
     }
@@ -87,6 +89,9 @@ export default function LoginScreen() {
             <Image source={logo} style={[styles.logo, { width: tamanoLogo, height: tamanoLogo }]} resizeMode="contain" accessibilityLabel="Estación Burger" />
 
             <View style={styles.card}>
+              {motivoCierre ? (
+                <Alerta variante="aviso" titulo="Se cerró tu sesión" mensaje={motivoCierre} onCerrar={limpiarMotivoCierre} />
+              ) : null}
               <Text style={styles.subtitle}>Inicia sesión para pedir y seguir tus pedidos.</Text>
               <View style={estiloCampo('usuario')}>
                 <Ionicons name="mail-outline" size={22} color="#171717" />

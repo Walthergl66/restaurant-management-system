@@ -1,4 +1,4 @@
-export { AuthProvider, useAuth } from './AuthContext'
+export { AuthProvider, CuentaSoloWebError, useAuth } from './AuthContext'
 export { authService } from './api'
 export { puedeAtenderMesas, puedeDespachar, puedeOperarCocina, puedeRepartir, puedeVerEfectivoRepartidores } from './permisos'
 export { grupoInicio } from './rutaInicial'

@@ -199,6 +199,19 @@ El mesero también tiene permisos de cocina, por eso el orden: va a su pantalla 
 pestaña Cocina. Quien tenga rol `COCINA` (sin `pedidos:crear`) entra directo a la pantalla de cocina. Quien
 esté en el grupo de otro tipo de usuario es redirigido al suyo.
 
+### Cuentas de la web y cambios de la cuenta en caliente
+
+- **Solo cuentas móviles.** La app es para cliente, mesero, cocina y repartidor (`puedeUsarMovil` en
+  `src/features/auth/sesionCuenta.ts`). Un administrador o cajero que inicia sesión recibe el aviso *«Tu cuenta
+  ahora se usa desde el panel web»* y su sesión se revoca en el acto.
+- **Verificación periódica.** Con la sesión abierta, la app consulta `GET /auth/me` cada 15 s y al volver al
+  primer plano. Si el administrador cambió el **rol o los permisos**, el backend rechaza el acceso viejo, la app
+  renueva la sesión (`/auth/me` sí se renueva tras un 401) y lleva al usuario a su nueva pantalla **sin volver a
+  iniciar sesión**, aunque esté en el perfil o el checkout. Si el rol nuevo es de la web, cierra la sesión con aviso.
+- **Desactivada o sesión revocada.** Si el backend rechaza la renovación, la app vuelve al login y muestra el motivo
+  en una alerta: *«Tu cuenta fue desactivada…»* (detalle `El usuario está desactivado`) o *«Tu sesión terminó…»*.
+  También ocurre al abrir la app con una sesión guardada que ya no vale.
+
 ## Pantalla de cocina
 
 Muestra las comandas de `GET /comandas?activas=true` y se actualiza cada 8 s y con *pull to refresh*; al llegar

@@ -17,14 +17,17 @@ class ApiClient {
   private baseUrl: string;
   private accessToken: string | null = null;
   private refreshPromise: Promise<string | null> | null = null;
-  private onSessionExpired?: () => void;
+  private onSessionExpired?: (detalle?: string) => void;
 
   constructor(baseUrl: string) {
     this.baseUrl = baseUrl.replace(/\/$/, '');
   }
 
-  /** Registra un callback que se invoca cuando la sesión expira definitivamente. */
-  setOnSessionExpired(callback: () => void) {
+  /**
+   * Registra un callback que se invoca cuando la sesión expira definitivamente. Recibe el
+   * detalle con que el backend rechazó renovarla (p. ej. "El usuario está desactivado").
+   */
+  setOnSessionExpired(callback: (detalle?: string) => void) {
     this.onSessionExpired = callback;
   }
 
@@ -57,7 +60,8 @@ class ApiClient {
         if (!response.ok) {
           // Solo un rechazo explícito invalida la sesión; un 5xx/gateway caído es transitorio.
           if (response.status >= 400 && response.status < 500) {
-            this.handleSessionExpired();
+            const cuerpo = (await response.json().catch(() => ({}))) as { detail?: string };
+            this.handleSessionExpired(cuerpo.detail);
           }
           return null;
         }
@@ -87,10 +91,10 @@ class ApiClient {
     return this.refreshPromise;
   }
 
-  private handleSessionExpired() {
+  private handleSessionExpired(detalle?: string) {
     this.setAccessToken(null);
     void authStorage.clear();
-    this.onSessionExpired?.();
+    this.onSessionExpired?.(detalle);
   }
 
   async request<T>(
@@ -120,9 +124,11 @@ class ApiClient {
     }
 
     if (!response.ok) {
+      // Las rutas de autenticación no se renuevan (login, refresh…), salvo `/auth/me`: es la que
+      // valida la sesión guardada y la que trae el rol nuevo tras un cambio del administrador.
       if (
         response.status === 401 &&
-        !endpoint.startsWith('/auth/') &&
+        (!endpoint.startsWith('/auth/') || endpoint === '/auth/me') &&
         !isRetry
       ) {
         const nuevoToken = await this.refreshAccessToken();
