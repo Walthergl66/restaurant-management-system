@@ -7,6 +7,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
@@ -28,6 +29,9 @@ class RegistroClienteIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -98,6 +102,8 @@ class RegistroClienteIntegrationTest extends AbstractIntegrationTest {
                         .content(cuerpoRegistro(correo, SoporteRegistro.cedula(semilla),
                                 SoporteRegistro.celular(semilla), "Clave#123")))
                 .andExpect(status().isCreated());
+
+        jdbc.update("update seguridad.usuarios set verificacion_ultimo_envio = now() - interval '61 seconds' where username = ?", correo);
 
         mockMvc.perform(post("/api/v1/auth/reenviar-verificacion")
                         .contentType(MediaType.APPLICATION_JSON)

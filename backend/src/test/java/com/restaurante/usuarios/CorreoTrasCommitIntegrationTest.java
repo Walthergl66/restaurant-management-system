@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -26,6 +27,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 /**
  * El correo sale después de confirmar la transacción (RF-45): una operación
@@ -37,6 +39,9 @@ class CorreoTrasCommitIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @Autowired
     private ApplicationEventPublisher eventPublisher;
@@ -84,11 +89,12 @@ class CorreoTrasCommitIntegrationTest extends AbstractIntegrationTest {
                                 """.formatted(correo)))
                 .andExpect(status().isForbidden());
 
-        // El usuario puede pedir el reenvío aunque el proveedor siga caído.
+        // El usuario puede pedir el reenvío tras la espera, aunque el proveedor siga caído.
+        jdbc.update("update seguridad.usuarios set verificacion_ultimo_envio = now() - interval '61 seconds' where username = ?", correo);
         mockMvc.perform(post("/api/v1/auth/reenviar-verificacion")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username":"%s"}
+                                {"email":"%s"}
                                 """.formatted(correo)))
                 .andExpect(status().isNoContent());
 
@@ -113,7 +119,8 @@ class CorreoTrasCommitIntegrationTest extends AbstractIntegrationTest {
                         .content("""
                                 {"username":"%s"}
                                 """.formatted(correo)))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuarioEncontrado").value(true));
 
         ArgumentCaptor<String> token = ArgumentCaptor.forClass(String.class);
         verify(emisorCorreo).enviarRecuperacionPassword(

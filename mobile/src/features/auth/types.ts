@@ -57,7 +57,12 @@ export interface ReenviarVerificacionRequest {
 
 /** SolicitarRecuperacionRequest — POST /api/v1/auth/solicitar-recuperacion. */
 export interface SolicitarRecuperacionRequest {
-  username: string;
+  email: string;
+}
+
+/** SolicitarRecuperacionResponse — indica si el backend encontró la cuenta. */
+export interface SolicitarRecuperacionResponse {
+  usuarioEncontrado: boolean;
 }
 
 /** RestablecerPasswordRequest — POST /api/v1/auth/restablecer-password. */

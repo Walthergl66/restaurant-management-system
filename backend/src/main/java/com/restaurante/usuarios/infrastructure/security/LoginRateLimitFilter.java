@@ -50,7 +50,9 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
                 || "POST".equalsIgnoreCase(request.getMethod())
                 && ("/api/v1/auth/login".equals(request.getRequestURI())
                 || "/api/v1/auth/refresh".equals(request.getRequestURI())
+                || "/api/v1/auth/reenviar-verificacion".equals(request.getRequestURI())
                 || "/api/v1/auth/solicitar-recuperacion".equals(request.getRequestURI())
+                || "/api/v1/auth/verificar-recuperacion".equals(request.getRequestURI())
                 || "/api/v1/auth/restablecer-password".equals(request.getRequestURI()))) {
             String ip = request.getRemoteAddr();
             String key = ip != null ? ip : "unknown";

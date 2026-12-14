@@ -27,3 +27,4 @@ export type {
   UsuarioInfo,
   VerificarEmailRequest,
 } from './types'
+export { textoEspera, useLimiteEnvios } from './limiteEnvios';

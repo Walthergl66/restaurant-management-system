@@ -19,6 +19,7 @@ import { authStorage } from '@/shared/storage/authStorage';
 import { apiClient } from '@/shared/api/apiClient';
 import { ApiError } from '@/shared/api/apiError';
 import type { RegistroRequest, StoredAuth, UsuarioInfo } from './types';
+import { registrarEnvioLocal } from './limiteEnvios';
 
 interface AuthContextType {
   usuario: UsuarioInfo | null;
@@ -105,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const registro = useCallback(async (datos: RegistroRequest) => {
     await authService.registro(datos);
+    await registrarEnvioLocal('verificacion', datos.username);
   }, []);
 
   /** Verifica el correo con el código de 6 dígitos e inicia la sesión (RF-45). */

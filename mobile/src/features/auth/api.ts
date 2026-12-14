@@ -13,6 +13,7 @@ import type {
   RegistroRequest,
   RestablecerPasswordRequest,
   SolicitarRecuperacionRequest,
+  SolicitarRecuperacionResponse,
   UsuarioInfo,
   VerificarEmailRequest,
 } from './types';
@@ -26,6 +27,7 @@ const ENDPOINTS = {
   verificarEmail: '/auth/verificar-email',
   reenviarVerificacion: '/auth/reenviar-verificacion',
   solicitarRecuperacion: '/auth/solicitar-recuperacion',
+  verificarRecuperacion: '/auth/verificar-recuperacion',
   restablecerPassword: '/auth/restablecer-password',
 } as const;
 
@@ -72,13 +74,15 @@ export const authService = {
     await apiClient.post(ENDPOINTS.reenviarVerificacion, body);
   },
 
-  /**
-   * Solicita el envío de un enlace/código de recuperación. Responde
-   * siempre 204 (no revela si el usuario existe).
-   */
-  async solicitarRecuperacion(username: string): Promise<void> {
-    const body: SolicitarRecuperacionRequest = { username };
-    await apiClient.post(ENDPOINTS.solicitarRecuperacion, body);
+  /** Solicita recuperar la contraseña y devuelve si la cuenta existe. */
+  async solicitarRecuperacion(email: string): Promise<SolicitarRecuperacionResponse> {
+    const body: SolicitarRecuperacionRequest = { email };
+    return apiClient.post<SolicitarRecuperacionResponse>(ENDPOINTS.solicitarRecuperacion, body);
+  },
+
+  /** Comprueba el código sin consumirlo. */
+  async verificarRecuperacion(username: string, token: string): Promise<void> {
+    await apiClient.post(ENDPOINTS.verificarRecuperacion, { username, token });
   },
 
   /** Restablece la contraseña con el token de un solo uso (RF-45). */

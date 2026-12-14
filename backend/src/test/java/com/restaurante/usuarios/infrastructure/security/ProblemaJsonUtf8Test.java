@@ -74,6 +74,11 @@ class ProblemaJsonUtf8Test {
 
         assertEquals(429, response.getStatus());
         assertUtf8ConAcentos(response, "Demasiadas solicitudes de autenticación o recuperación, intente más tarde");
+
+        MockHttpServletResponse respuestaReenvio = new MockHttpServletResponse();
+        filter.doFilter(new MockHttpServletRequest("POST", "/api/v1/auth/reenviar-verificacion"),
+                respuestaReenvio, new MockFilterChain());
+        assertEquals(429, respuestaReenvio.getStatus());
     }
 
     /**

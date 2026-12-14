@@ -95,7 +95,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/registro",
                                 "/api/v1/auth/verificar-email", "/api/v1/auth/reenviar-verificacion",
-                                "/api/v1/auth/solicitar-recuperacion", "/api/v1/auth/restablecer-password").permitAll()
+                                "/api/v1/auth/solicitar-recuperacion", "/api/v1/auth/verificar-recuperacion", "/api/v1/auth/restablecer-password").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/archivos/*/contenido").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/api/v1/archivos/*/contenido").permitAll()
                         .requestMatchers("/api/v1/menu", "/api/v1/menu/**").permitAll()
