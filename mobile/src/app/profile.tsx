@@ -21,7 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/theme/colors';
-import { useAuth } from '@/features/auth';
+import { confirmarCierreSesion, useAuth } from '@/features/auth';
 import { Button } from '@/components/ui/Button';
 import { ClientHeader } from '@/components/ClientHeader';
 import { clientesService } from '@/features/clientes';
@@ -62,15 +62,16 @@ export default function ProfileScreen() {
     void cargar();
   }, [cargar]));
 
-  const handleLogout = async () => {
-    setLoading(true);
-    try {
-      await logout();
-      router.replace('/login');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const handleLogout = () =>
+    confirmarCierreSesion(async () => {
+      setLoading(true);
+      try {
+        await logout();
+        router.replace('/login');
+      } finally {
+        setLoading(false);
+      }
+    });
 
   const iniciarEdicionCelular = () => {
     setCelularDraft(perfil?.telefono ?? '');

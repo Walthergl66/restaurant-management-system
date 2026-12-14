@@ -86,7 +86,7 @@ export default function CocinaScreen({ conPerfil = false }: CocinaScreenProps) {
       await cargar();
     } catch (e) {
       // La verdad es el backend: si falla, la lista no se altera y se avisa.
-      mostrarDialogo('No se pudo actualizar la comanda', e instanceof Error ? e.message : 'Inténtalo nuevamente');
+      mostrarDialogo('No se pudo actualizar la comanda', e instanceof Error ? e.message : 'Inténtalo nuevamente', undefined, { variante: 'error' });
     } finally {
       setEnCurso(actual => {
         const siguiente = new Set(actual);

@@ -21,7 +21,7 @@ src/
 │   ├── profile.tsx             # Perfil del cliente, abierto desde el encabezado
 │   ├── login.tsx               # Auth
 │   └── product/[id].tsx        # Detalle (reexport del barrel del feature)
-├── components/                 # UI compartida (Header, Cards, ChipTabs, ui/* incl. QuantityStepper y `dialogo.ts`)
+├── components/                 # UI compartida (Header, Cards, ChipTabs, ui/* incl. QuantityStepper, `dialogo.ts` y `DialogoConfirmacion.tsx`)
 ├── config/
 │   └── environment.ts          # API_BASE_URL (ver "Conexión")
 ├── shared/                     # Infraestructura transversal, sin negocio
@@ -350,7 +350,7 @@ Detalles de comportamiento:
 
 `npx expo start --web` sirve para revisar pantallas rápido, pero no reproduce todo el comportamiento del teléfono:
 
-- `Alert.alert` de React Native **no hace nada en la web**. Los avisos y confirmaciones usan `mostrarDialogo` (`src/components/ui/dialogo.ts`), que en el navegador recurre a `window.confirm` y `window.alert`. No uses `Alert.alert` directamente.
+- Los avisos y confirmaciones usan `mostrarDialogo` (`src/components/ui/dialogo.ts`), que abre la ventana con el estilo de las alertas de la app (`DialogoConfirmacion.tsx`, montada en el layout raíz): tarjeta crema, icono de color arriba y botones. Una acción `destructive` la pinta en rojo; el cuarto parámetro elige la variante (`error`, `aviso`, `exito`) o el icono. Funciona igual en el teléfono y en la web; solo si el proveedor no está montado recurre a `Alert.alert` (o a `window.confirm` en el navegador, donde `Alert.alert` no hace nada). No uses `Alert.alert` directamente.
 - Los grupos de rutas (`(tabs)`, `(waiter)`, `(kitchen)`, `(delivery)`) comparten la ruta `/`, así que la web puede montar un instante la pantalla de otro grupo antes de redirigir. Cada grupo con llamadas a la API (por ejemplo `(delivery)`) valida el permiso antes de montar sus pantallas.
 - Las cargas de imágenes de producto se hacen desde la web de administración y requieren que el servidor de archivos configurado en `backend/.env` (`APP_MEDIA_*`) sea alcanzable desde la red del backend.
 

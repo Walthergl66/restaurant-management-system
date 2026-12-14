@@ -4,6 +4,7 @@ export { puedeAtenderMesas, puedeDespachar, puedeOperarCocina, puedeRepartir, pu
 export { grupoInicio } from './rutaInicial'
 export { etiquetaRol, iniciales } from './perfil'
 export { PerfilSheet } from './components/PerfilSheet'
+export { confirmarCierreSesion } from './confirmarCierreSesion'
 export type { GrupoInicio } from './rutaInicial'
 export { PasswordStrength } from './PasswordStrength'
 export {

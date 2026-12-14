@@ -1,12 +1,12 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { mostrarDialogo } from '@/components/ui/dialogo';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { colors } from '@/theme/colors';
 import { useAuth } from '../AuthContext';
 import { etiquetaRol, iniciales } from '../perfil';
+import { confirmarCierreSesion } from '../confirmarCierreSesion';
 
 interface PerfilSheetProps {
   visible: boolean;
@@ -20,18 +20,11 @@ interface PerfilSheetProps {
 export function PerfilSheet({ visible, onClose }: PerfilSheetProps) {
   const { usuario, logout } = useAuth();
 
-  const confirmarSalida = () =>
-    mostrarDialogo('Cerrar sesión', '¿Quieres cerrar tu sesión?', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Cerrar sesión',
-        style: 'destructive',
-        onPress: () => {
-          onClose();
-          void logout();
-        },
-      },
-    ]);
+  // El panel se cierra antes de preguntar: en iOS no se abre una ventana sobre otra.
+  const confirmarSalida = () => {
+    onClose();
+    confirmarCierreSesion(() => void logout());
+  };
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>

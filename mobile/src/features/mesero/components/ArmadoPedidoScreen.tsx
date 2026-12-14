@@ -113,9 +113,9 @@ export default function ArmadoPedidoScreen() {
       setResumenVisible(false);
       mostrarDialogo('Pedido enviado', `El pedido ${codigo} fue confirmado y enviado a cocina.`, [
         { text: 'Aceptar', onPress: () => router.replace('/(waiter)') },
-      ]);
+      ], { variante: 'exito' });
     } catch (e) {
-      mostrarDialogo('No se pudo enviar el pedido', e instanceof Error ? e.message : 'Inténtalo nuevamente');
+      mostrarDialogo('No se pudo enviar el pedido', e instanceof Error ? e.message : 'Inténtalo nuevamente', undefined, { variante: 'error' });
     } finally {
       setEnviando(false);
     }
