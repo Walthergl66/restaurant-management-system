@@ -138,6 +138,12 @@ en `app.json`. El token Mapbox puede definirse como `EXPO_PUBLIC_MAPBOX_TOKEN`
 en el mismo archivo; es configuración pública incluida en el cliente. No pongas
 secretos del backend en el entorno móvil.
 
+Para generar el APK en la nube usa EAS Build con el perfil `preview` de
+`eas.json`, que ya apunta a la API de Render:
+`npx eas-cli@latest build -p android --profile preview`. El token Mapbox del
+build se toma de la variable `EXPO_PUBLIC_MAPBOX_TOKEN` del proyecto en EAS.
+Detalles en [despliegue](../docs/operacion/despliegue.md#app-móvil-apk-con-eas-build).
+
 Si la app móvil debe tolerar la caída de una de dos instancias backend, apunta
 `EXPO_PUBLIC_API_URL` al origen HTTPS del gateway más `/api/v1`. El gateway
 realiza la selección del backend; la app móvil mantiene una sola URL. Consulta

@@ -67,6 +67,36 @@ La base está en el plan Free y Render indica vencimiento el 3 de enero de 2027.
 Este plan no ofrece respaldos automáticos; exporta la base antes de esa fecha y
 antes de cualquier operación que pueda perder datos.
 
+### App móvil (APK con EAS Build)
+
+La app Expo se compila en la nube con EAS Build, en el proyecto
+`@walthergl23/estacion-burger` (`extra.eas.projectId` en `mobile/app.json`).
+`mobile/eas.json` define dos perfiles:
+
+| Perfil | Salida | Uso |
+|---|---|---|
+| `preview` | APK, distribución interna | Instalación directa en teléfonos |
+| `production` | AAB | Publicación en Play Store (pendiente de definir) |
+
+Ambos perfiles fijan `EXPO_PUBLIC_API_URL` a la API de Render. El token público
+de Mapbox no viaja en el repositorio: es la variable `EXPO_PUBLIC_MAPBOX_TOKEN`
+de EAS (entornos `preview` y `production`), porque EAS no sube `mobile/.env`.
+El keystore de firma lo genera y custodia EAS (credenciales remotas).
+
+```bash
+cd mobile
+npx eas-cli@latest login          # una vez, con la cuenta propietaria
+npx eas-cli@latest build -p android --profile preview
+```
+
+Al terminar, EAS muestra la URL de descarga del APK y del build en expo.dev.
+Como el backend Render usa el plan Free, puede tardar en responder la primera
+petición tras un periodo inactivo.
+
+La compilación local (`npx expo prebuild` + Gradle) en Windows exige activar
+`LongPathsEnabled` y usar CMake con ninja ≥ 1.12: las rutas del código nativo
+generado superan los 260 caracteres.
+
 Este documento describe las variables de entorno que el backend exige en el
 perfil `prod` y cómo suministrar los secretos de forma segura. La aplicación
 se niega a arrancar si faltan las obligatorias (placeholders sin default en
