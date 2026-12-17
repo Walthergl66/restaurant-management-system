@@ -25,6 +25,8 @@ Documentación basada en la implementación del monorepo de gestión de restaura
 
 ## Por componente
 
+- [Simulador de exámenes IS803](simulador.md)
+
 - [Backend](../backend/README.md)
 - [Web](../frontend/README.md)
 - [Aplicación móvil](../mobile/README.md)

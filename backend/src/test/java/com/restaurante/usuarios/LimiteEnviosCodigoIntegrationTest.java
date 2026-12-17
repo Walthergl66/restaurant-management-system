@@ -68,10 +68,15 @@ class LimiteEnviosCodigoIntegrationTest extends AbstractIntegrationTest {
 
     private void solicitar(String ruta, String username) throws Exception {
         String campo = "solicitar-recuperacion".equals(ruta) ? "email" : "username";
-        mvc.perform(post("/api/v1/auth/" + ruta).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"%s\":\"%s\"}".formatted(campo, username)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.usuarioEncontrado").value(true));
+        var solicitud = mvc.perform(post("/api/v1/auth/" + ruta).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"%s\":\"%s\"}".formatted(campo, username)));
+        solicitud
+                .andExpect("solicitar-recuperacion".equals(ruta)
+                        ? status().isOk()
+                        : status().isNoContent());
+        if ("solicitar-recuperacion".equals(ruta)) {
+            solicitud.andExpect(jsonPath("$.usuarioEncontrado").value(true));
+        }
     }
 
     private void esperarMinuto(String username, String tipo) {

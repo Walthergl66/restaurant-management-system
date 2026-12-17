@@ -4,7 +4,7 @@
     "slug": "estacion-burger",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/estacion-burger-identidad.png",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0A0A0A",
     "ios": {
@@ -15,7 +15,7 @@
       "package": "com.estacionburger.app",
       "adaptiveIcon": {
         "backgroundColor": "#0A0A0A",
-        "foregroundImage": "./assets/estacion-burger-identidad.png"
+        "foregroundImage": "./assets/adaptive-icon.png"
       },
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
@@ -32,11 +32,22 @@
       "favicon": "./assets/estacion-burger-identidad.png"
     },
     "extra": {
-      "apiUrl": "http://localhost:8080/api/v1"
+      "apiUrl": "http://localhost:8080/api/v1",
+      "eas": {
+        "projectId": "5e718f6a-ee5b-4d70-8a15-8028f403b36f"
+      }
     },
     "plugins": [
       "expo-router",
       "expo-font",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.impl.WorkDatabase_Impl { *; }"
+          }
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -53,6 +64,7 @@
         }
       ]
     ],
-    "scheme": "estacionburger"
+    "scheme": "estacionburger",
+    "owner": "walthergl23"
   }
 }

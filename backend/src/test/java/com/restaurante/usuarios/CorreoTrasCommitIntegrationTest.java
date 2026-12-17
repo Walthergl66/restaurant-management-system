@@ -94,7 +94,7 @@ class CorreoTrasCommitIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(post("/api/v1/auth/reenviar-verificacion")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"email":"%s"}
+                                {"username":"%s"}
                                 """.formatted(correo)))
                 .andExpect(status().isNoContent());
 
@@ -117,7 +117,7 @@ class CorreoTrasCommitIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(post("/api/v1/auth/solicitar-recuperacion")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username":"%s"}
+                                {"email":"%s"}
                                 """.formatted(correo)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.usuarioEncontrado").value(true));
