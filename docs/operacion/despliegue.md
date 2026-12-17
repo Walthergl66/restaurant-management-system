@@ -90,6 +90,12 @@ npx eas-cli@latest build -p android --profile preview
 ```
 
 Al terminar, EAS muestra la URL de descarga del APK y del build en expo.dev.
+El `.easignore` de la raíz limita lo que se sube a `mobile/` (unos 20 MB);
+sin él EAS copia el monorepo completo, incluidas las cachés del frontend. EAS
+no aplica `.gitignore` cuando existe `.easignore`, y no admite una lista
+blanca con negaciones (`/*` + `!/mobile/`): sube un proyecto vacío. Comprueba
+el contenido con
+`npx eas-cli build:inspect -p android --profile preview --stage archive --output <dir>`.
 Como el backend Render usa el plan Free, puede tardar en responder la primera
 petición tras un periodo inactivo.
 

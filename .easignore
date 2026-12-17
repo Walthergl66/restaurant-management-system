@@ -1,0 +1,29 @@
+# EAS Build sube solo lo necesario para la app móvil del monorepo.
+# Si este archivo existe, EAS no aplica .gitignore: replica aquí sus reglas.
+
+# Componentes y carpetas que la app móvil no usa
+/backend/
+/frontend/
+/gateway/
+/simulador/
+/docs/
+/output/
+/tmp/
+/.github/
+/.claude/
+/.env
+/.env.*
+
+# Dependencias y salidas generadas
+node_modules/
+/mobile/android/
+/mobile/ios/
+/mobile/.expo/
+/mobile/dist/
+/mobile/web-build/
+*.log
+
+# Configuración local (las variables del build vienen de EAS)
+/mobile/.env
+/mobile/.env.*
+!/mobile/.env.example
