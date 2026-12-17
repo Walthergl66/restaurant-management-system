@@ -93,6 +93,13 @@ Al terminar, EAS muestra la URL de descarga del APK y del build en expo.dev.
 Como el backend Render usa el plan Free, puede tardar en responder la primera
 petición tras un periodo inactivo.
 
+Los builds release activan R8 (`android.enableMinifyInReleaseBuilds`). Como
+`react-native-maps` incluye WorkManager y `async-storage` fija una versión de
+Room más reciente, `mobile/app.json` añade mediante `expo-build-properties`
+reglas que conservan los constructores de las bases Room
+(`WorkDatabase_Impl`); sin ellas la app se cierra al abrir con
+`Failed to create an instance of class androidx.work.impl.WorkDatabase`.
+
 La compilación local (`npx expo prebuild` + Gradle) en Windows exige activar
 `LongPathsEnabled` y usar CMake con ninja ≥ 1.12: las rutas del código nativo
 generado superan los 260 caracteres.
